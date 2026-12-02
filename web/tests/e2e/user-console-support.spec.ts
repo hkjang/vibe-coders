@@ -9,12 +9,18 @@ test.beforeEach(async ({ page }) => {
 
 async function violations(page: Page) {
   return page.evaluate(async () => {
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    );
+    // Let finite transitions settle so colours are read at rest, but never wait forever:
+    // a transition on an element that is not painted (a collapsed or hidden control)
+    // can stay pending and its promise never settles.
+    await Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 1_500)),
+    ]);
     const result = await (window as unknown as { axe: typeof axe }).axe.run(document);
     return result.violations.map((entry) => ({
       id: entry.id,
