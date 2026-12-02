@@ -79,7 +79,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@humanfs/types` | 0.15.0 | Apache-2.0 | transitive |
 | `@humanwhocodes/module-importer` | 1.0.1 | Apache-2.0 | transitive |
 | `@humanwhocodes/retry` | 0.4.3 | Apache-2.0 | transitive |
-| `@isaacs/nonrecursive-glob-match` | 1.0.3 | BlueOak-1.0.0 | transitive |
+| `@isaacs/nonrecursive-glob-match` | 1.1.0 | BlueOak-1.0.0 | transitive |
 | `@jridgewell/gen-mapping` | 0.3.13 | MIT | transitive |
 | `@jridgewell/remapping` | 2.3.5 | MIT | transitive |
 | `@jridgewell/resolve-uri` | 3.1.2 | MIT | transitive |
@@ -105,6 +105,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@radix-ui/react-use-controllable-state` | 1.2.6 | MIT | transitive |
 | `@radix-ui/react-use-effect-event` | 0.0.5 | MIT | transitive |
 | `@radix-ui/react-use-layout-effect` | 1.1.4 | MIT | transitive |
+| `@remix-run/route-pattern` | 0.22.1 | MIT | transitive |
 | `@rolldown/binding-android-arm-eabi` | 1.2.6 | NOASSERTION | transitive |
 | `@rolldown/binding-android-arm64` | 1.2.6 | NOASSERTION | transitive |
 | `@rolldown/binding-darwin-arm64` | 1.2.6 | NOASSERTION | transitive |
@@ -207,7 +208,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `confbox` | 0.2.4 | MIT | transitive |
 | `convert-source-map` | 2.0.0 | MIT | transitive |
 | `cookie-es` | 3.1.1 | MIT | transitive |
-| `cross-spawn` | 7.0.6 | MIT | transitive |
+| `cross-spawn` | 7.1.2 | MIT | transitive |
 | `css-tree` | 3.2.1 | MIT | transitive |
 | `css.escape` | 1.5.1 | MIT | transitive |
 | `csstype` | 3.2.3 | MIT | transitive |
@@ -323,7 +324,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `marked` | 14.0.0 | MIT | transitive |
 | `mdn-data` | 2.27.1 | CC0-1.0 | transitive |
 | `min-indent` | 1.0.1 | MIT | transitive |
-| `minimatch` | 11.0.1 | BlueOak-1.0.0 | transitive |
+| `minimatch` | 11.0.10 | BlueOak-1.0.0 | transitive |
 | `monaco-editor` | 0.57.0 | MIT | runtime direct |
 | `ms` | 2.1.3 | MIT | transitive |
 | `nanoid` | 3.3.18 | MIT | transitive |
@@ -358,7 +359,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `react-is` | 17.0.2 | MIT | transitive |
 | `react-remove-scroll-bar` | 2.3.8 | MIT | transitive |
 | `react-remove-scroll` | 2.7.2 | MIT | transitive |
-| `react-router` | 8.3.1 | MIT | runtime direct |
+| `react-router` | 8.5.3 | MIT | runtime direct |
 | `react-style-singleton` | 2.2.3 | MIT | transitive |
 | `react` | 19.2.8 | MIT | runtime direct |
 | `readdirp` | 5.1.1 | MIT | transitive |

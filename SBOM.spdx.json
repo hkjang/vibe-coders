@@ -5,7 +5,7 @@
   "name": "vibe-coders-v0.86.187-integrated-source-sbom",
   "documentNamespace": "https://github.com/hkjang/vibe-coders/sbom/v0.86.187",
   "creationInfo": {
-    "created": "2026-11-20T00:00:00Z",
+    "created": "2026-12-02T16:28:23Z",
     "creators": [
       "Tool: Syft-1.51.0",
       "Tool: scripts/merge-source-sbom.mjs",
@@ -1175,8 +1175,8 @@
     },
     {
       "name": "@isaacs/nonrecursive-glob-match",
-      "SPDXID": "SPDXRef-Package-npm-isaacs-nonrecursive-glob-match-b6522c0b7a9a8c2e",
-      "versionInfo": "1.0.3",
+      "SPDXID": "SPDXRef-Package-npm-isaacs-nonrecursive-glob-match-f61cc167dbf3f645",
+      "versionInfo": "1.1.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "BlueOak-1.0.0",
@@ -1186,7 +1186,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.0.3"
+          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0"
         }
       ]
     },
@@ -1612,6 +1612,23 @@
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:npm/%40radix-ui/react-use-layout-effect@1.1.4"
+        }
+      ]
+    },
+    {
+      "name": "@remix-run/route-pattern",
+      "SPDXID": "SPDXRef-Package-npm-remix-run-route-pattern-2e24cb7123bd0d74",
+      "versionInfo": "0.22.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40remix-run/route-pattern@0.22.1"
         }
       ]
     },
@@ -3351,8 +3368,8 @@
     },
     {
       "name": "cross-spawn",
-      "SPDXID": "SPDXRef-Package-npm-cross-spawn-ed4ad5fb79ff4b34",
-      "versionInfo": "7.0.6",
+      "SPDXID": "SPDXRef-Package-npm-cross-spawn-59996080e76225e0",
+      "versionInfo": "7.1.2",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -3362,7 +3379,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/cross-spawn@7.0.6"
+          "referenceLocator": "pkg:npm/cross-spawn@7.1.2"
         }
       ]
     },
@@ -5323,8 +5340,8 @@
     },
     {
       "name": "minimatch",
-      "SPDXID": "SPDXRef-Package-npm-minimatch-3bb18fd825139682",
-      "versionInfo": "11.0.1",
+      "SPDXID": "SPDXRef-Package-npm-minimatch-91c37ca449f922cd",
+      "versionInfo": "11.0.10",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "BlueOak-1.0.0",
@@ -5334,7 +5351,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/minimatch@11.0.1"
+          "referenceLocator": "pkg:npm/minimatch@11.0.10"
         }
       ]
     },
@@ -5918,8 +5935,8 @@
     },
     {
       "name": "react-router",
-      "SPDXID": "SPDXRef-Package-npm-react-router-d114e704d189dfae",
-      "versionInfo": "8.3.1",
+      "SPDXID": "SPDXRef-Package-npm-react-router-230a034454744537",
+      "versionInfo": "8.5.3",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -5929,7 +5946,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/react-router@8.3.1"
+          "referenceLocator": "pkg:npm/react-router@8.5.3"
         }
       ]
     },
@@ -7349,7 +7366,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-isaacs-nonrecursive-glob-match-b6522c0b7a9a8c2e"
+      "relatedSpdxElement": "SPDXRef-Package-npm-isaacs-nonrecursive-glob-match-f61cc167dbf3f645"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -7475,6 +7492,11 @@
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-radix-ui-react-use-layout-effect-92a403cb42eccb86"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-remix-run-route-pattern-2e24cb7123bd0d74"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -7989,7 +8011,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-cross-spawn-ed4ad5fb79ff4b34"
+      "relatedSpdxElement": "SPDXRef-Package-npm-cross-spawn-59996080e76225e0"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -8569,7 +8591,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-minimatch-3bb18fd825139682"
+      "relatedSpdxElement": "SPDXRef-Package-npm-minimatch-91c37ca449f922cd"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -8744,7 +8766,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-react-router-d114e704d189dfae"
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-router-230a034454744537"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
