@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
@@ -79,6 +80,19 @@ func uiCredentialPrefixes(cfg config.AuthConfig) []string {
 var appUIFeatures = []appUIFeature{
 	{FeatureID: "overview", Title: "통합 현황", AppPath: "/app/overview", LegacyPath: "/admin#/dashboard", Status: "preview_read_only", RiskLevel: "low", RequiredPermission: "admin:read", ReadOnly: true, EnabledRoles: []string{"super_admin", "admin", "ops_admin", "ai_admin", "security_admin", "billing_admin", "readonly_admin", "viewer"}, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.80.0"},
 	{FeatureID: "me.home", Title: "내 홈", AppPath: "/app/me", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.86.71"},
+	{FeatureID: "my.dashboard", Title: "대시보드", AppPath: "/app/console", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.playground", Title: "플레이그라운드", AppPath: "/app/console/playground", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.keys", Title: "API 키", AppPath: "/app/console/keys", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.usage", Title: "사용량", AppPath: "/app/console/usage", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.cost", Title: "비용", AppPath: "/app/console/cost", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.capacity", Title: "용량", AppPath: "/app/console/capacity", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.logs", Title: "로그", AppPath: "/app/console/logs", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.spend_limits", Title: "지출 한도", AppPath: "/app/console/limits", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.rate_limits", Title: "속도 제한", AppPath: "/app/console/rate-limits", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.notices", Title: "공지", AppPath: "/app/console/notices", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.feedback", Title: "피드백", AppPath: "/app/console/feedback", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.contact", Title: "문의하기", AppPath: "/app/console/contact", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "my.docs", Title: "문서", AppPath: "/app/console/docs", LegacyPath: "/admin#/me", Status: "preview", RiskLevel: "low", RequiredPermission: "", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
 	{FeatureID: "team.home", Title: "팀 대시보드", AppPath: "/app/team", LegacyPath: "/admin#/team", Status: "preview", RiskLevel: "low", RequiredPermission: "team:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.84.0"},
 	{FeatureID: "gateway.health", Title: "게이트웨이 상태", AppPath: "/app/gateway/health", LegacyPath: "/admin#/routing/health", Status: "preview", RiskLevel: "low", RequiredPermission: "routing:read", ReadOnly: false, EnabledRoles: []string{"super_admin", "admin", "ai_admin"}, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.84.0"},
 	{FeatureID: "gateway.providers", Title: "AI 공급자", AppPath: "/app/gateway/providers", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "medium", RequiredPermission: "admin:read", ReadOnly: false, EnabledRoles: []string{"super_admin", "admin", "ai_admin"}, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.86.10"},
@@ -120,6 +134,7 @@ var appUIFeatures = []appUIFeature{
 	{FeatureID: "system.health", Title: "시스템 상태", AppPath: "/app/system/health", LegacyPath: "/admin#/ops-home", Status: "preview_read_only", RiskLevel: "low", RequiredPermission: "admin:read", ReadOnly: true, EnabledRoles: []string{"super_admin", "admin", "ops_admin", "ai_admin", "security_admin", "billing_admin", "readonly_admin"}, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.81.0"},
 	{FeatureID: "system.secrets", Title: "비밀키 교체", AppPath: "/app/system/secrets", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "critical", RequiredPermission: "admin:write", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.62"},
 	{FeatureID: "system.settings", Title: "시스템 설정", AppPath: "/app/system/settings", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "critical", RequiredPermission: "admin:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.84.0"},
+	{FeatureID: "system.support", Title: "공지·문의 관리", AppPath: "/app/system/support", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "medium", RequiredPermission: "admin:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
 }
 
 // appUIImplementedFeatureIDs lists the features this build ships a React screen for.
@@ -128,6 +143,19 @@ var appUIFeatures = []appUIFeature{
 var appUIImplementedFeatureIDs = map[string]struct{}{
 	"overview":                {},
 	"me.home":                 {},
+	"my.dashboard":            {},
+	"my.playground":           {},
+	"my.keys":                 {},
+	"my.usage":                {},
+	"my.cost":                 {},
+	"my.capacity":             {},
+	"my.logs":                 {},
+	"my.spend_limits":         {},
+	"my.rate_limits":          {},
+	"my.notices":              {},
+	"my.feedback":             {},
+	"my.contact":              {},
+	"my.docs":                 {},
 	"team.home":               {},
 	"gateway.health":          {},
 	"gateway.providers":       {},
@@ -169,6 +197,7 @@ var appUIImplementedFeatureIDs = map[string]struct{}{
 	"system.health":           {},
 	"system.secrets":          {},
 	"system.settings":         {},
+	"system.support":          {},
 }
 
 func appUIEnv(name, fallback string) string {
@@ -402,6 +431,7 @@ func appUIRolloutBucket(userID, featureID string) int {
 type appUIBootstrapUser struct {
 	ID          string   `json:"id"`
 	Email       string   `json:"email"`
+	Name        string   `json:"name,omitempty"`
 	Role        string   `json:"role"`
 	Roles       []string `json:"roles"`
 	TeamID      string   `json:"team_id"`
@@ -423,7 +453,7 @@ func (s *Server) appUIBootstrapIdentity(r *http.Request) (*appUIBootstrapUser, b
 		if !ok {
 			return nil, false, false
 		}
-		return &appUIBootstrapUser{ID: claims.Subject, Email: claims.Email, Role: claims.Role, Roles: []string{claims.Role}, TeamID: claims.TeamID, Scopes: append([]string{}, claims.Scopes...), DefaultHome: resolveHome(claims.Role, claims.Scopes)}, true, true
+		return &appUIBootstrapUser{ID: claims.Subject, Email: claims.Email, Name: s.accountDisplayName(r.Context(), claims.Subject), Role: claims.Role, Roles: []string{claims.Role}, TeamID: claims.TeamID, Scopes: append([]string{}, claims.Scopes...), DefaultHome: resolveHome(claims.Role, claims.Scopes)}, true, true
 	}
 
 	legacyRequired := s.cfg.Auth.AdminToken != "" || s.cfg.Auth.AdminReadonlyToken != ""
@@ -537,4 +567,19 @@ func (s *Server) handleAdminUIBootstrap(w http.ResponseWriter, r *http.Request) 
 		"system_status":      map[string]any{"status": status},
 		"legacy_route_map":   legacyRouteMap,
 	})
+}
+
+// accountDisplayName is the name the console greets a signed-in user with. The access
+// token carries no name, so it is read from the account (one primary-key lookup per
+// bootstrap). An unknown account or a read failure yields "", and the console then
+// falls back to the e-mail's local part.
+func (s *Server) accountDisplayName(ctx context.Context, userID string) string {
+	if userID == "" || s.db == nil {
+		return ""
+	}
+	user, ok, err := s.db.AuthUserByID(ctx, userID)
+	if err != nil || !ok {
+		return ""
+	}
+	return strings.TrimSpace(user.Name)
 }

@@ -140,6 +140,19 @@ describe("migration registry", () => {
   const serverContract = [
     ["overview", "/app/overview"],
     ["me.home", "/app/me"],
+    ["my.dashboard", "/app/console"],
+    ["my.playground", "/app/console/playground"],
+    ["my.keys", "/app/console/keys"],
+    ["my.usage", "/app/console/usage"],
+    ["my.cost", "/app/console/cost"],
+    ["my.capacity", "/app/console/capacity"],
+    ["my.logs", "/app/console/logs"],
+    ["my.spend_limits", "/app/console/limits"],
+    ["my.rate_limits", "/app/console/rate-limits"],
+    ["my.notices", "/app/console/notices"],
+    ["my.feedback", "/app/console/feedback"],
+    ["my.contact", "/app/console/contact"],
+    ["my.docs", "/app/console/docs"],
     ["team.home", "/app/team"],
     ["gateway.health", "/app/gateway/health"],
     ["gateway.providers", "/app/gateway/providers"],
@@ -181,6 +194,7 @@ describe("migration registry", () => {
     ["system.health", "/app/system/health"],
     ["system.secrets", "/app/system/secrets"],
     ["system.settings", "/app/system/settings"],
+    ["system.support", "/app/system/support"],
   ] as const;
 
   it("compares release versions numerically", () => {
@@ -210,6 +224,10 @@ describe("migration registry", () => {
   it("maps nested client-side routes back to a registry feature", () => {
     expect(featureByPath("/routing/rules/decision-1")?.featureId).toBe("routing.rules");
     expect(featureByPath("/routing/dynamic/drt_0123")?.featureId).toBe("routing.dynamic");
+    // The console dashboard at /app/console is a prefix of every other console screen.
+    expect(featureByPath("/console")?.featureId).toBe("my.dashboard");
+    expect(featureByPath("/console/usage")?.featureId).toBe("my.usage");
+    expect(featureByPath("/app/console/rate-limits")?.featureId).toBe("my.rate_limits");
   });
 
   it("exposes the Provider and Models catalog previews to the gateway roles", () => {

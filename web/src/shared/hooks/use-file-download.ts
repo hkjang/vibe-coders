@@ -28,7 +28,13 @@ interface State {
 }
 
 /** A file never outlives the principal, read permission or filters that requested it. */
-export function useFileDownload(featureId: string, contextKey: string, enabled = true) {
+export function useFileDownload(
+  featureId: string,
+  contextKey: string,
+  enabled = true,
+  /** `null` for a file of the caller's own data, which needs a signed-in user but no admin scope. */
+  requiredReadScope: string | null = "admin:read",
+) {
   const location = useLocation();
   const pathname = useHref({ pathname: location.pathname });
   const readLocation = useContext(SearchLocationContext);
@@ -42,7 +48,12 @@ export function useFileDownload(featureId: string, contextKey: string, enabled =
         (current.key === undefined || current.key === location.key))
     );
   };
-  const owner = useFeatureReadOwner(featureId, JSON.stringify(["file-export", contextKey, enabled]));
+  const owner = useFeatureReadOwner(
+    featureId,
+    JSON.stringify(["file-export", contextKey, enabled]),
+    [],
+    requiredReadScope,
+  );
   const active = useRef<{ owner: FeatureReadOwner; controller: AbortController } | undefined>(undefined);
   const [state, setState] = useState<State>();
   useLayoutEffect(

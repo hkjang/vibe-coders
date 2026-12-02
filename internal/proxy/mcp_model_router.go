@@ -125,9 +125,13 @@ func (rc *requestPipeline) stepMCPDiscovery() bool {
 		writeOpenAIError(w, http.StatusBadRequest, "MCP discovery requires at least one user prompt", "invalid_request_error", "empty_query")
 		return false
 	}
+	var usage *store.TokenUsage
 	rc.serveUnderDLP(func(w http.ResponseWriter, r *http.Request) {
-		s.handleMCPDiscoveryChat(w, r, rc.body, query, policy, rc.apiKeyID, rc.authCtx)
+		usage = s.handleMCPDiscoveryChat(w, r, rc.body, query, policy, rc.apiKeyID, rc.authCtx)
 	})
+	// The discovery (and its agentic loop, if any) has ended: settle the rate limit
+	// with the usage it was logged with.
+	rc.settleRateLimit(usage)
 	return false
 }
 
@@ -196,7 +200,9 @@ func mcpDiscoveryPolicyForModel(model string) MCPDiscoveryPolicy {
 	}
 }
 
-func (s *Server) handleMCPDiscoveryChat(w http.ResponseWriter, r *http.Request, body []byte, query string, policy MCPDiscoveryPolicy, apiKeyID string, authCtx *store.AuthContext) {
+// handleMCPDiscoveryChat answers an MCP discovery request and returns the usage it
+// logged, or nil when it failed before answering.
+func (s *Server) handleMCPDiscoveryChat(w http.ResponseWriter, r *http.Request, body []byte, query string, policy MCPDiscoveryPolicy, apiKeyID string, authCtx *store.AuthContext) *store.TokenUsage {
 	start := time.Now()
 	traceID := traceIDFromRequest(r)
 	meta := s.auditRequest(r.URL.Path, body, apiKeyID, traceID, r)
@@ -209,7 +215,7 @@ func (s *Server) handleMCPDiscoveryChat(w http.ResponseWriter, r *http.Request, 
 	candidates, diag, err := s.selectMCPCandidates(r.Context(), query, policy, authCtx, selectorGate)
 	if err != nil {
 		writeOpenAIError(w, http.StatusBadGateway, "MCP discovery is unavailable", "mcp_error", "mcp_discovery_failed")
-		return
+		return nil
 	}
 	w.Header().Set("X-MCP-Discovery-Model", policy.Model)
 	w.Header().Set("X-MCP-Discovery-Mode", policy.Mode)
@@ -264,7 +270,7 @@ func (s *Server) handleMCPDiscoveryChat(w http.ResponseWriter, r *http.Request, 
 					w.Header().Set("X-MCP-Tool-Calls", strconv.Itoa(outcome.ToolCalls))
 					s.writeMCPDiscoveryCompletion(w, policy.Model, outcome.Content, filtered)
 				}
-				return
+				return usage
 			}
 		}
 	}
@@ -314,6 +320,7 @@ func (s *Server) handleMCPDiscoveryChat(w http.ResponseWriter, r *http.Request, 
 	}
 	s.finishMCPDiscovery(r, meta, start, query, policy, candidates, evidences, filtered, content, usage, apiKeyID, authCtx)
 	s.writeMCPDiscoveryCompletion(w, policy.Model, content, filtered)
+	return usage
 }
 
 // agenticUsageRecord builds a TokenUsage row from the agentic loop's aggregated usage,

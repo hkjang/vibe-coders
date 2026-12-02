@@ -86,6 +86,9 @@ type Server struct {
 	pricingRuntime  atomic.Pointer[config.PricingConfig]    // admin-settings overlay over cfg.PricingConf
 	skillsRuntime   atomic.Pointer[config.SkillsConfig]     // admin-settings overlay over cfg.Skills
 	limitsRuntime   atomic.Pointer[config.LimitsConfig]     // admin-settings overlay over cfg.Limits
+	keyLimiter      keyRateLimiter                          // per-key requests/tokens per minute (rate_limiter.go)
+	consoleCatalog  atomic.Pointer[consoleModelCatalog]     // model list of the user console playground (user_console_playground.go)
+	consoleHeavy    consoleInflight                         // per-user cap on concurrent heavy console reads (user_console_api.go)
 	loggingRuntime  atomic.Pointer[config.LoggingConfig]    // admin-settings overlay over cfg.Logging
 	mcpRuntime      atomic.Pointer[config.MCPConfig]        // admin-settings overlay over cfg.MCP
 	upstreamRuntime atomic.Pointer[config.UpstreamConfig]   // admin-settings overlay over cfg.Upstream (operational knobs only)
@@ -596,6 +599,23 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/me/recommendations/", s.handleMyRecommendationFeedbackByPath)
 	mux.HandleFunc("/me/keys", s.handleMyKeys)
 	mux.HandleFunc("/me/keys/", s.handleMyKeyByID)
+	// User console (docs/USER_CONSOLE_DESIGN.md section 3); handlers live in user_console_api.go.
+	mux.HandleFunc("/me/usage", s.handleMeConsoleUsage)
+	mux.HandleFunc("/me/logs", s.handleMeConsoleLogs)
+	mux.HandleFunc("/me/logs.csv", s.handleMeConsoleLogsCSV)
+	mux.HandleFunc("/me/limits", s.handleMeConsoleLimits)
+	mux.HandleFunc("/me/rate-limits", s.handleMeConsoleRateLimits)
+	mux.HandleFunc("/me/capacity", s.handleMeConsoleCapacity)
+	mux.HandleFunc("/me/playground/models", s.handleMePlaygroundModels)
+	mux.HandleFunc("/me/playground/stream", s.handleMePlaygroundStream)
+	mux.HandleFunc("/me/notices", s.handleMeNotices)
+	mux.HandleFunc("/me/notices/", s.handleMeNoticeRead)
+	mux.HandleFunc("/me/feedback", s.handleMeFeedback)
+	mux.HandleFunc("/admin/notices", s.handleAdminNotices)
+	mux.HandleFunc("/admin/notices/", s.handleAdminNoticeByID)
+	mux.HandleFunc("/admin/feedback", s.handleAdminFeedback)
+	mux.HandleFunc("/admin/feedback/summary", s.handleAdminFeedbackSummary)
+	mux.HandleFunc("/admin/feedback/", s.handleAdminFeedbackByID)
 	mux.HandleFunc("/admin/keys/health", s.handleKeyHealth)
 	mux.HandleFunc("/admin/recommendations/adoption", s.handleRecommendationAdoption)
 	mux.HandleFunc("/admin/secrets/rotate", s.handleSecretsRotate)
@@ -1610,7 +1630,7 @@ func (s *Server) handleOpenAI(w http.ResponseWriter, r *http.Request) {
 			}
 			meta.Request.StatusCode = statusCode
 			if meta.Request.Error == "" {
-				meta.Request.Error = "early_blocked"
+				meta.Request.Error = firstNonEmpty(rc.blockError, "early_blocked")
 			}
 			rc.attachDynamicRoute(&meta)
 			rc.attachDLP(&meta)
@@ -2519,6 +2539,11 @@ func (s *Server) authorizeAdmin(r *http.Request) bool {
 				(strings.HasPrefix(r.URL.Path, "/admin/users") || strings.HasPrefix(r.URL.Path, "/admin/teams") || strings.HasPrefix(r.URL.Path, "/admin/api-keys")) {
 				return true
 			}
+			// A team_admin answers the feedback and inquiries of its own team's users;
+			// handleAdminFeedbackByID refuses every other submission.
+			if required == "admin:write" && claims.Role == "team_admin" && r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/admin/feedback/") {
+				return true
+			}
 			// Settings sub-admins (ops/ai/security) may write under /admin/settings even
 			// without admin:write; the settings handlers enforce per-category restrictions.
 			if required == "admin:write" && strings.HasPrefix(r.URL.Path, "/admin/settings") && settingsSubAdminRole(claims.Role) {
@@ -2890,6 +2915,24 @@ func extractAudit(body []byte, endpoint string, rawPrompts bool) (string, bool, 
 		prompts = append(prompts, promptLog(role, content, rawPrompts))
 	}
 
+	walkRequestPrompts(root, endpoint, addPrompt)
+
+	languages := audit.InferLanguages(texts)
+	topLanguage := ""
+	if len(languages) > 0 {
+		topLanguage = languages[0].Language
+	}
+	for i := range prompts {
+		prompts[i].LanguageHint = topLanguage
+	}
+	return model, stream, prompts, languages
+}
+
+// walkRequestPrompts calls addPrompt with the role and text of every prompt of a request
+// body, as extractAudit records them. It is the parsing half of extractAudit without the
+// redaction, so a caller that only measures the prompts (the rate limiter's token
+// estimate) does not pay for redacting them.
+func walkRequestPrompts(root map[string]any, endpoint string, addPrompt func(role, content string)) {
 	if endpoint == "/v1/chat/completions" {
 		if messages, ok := root["messages"].([]any); ok {
 			for _, item := range messages {
@@ -2937,16 +2980,6 @@ func extractAudit(body []byte, endpoint string, rawPrompts bool) (string, bool, 
 			addPrompt("tools", jsonString(tools))
 		}
 	}
-
-	languages := audit.InferLanguages(texts)
-	topLanguage := ""
-	if len(languages) > 0 {
-		topLanguage = languages[0].Language
-	}
-	for i := range prompts {
-		prompts[i].LanguageHint = topLanguage
-	}
-	return model, stream, prompts, languages
 }
 
 // responsesInputPrompt reads one /v1/responses input item into a role and text. A tool's
@@ -3096,9 +3129,19 @@ func copyUpstreamHeaders(dst http.Header, src http.Header) {
 }
 
 func copyDownstreamHeaders(dst http.Header, src http.Header) {
+	// When the per-key rate limiter has set its x-ratelimit-* headers (stepRateLimit),
+	// the upstream's of the same family describe the gateway's provider account, not
+	// the caller's key. Appending them would give each header two values; mixing them
+	// (the gateway's request limit with the upstream's token limit) would mislead. The
+	// whole family is the gateway's then. With the limiter off nothing is set here and
+	// the upstream's headers pass through as before.
+	gatewayRateLimit := len(dst["X-Ratelimit-Limit-Requests"]) > 0 || len(dst["X-Ratelimit-Limit-Tokens"]) > 0
 	for key, values := range src {
 		canonical := http.CanonicalHeaderKey(key)
 		if hopByHopHeader(canonical) || canonical == "Content-Length" || gatewayOwnedRoutingHeader(canonical) {
+			continue
+		}
+		if gatewayRateLimit && strings.HasPrefix(canonical, "X-Ratelimit-") {
 			continue
 		}
 		for _, value := range values {

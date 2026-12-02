@@ -14,6 +14,7 @@ import { KeyValueList } from "@/shared/components/ui/KeyValueList";
 import { Select } from "@/shared/components/ui/Select";
 import { useFeatureMutationAccess } from "@/shared/feature-access/use-feature-mutation-access";
 import { formatDateTime } from "@/shared/utils/format";
+import { meMutationOwners } from "./me-console-model";
 import { canRotateMeKey } from "./me-key-rotation";
 import { meKeyErrorMessage } from "./me-key-errors";
 
@@ -52,7 +53,7 @@ export function MeKeyRotationDialog({
       mounted.current = false;
     };
   }, []);
-  const access = useFeatureMutationAccess(["me.home"], true);
+  const access = useFeatureMutationAccess(meMutationOwners, true);
   const state = useSyncExternalStore(
     useCallback((notify) => client.getQueryCache().subscribe(notify), [client]),
     useCallback(() => client.getQueryState<MeKeyCatalog>(catalogKey), [client, catalogKey]),

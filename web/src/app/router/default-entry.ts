@@ -26,6 +26,11 @@ export function resolveDefaultEntry(
   const available = features.filter(
     (feature) => resolveFeature(feature, user, backendVersion, { legacyFallback }).permitted,
   );
-  const fallback = available.find((feature) => feature.featureId === "overview") ?? available[0];
+  // Operators land on the overview; a user without it lands on their own console
+  // before any other screen they happen to be permitted.
+  const fallback =
+    available.find((feature) => feature.featureId === "overview") ??
+    available.find((feature) => feature.featureId === "my.dashboard") ??
+    available[0];
   return fallback ? featurePath(fallback) : "/overview";
 }

@@ -8,7 +8,7 @@ import { isAppError } from "@/shared/api/error";
 import { useFeatureMutationAccess } from "@/shared/feature-access/use-feature-mutation-access";
 import { assertFeatureRead, featureOwnedKey } from "@/shared/hooks/use-feature-read-owner";
 import { useMeOwner } from "./me-console-context";
-import { meError, meRouteId, safeMeError, safeMeMessage } from "./me-console-model";
+import { meError, meMutationOwners, safeMeError, safeMeMessage } from "./me-console-model";
 import type { MeRead } from "./me-console-api";
 import type { ActionSelection } from "@/shared/telemetry/action-channel";
 
@@ -49,7 +49,7 @@ export function useMeOperation<Input, Result>({
   const auth = useAuth(),
     owner = useMeOwner(),
     client = useQueryClient();
-  const access = useFeatureMutationAccess([meRouteId], Boolean(auth.user?.id));
+  const access = useFeatureMutationAccess(meMutationOwners, Boolean(auth.user?.id));
   const key = JSON.stringify([auth.mode, auth.user?.id, auth.user?.team_id, operation]);
   const flight = useSyncExternalStore(subscribe, () => flights.get(client)?.get(key) ?? "idle");
   const mounted = useRef(false),

@@ -75,6 +75,24 @@ var apiEndpoints = []apiEndpoint{
 	{"/me/requests", []string{"get"}, "self-service", "List the caller's recent requests (safe metadata)", false},
 	{"/me/requests/{id}/receipt", []string{"get"}, "self-service", "Safe receipt for one of the caller's requests (no raw prompt/SQL)", false},
 
+	// ---- user console (docs/USER_CONSOLE_DESIGN.md section 3) ----
+	{"/me/usage", []string{"get"}, "self-service", "Caller's usage by day, model and key with the previous period", false},
+	{"/me/logs", []string{"get"}, "self-service", "Caller's request log, metadata only (keyset paged)", false},
+	{"/me/logs.csv", []string{"get"}, "self-service", "Caller's request log as CSV (current filter)", false},
+	{"/me/limits", []string{"get"}, "self-service", "Quotas, budgets and month-to-date spend that apply to the caller", false},
+	{"/me/rate-limits", []string{"get"}, "self-service", "Per-key rate limits, request size limits and observed peaks", false},
+	{"/me/capacity", []string{"get"}, "self-service", "Latency, throughput and status of the models the caller used", false},
+	{"/me/playground/models", []string{"get"}, "self-service", "Models and keys the caller can use in the playground", false},
+	{"/me/playground/stream", []string{"post"}, "self-service", "Chat completion stream (SSE) under one of the caller's keys", false},
+	{"/me/notices", []string{"get"}, "self-service", "Published notices addressed to the caller", false},
+	{"/me/notices/{id}/read", []string{"post"}, "self-service", "Mark a notice as read", false},
+	{"/me/feedback", []string{"get", "post"}, "self-service", "Caller's feedback and inquiries: list/submit", false},
+	{"/admin/notices", []string{"get", "post"}, "admin", "Notices: list/create", false},
+	{"/admin/notices/{id}", []string{"put", "delete"}, "admin", "Update or delete a notice", false},
+	{"/admin/feedback", []string{"get"}, "admin", "User feedback and inquiries with their authors", false},
+	{"/admin/feedback/summary", []string{"get"}, "admin", "Feedback and inquiry counts by kind and status", false},
+	{"/admin/feedback/{id}", []string{"patch"}, "admin", "Set the status of, or reply to, a feedback or inquiry", false},
+
 	// ---- admin UI ----
 	{"/admin", []string{"get"}, "admin", "Admin dashboard (HTML)", false},
 	{"/admin/ui-bootstrap", []string{"get"}, "admin", "Next Admin UI bootstrap, permissions, migration registry, and health", true},
@@ -695,7 +713,7 @@ func successResponse(schema string) map[string]any {
 func enrichOpenAPIOperation(route, method string, op map[string]any) {
 	key := strings.ToLower(method) + " " + route
 	responses := map[string]any{"default": map[string]any{"description": "Error", "content": jsonContent(schemaRef("AppError"))}}
-	if enrichDynamicRoutesOpenAPI(key, op, responses) || enrichDLPOpenAPI(key, op, responses) || enrichWorkIntelOpenAPI(key, op, responses) {
+	if enrichDynamicRoutesOpenAPI(key, op, responses) || enrichDLPOpenAPI(key, op, responses) || enrichWorkIntelOpenAPI(key, op, responses) || enrichUserConsoleOpenAPI(key, op, responses) {
 		op["responses"] = responses
 		return
 	}
@@ -1414,6 +1432,9 @@ func appUIOpenAPISchemas() map[string]any {
 		schemas[name] = schema
 	}
 	for name, schema := range workIntelOpenAPISchemas() {
+		schemas[name] = schema
+	}
+	for name, schema := range userConsoleOpenAPISchemas() {
 		schemas[name] = schema
 	}
 	for name, schema := range routingLearningOpenAPISchemas() {

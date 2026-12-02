@@ -1,0 +1,610 @@
+/* User console screens. Built on the shared tokens and components; this file only
+   adds what those screens have in common: heading, sections, filter row, tables,
+   meters and the small "getting started" cards. */
+
+.console-page {
+  --console-gap: var(--space-6);
+  min-width: 0;
+}
+
+.console-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.console-page-heading {
+  min-width: 0;
+}
+.console-page-heading h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.console-page-heading p {
+  max-width: 46rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+}
+.console-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.console-stack,
+.console-query {
+  display: grid;
+  gap: var(--console-gap, var(--space-6));
+  min-width: 0;
+}
+.console-query[data-refreshing="true"] > :not(.inline-notice) {
+  opacity: 0.6;
+  transition: opacity 120ms ease;
+}
+.console-query .section-card,
+.console-query .section-grid > * {
+  min-width: 0;
+}
+.console-skeleton {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-card);
+}
+.console-denied {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-card);
+}
+.console-denied h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.0625rem;
+}
+.console-denied p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.console-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.console-section > h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.console-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.console-page .stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+}
+/* Phones: two short cards side by side read faster than a column of four. */
+@media (max-width: 47.99rem) {
+  .console-page .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .console-stat .stat-card-value {
+    font-size: 1.375rem;
+  }
+}
+/* Six stats: two, three or six to a row, never a row with a gap at its end. */
+.console-page .stat-grid:has(> :nth-child(6)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 48rem) {
+  .console-page .stat-grid:has(> :nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 100rem) {
+  .console-page .stat-grid:has(> :nth-child(6)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.console-stat {
+  align-content: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-small);
+}
+.console-stat .stat-card-value {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* "Create a key first": one row on wide screens, stacked on narrow ones. */
+.console-callout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  border-radius: var(--radius-large);
+  background: var(--color-primary-soft);
+}
+.console-callout > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-primary);
+}
+.console-callout h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.console-callout p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.console-start-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.console-start-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-card);
+  box-shadow: var(--shadow-small);
+  color: var(--color-foreground);
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+.console-start-card:hover {
+  border-color: var(--color-primary);
+  text-decoration: none;
+}
+.console-start-card:hover .console-start-arrow {
+  color: var(--color-primary);
+  transform: translateX(2px);
+}
+.console-start-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.console-start-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: var(--radius-medium);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+.console-start-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.console-start-copy > span {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.console-start-arrow {
+  color: var(--color-muted);
+  transition:
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+/* Filter row: fields wrap; the period control keeps the trailing edge. */
+.console-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-card);
+}
+.console-filter-bar .form-field {
+  flex: 1 1 11rem;
+  min-width: 0;
+  max-width: 18rem;
+}
+.console-filter-bar .form-field label {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.console-filter-bar .input {
+  width: 100%;
+  min-width: 0;
+}
+.console-filter-period {
+  margin-left: auto;
+}
+.console-log-search {
+  display: flex;
+  flex: 2 1 16rem;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.console-log-search .form-field {
+  max-width: none;
+}
+.console-log-search .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Tables: scroll inside their own region so the page never scrolls sideways. */
+.console-table-scroll {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-card);
+}
+.console-table-scroll:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.console-table {
+  min-width: 36rem;
+}
+.console-table th,
+.console-table td {
+  /* The shared 8rem cell minimum pushes eight-column tables past a laptop width. */
+  min-width: 5.5rem;
+  padding-inline: var(--space-3);
+}
+.console-table .cell-number {
+  white-space: nowrap;
+}
+.console-table th:first-child,
+.console-table td:first-child {
+  padding-left: var(--space-4);
+}
+.console-table th:last-child,
+.console-table td:last-child {
+  padding-right: var(--space-4);
+}
+.console-table thead th {
+  background: var(--color-muted-soft);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.console-table tbody th {
+  background: transparent;
+  font-weight: 600;
+}
+.console-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.console-table tbody tr:hover > * {
+  background: color-mix(in srgb, var(--color-muted-soft) 60%, transparent);
+}
+.console-table tbody tr[data-selected="true"] > * {
+  background: var(--color-primary-soft);
+}
+.console-table-empty {
+  padding-block: var(--space-6) !important;
+  color: var(--color-muted);
+  text-align: center;
+}
+.console-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.console-sort-button:hover {
+  color: var(--color-foreground);
+}
+.console-sort-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.console-sort-mark {
+  font-size: 0.625rem;
+  opacity: 0.55;
+}
+th[aria-sort="ascending"] .console-sort-button,
+th[aria-sort="descending"] .console-sort-button {
+  color: var(--color-foreground);
+}
+th[aria-sort="ascending"] .console-sort-mark,
+th[aria-sort="descending"] .console-sort-mark {
+  opacity: 1;
+}
+.console-model {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.console-model small,
+.console-sub {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.console-sub {
+  display: block;
+}
+.console-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.console-nowrap {
+  white-space: nowrap;
+}
+.console-status {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.console-status small {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.console-tag {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-muted);
+}
+.console-link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.console-link-button:hover {
+  text-decoration: underline;
+}
+.console-link-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.console-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.console-pager-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Meters: used / limit. */
+.console-meter {
+  --meter-color: var(--color-primary);
+  display: grid;
+  gap: var(--space-1);
+  min-width: 8rem;
+}
+.console-meter[data-tone="warning"] {
+  --meter-color: var(--color-warning);
+}
+.console-meter[data-tone="danger"] {
+  --meter-color: var(--color-danger);
+}
+.console-meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+}
+.console-meter-label {
+  color: var(--color-muted);
+}
+.console-meter-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.console-meter-value small {
+  margin-left: var(--space-2);
+  color: var(--meter-color);
+  font-weight: 600;
+}
+.console-meter-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-muted-soft);
+}
+.console-meter-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: var(--meter-color);
+}
+td .console-meter .console-meter-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.console-meter-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.console-quota-list {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.console-quota {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+.console-quota-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Chart additions on top of the shared chart styles. */
+.console-chart-hover {
+  fill: var(--color-foreground);
+  opacity: 0.06;
+}
+.console-chart-reference {
+  stroke: var(--color-danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.console-chart-reference-text {
+  fill: var(--color-danger);
+  font-weight: 600;
+}
+
+/* Response headers and the retry example of the rate limit screen. */
+.console-headers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.console-headers > div {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+}
+.console-headers dt {
+  overflow-wrap: anywhere;
+}
+.console-headers dd {
+  margin: 0;
+  color: var(--color-muted);
+}
+.console-code {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+.console-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-muted-soft);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.console-code pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.console-code pre:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 47.9375rem) {
+  .console-page {
+    --console-gap: var(--space-4);
+  }
+  .console-page-heading h1 {
+    font-size: 1.375rem;
+  }
+  .console-callout {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .console-callout > .button {
+    grid-column: 1 / -1;
+  }
+  .console-filter-bar .form-field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .console-filter-period {
+    width: 100%;
+    margin-left: 0;
+  }
+  .console-filter-period .segmented {
+    display: flex;
+  }
+  .console-filter-period .segmented-option {
+    flex: 1;
+  }
+  .console-log-search {
+    flex-basis: 100%;
+  }
+  .console-headers > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.console-empty {
+  background: var(--color-card);
+}
+.console-empty h2,
+.console-empty h3 {
+  margin: 0;
+  color: var(--color-foreground);
+  font-size: 1.0625rem;
+}
+
+/* Grid children default to their content width; long code and wide tables must
+   scroll inside their own box instead of widening the page. */
+.console-page .section-card-body > *,
+.console-page .console-stack > * {
+  min-width: 0;
+}
+
+/* Visually hidden labels inside a scrolling table are absolutely positioned; the
+   scroller must contain them or they widen the document. */
+.console-table-scroll,
+.console-chart .data-table-scroll {
+  position: relative;
+}

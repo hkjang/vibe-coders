@@ -59,6 +59,13 @@ func ModelPriced(model string, pricing map[string]config.ModelPrice) bool {
 	return ok
 }
 
+// PriceFor returns the unit price a model is charged at: its own entry, the entry of a
+// prefix it starts with, or the fallback model's. False means the model costs nothing
+// because no price is known.
+func PriceFor(model string, pricing map[string]config.ModelPrice) (config.ModelPrice, bool) {
+	return lookupPrice(model, pricing)
+}
+
 func EstimateTokens(text string) int {
 	text = strings.TrimSpace(text)
 	if text == "" {

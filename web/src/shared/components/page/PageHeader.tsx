@@ -16,6 +16,11 @@ interface PageHeaderProps {
   /** `/admin#/...` route of the equivalent Legacy screen. */
   legacyHref?: `/admin${string}`;
   readOnly?: boolean;
+  /**
+   * Hides the migration-status eyebrow. The user console is a product surface, not a
+   * migrated admin screen, so "미리보기" there only reads as noise.
+   */
+  showStatus?: boolean;
   status?: MigrationStatus;
   title: ReactNode;
 }
@@ -30,6 +35,7 @@ export function PageHeader({
   eyebrow,
   legacyHref,
   readOnly = false,
+  showStatus = true,
   status = "preview",
   title,
 }: PageHeaderProps): React.JSX.Element {
@@ -38,7 +44,7 @@ export function PageHeader({
   return (
     <header className="page-header">
       <div>
-        <MigrationEyebrow fallbackStatus={status} prefix={eyebrow} />
+        {showStatus ? <MigrationEyebrow fallbackStatus={status} prefix={eyebrow} /> : eyebrow}
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </div>

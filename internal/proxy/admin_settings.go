@@ -230,6 +230,8 @@ func buildSettingRegistry() []settingDef {
 		{Key: "limits.max_output_tokens", Category: "limits", Type: stInt, validate: posInt, envValue: func(c config.Config) string { return strconv.Itoa(c.Limits.MaxOutputTokens) }},
 		{Key: "limits.max_request_bytes", Category: "limits", Type: stInt, validate: posInt, envValue: func(c config.Config) string { return strconv.Itoa(c.Limits.MaxRequestBytes) }},
 		{Key: "limits.max_messages", Category: "limits", Type: stInt, validate: posInt, envValue: func(c config.Config) string { return strconv.Itoa(c.Limits.MaxMessages) }},
+		{Key: "limits.key_rpm", Category: "limits", Type: stInt, validate: posInt, envValue: func(c config.Config) string { return strconv.Itoa(c.Limits.KeyRPM) }},
+		{Key: "limits.key_tpm", Category: "limits", Type: stInt, validate: posInt, envValue: func(c config.Config) string { return strconv.Itoa(c.Limits.KeyTPM) }},
 
 		// ---- Logging (runtime-adjustable capture flags) ----
 		{Key: "logging.response_text", Category: "logging", Type: stBool, envValue: func(c config.Config) string { return strconv.FormatBool(c.Logging.ResponseText) }},
@@ -411,6 +413,8 @@ var settingDescriptions = map[string]string{
 	"limits.max_output_tokens": "응답 최대 출력 토큰 상한(0=비활성). >0이면 chat 요청의 max_tokens/max_completion_tokens를 이 값으로 클램프(없으면 주입). 런어웨이 생성·비용 폭주 가드.",
 	"limits.max_request_bytes": "chat 요청 본문 최대 바이트(0=비활성). 초과 시 413 payload_too_large로 거부. 비정상적으로 큰 프롬프트·남용 차단.",
 	"limits.max_messages":      "chat 요청 messages 배열 최대 개수(0=비활성). 초과 시 400 too_many_messages로 거부. 컨텍스트 스터핑·과도한 멀티턴 누적 차단.",
+	"limits.key_rpm":           "API 키 하나가 1분 동안 보낼 수 있는 요청 수(LIMITS_KEY_RPM, 0=제한 없음). 넘으면 429 rate_limit_exceeded와 Retry-After로 거부하고, 켜져 있는 동안 키로 인증된 /v1 모델 요청의 응답에 x-ratelimit-*-requests 헤더를 싣습니다(이때 업스트림의 x-ratelimit-* 헤더는 내려보내지 않습니다). 계수는 인스턴스 메모리의 60초 슬라이딩 윈도라 여러 인스턴스면 인스턴스별로 적용됩니다.",
+	"limits.key_tpm":           "API 키 하나가 1분 동안 쓸 수 있는 토큰 수(LIMITS_KEY_TPM, 0=제한 없음). 요청을 받을 때 추정 입력 토큰으로 세고 응답이 끝나면 실제 총 토큰으로 보정합니다. 넘으면 429 rate_limit_exceeded와 Retry-After로 거부하고 x-ratelimit-*-tokens 헤더를 싣습니다. 인스턴스별 계수입니다.",
 	// Logging
 	"logging.response_text":      "AI 응답 본문 캡처 여부(LOG_RESPONSE_TEXT). true면 응답 텍스트를 개인정보·비밀값을 마스킹한 뒤 response_text_optional에 저장하고 입출력 모니터와 요청 상세에서 조회한다. 저장 공간 증가 주의.",
 	"logging.raw_prompts":        "프롬프트 원문 캡처 여부(LOG_RAW_PROMPTS). true면 content_text(원문)도 별도 저장. false면 redacted_text(리덕션)만 보관.",
@@ -681,6 +685,11 @@ func (s *Server) reloadRuntimeConfig(ctx context.Context) error {
 	s.pricingRuntime.Store(&pricing)
 	s.skillsRuntime.Store(&skills)
 	s.limitsRuntime.Store(&limits)
+	// A limiter that was just switched off keeps no counters: the request path stops
+	// touching it, so nothing else would ever evict them.
+	if limits.KeyRPM <= 0 && limits.KeyTPM <= 0 {
+		s.keyLimiter.reset()
+	}
 	s.loggingRuntime.Store(&logging)
 	s.mcpRuntime.Store(&mcp)
 	s.upstreamRuntime.Store(&up)
@@ -905,6 +914,10 @@ func applyRuntimeSetting(t2s *config.Text2SQLConfig, ch *config.ClickHouseConfig
 		limits.MaxRequestBytes = atoi()
 	case "limits.max_messages":
 		limits.MaxMessages = atoi()
+	case "limits.key_rpm":
+		limits.KeyRPM = atoi()
+	case "limits.key_tpm":
+		limits.KeyTPM = atoi()
 	case "logging.response_text":
 		logging.ResponseText = atob()
 	case "logging.raw_prompts":

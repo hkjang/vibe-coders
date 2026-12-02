@@ -18690,6 +18690,19 @@
             "enum": [
               "overview",
               "me.home",
+              "my.dashboard",
+              "my.playground",
+              "my.keys",
+              "my.usage",
+              "my.cost",
+              "my.capacity",
+              "my.logs",
+              "my.spend_limits",
+              "my.rate_limits",
+              "my.notices",
+              "my.feedback",
+              "my.contact",
+              "my.docs",
               "team.home",
               "gateway.health",
               "gateway.providers",
@@ -18730,7 +18743,8 @@
               "security.sandbox",
               "system.health",
               "system.secrets",
-              "system.settings"
+              "system.settings",
+              "system.support"
             ],
             "type": "string"
           },
@@ -18761,6 +18775,19 @@
             "enum": [
               "overview",
               "me.home",
+              "my.dashboard",
+              "my.playground",
+              "my.keys",
+              "my.usage",
+              "my.cost",
+              "my.capacity",
+              "my.logs",
+              "my.spend_limits",
+              "my.rate_limits",
+              "my.notices",
+              "my.feedback",
+              "my.contact",
+              "my.docs",
               "team.home",
               "gateway.health",
               "gateway.providers",
@@ -18801,7 +18828,8 @@
               "security.sandbox",
               "system.health",
               "system.secrets",
-              "system.settings"
+              "system.settings",
+              "system.support"
             ],
             "type": "string"
           },
@@ -18855,7 +18883,7 @@
             "items": {
               "$ref": "#/components/schemas/UITelemetryFeatureCount"
             },
-            "maxItems": 43,
+            "maxItems": 57,
             "type": "array"
           },
           "from": {
@@ -18953,6 +18981,198 @@
           "load_samples",
           "load_total_ms",
           "load_max_ms"
+        ],
+        "type": "object"
+      },
+      "UserConsoleFeedbackCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "feedback: ui, quality, feature or other. inquiry: account, key, billing, error or other.",
+            "enum": [
+              "ui",
+              "quality",
+              "feature",
+              "account",
+              "key",
+              "billing",
+              "error",
+              "other"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "feedback",
+              "inquiry"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "rating": {
+            "description": "Feedback only.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "subject": {
+            "maxLength": 160,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "category",
+          "message"
+        ],
+        "type": "object"
+      },
+      "UserConsoleFeedbackUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "reply": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "answered",
+              "closed"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UserConsoleNoticeWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "audience_roles": {
+            "description": "Roles the notice is addressed to; empty for everyone.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "body": {
+            "description": "Plain text.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "ends_at": {
+            "description": "RFC 3339 time the notice stops being visible; empty for never.",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "info",
+              "success",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "link_label": {
+            "type": "string"
+          },
+          "link_url": {
+            "description": "Empty, or starting with https://, http:// or /app/.",
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "description": "RFC 3339 time the notice becomes visible; empty for immediately.",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "level"
+        ],
+        "type": "object"
+      },
+      "UserConsoleObject": {
+        "additionalProperties": true,
+        "description": "A user console response. Deliberately open: the members are described per operation and may gain fields without a contract change.",
+        "type": "object"
+      },
+      "UserConsolePlaygroundRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "key_id": {
+            "type": "string"
+          },
+          "max_tokens": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "system",
+                    "user",
+                    "assistant"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "content"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "model": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "temperature": {
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number"
+          },
+          "top_p": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "messages"
         ],
         "type": "object"
       },
@@ -25152,6 +25372,283 @@
         ]
       }
     },
+    "/admin/feedback": {
+      "get": {
+        "description": "Feedback and inquiries of every user with the author's email, one page at a time. A team_admin sees only those of users in its team.",
+        "operationId": "get__admin_feedback",
+        "parameters": [
+          {
+            "description": "Restrict to feedback or inquiries.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "feedback",
+                "inquiry"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Handling status.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "open",
+                "in_progress",
+                "answered",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Text to search in subject, message and author email.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "User feedback and inquiries with their authors",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/feedback/summary": {
+      "get": {
+        "description": "Counts of feedback and inquiries by kind and status (for a team_admin, of its team's users).",
+        "operationId": "get__admin_feedback_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Feedback and inquiry counts by kind and status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/feedback/{id}": {
+      "patch": {
+        "description": "Set the status of one feedback or inquiry, reply to it, or both, and return the updated row. Recorded in the audit log. A team_admin may answer those of users in its team only.",
+        "operationId": "patch__admin_feedback_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConsoleFeedbackUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field or parameter is missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:write."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The feedback or inquiry does not exist, or belongs to a user outside the team of a team_admin."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set the status of, or reply to, a feedback or inquiry",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/flow-map": {
       "get": {
         "operationId": "get__admin_flow_map",
@@ -29131,6 +29628,320 @@
         "summary": "Per-model coding quality",
         "tags": [
           "routing"
+        ]
+      }
+    },
+    "/admin/notices": {
+      "get": {
+        "description": "Every notice, including disabled, scheduled and expired ones.",
+        "operationId": "get__admin_notices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Notices: list/create",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a notice and return it. Recorded in the audit log.",
+        "operationId": "post__admin_notices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConsoleNoticeWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field or parameter is missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Notices: list/create",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/notices/{id}": {
+      "delete": {
+        "description": "Delete a notice with its read marks. Recorded in the audit log.",
+        "operationId": "delete__admin_notices_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The notice does not exist."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update or delete a notice",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Replace a notice and return it. Recorded in the audit log.",
+        "operationId": "put__admin_notices_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConsoleNoticeWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field or parameter is missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The notice does not exist."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update or delete a notice",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -49757,6 +50568,86 @@
         ]
       }
     },
+    "/me/capacity": {
+      "get": {
+        "description": "For the models the caller used in the window: status, error rate, latency percentiles, time to first chunk and output tokens per second, with requests, tokens and peak rates by hour and the headroom against the rate limits.",
+        "operationId": "get__me_capacity",
+        "parameters": [
+          {
+            "description": "Length of the window in hours.",
+            "in": "query",
+            "name": "hours",
+            "schema": {
+              "default": 24,
+              "maximum": 168,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Latency, throughput and status of the models the caller used",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
     "/me/connection-doctor": {
       "post": {
         "description": "Existing explicit read-only connection inspection. A proxy key probes the model-list endpoint and, for MCP clients, initialize/tools-list. JWT mode inspects key metadata and skips endpoint probes. Anonymous callers receive HTTP 200 with failed authentication, not private key metadata. No model completion or configuration write. Responses are no-store; do not automatically repeat the POST.",
@@ -49970,6 +50861,172 @@
           }
         ],
         "summary": "Request access to a data product",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/feedback": {
+      "get": {
+        "description": "The feedback and inquiries the caller submitted, with status and the operator's reply.",
+        "operationId": "get__me_feedback",
+        "parameters": [
+          {
+            "description": "Restrict to feedback or inquiries.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "feedback",
+                "inquiry"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Caller's feedback and inquiries: list/submit",
+        "tags": [
+          "self-service"
+        ]
+      },
+      "post": {
+        "description": "Submit feedback or an inquiry and return the stored row (201). The message is redacted before it is stored. At most 10 submissions per user per hour.",
+        "operationId": "post__me_feedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConsoleFeedbackCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field or parameter is missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "More than 10 submissions in one hour."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Caller's feedback and inquiries: list/submit",
         "tags": [
           "self-service"
         ]
@@ -50211,6 +51268,330 @@
         ]
       }
     },
+    "/me/limits": {
+      "get": {
+        "description": "The quotas that actually apply to the caller (global, their team, their keys, and the address their keys last sent a request from) with usage and reset time, per-key budgets and model restrictions, their team's budgets, month-to-date and projected spend, and recent blocked requests. Empty lists mean no limit is configured.",
+        "operationId": "get__me_limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Quotas, budgets and month-to-date spend that apply to the caller",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/logs": {
+      "get": {
+        "description": "The caller's requests, newest first, one keyset page at a time: model, provider, endpoint, status, latency, tokens, cost, key and error code. Pass next_cursor back as cursor for the next page. The detail of one request is GET /me/requests/{id}/receipt. Only requests sent with the caller's own API keys are counted; no prompt or response text is returned.",
+        "operationId": "get__me_logs",
+        "parameters": [
+          {
+            "description": "First day of the period, a Seoul calendar date (YYYY-MM-DD). The default period is the last 7 days; at most 90 days.",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of the period, a Seoul calendar date (YYYY-MM-DD).",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Model name.",
+            "in": "query",
+            "name": "model",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ok (2xx), error (5xx and upstream errors) or blocked (4xx: policy and limit blocks).",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "ok",
+                "error",
+                "blocked"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One of the caller's own API keys; another key returns 404 key_not_found.",
+            "in": "query",
+            "name": "key_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Request ID prefix.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "key_not_found: key_id is not one of the caller's keys."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Caller's request log, metadata only (keyset paged)",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/logs.csv": {
+      "get": {
+        "description": "The same rows as /me/logs with the same filter as CSV: UTF-8 with a byte order mark, at most 10,000 rows, cells guarded against formula injection.",
+        "operationId": "get__me_logs_csv",
+        "parameters": [
+          {
+            "description": "First day of the period, a Seoul calendar date (YYYY-MM-DD). The default period is the last 7 days; at most 90 days.",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of the period, a Seoul calendar date (YYYY-MM-DD).",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Model name.",
+            "in": "query",
+            "name": "model",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ok (2xx), error (5xx and upstream errors) or blocked (4xx: policy and limit blocks).",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "ok",
+                "error",
+                "blocked"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One of the caller's own API keys; another key returns 404 key_not_found.",
+            "in": "query",
+            "name": "key_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Request ID prefix.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "UTF-8 CSV with a byte order mark."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "key_not_found: key_id is not one of the caller's keys."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Caller's request log as CSV (current filter)",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
     "/me/navigation": {
       "get": {
         "operationId": "get__me_navigation",
@@ -50242,6 +51623,153 @@
           }
         ],
         "summary": "Personalized navigation menu for the caller",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/notices": {
+      "get": {
+        "description": "Notices inside their publication period that are addressed to the caller's role, with whether the caller has read each, and the unread count.",
+        "operationId": "get__me_notices",
+        "parameters": [
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Published notices addressed to the caller",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/notices/{id}/read": {
+      "post": {
+        "description": "Mark one notice as read by the caller.",
+        "operationId": "post__me_notices_id_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The notice does not exist or is not addressed to the caller."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark a notice as read",
         "tags": [
           "self-service"
         ]
@@ -50447,6 +51975,217 @@
           }
         ],
         "summary": "Compact status snapshot (model/budget/action items) for an IDE overlay",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/playground/models": {
+      "get": {
+        "description": "Whether the caller can chat in the playground (reason no_key or scope_missing when not), the models their keys allow with prices and tags, the default model, and their usable keys. Key secrets are never returned. Requires a signed-in session.",
+        "operationId": "get__me_playground_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "playground_session_required: the playground accepts only a signed-in session token, not an API key."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Models and keys the caller can use in the playground",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/playground/stream": {
+      "post": {
+        "description": "Relay a /v1/chat/completions stream under one of the caller's own keys (key_id, or the most recently used active key), through the whole pipeline: quota, DLP, policy, rate limit and request log. The key secret is not needed. At most 100 messages and 1 MiB. Requires a signed-in session: an API key client calls /v1 directly.",
+        "operationId": "post__me_playground_stream",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConsolePlaygroundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent events in the /v1/chat/completions stream format."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field or parameter is missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "scope_missing: the key lacks the chat:completion scope; ip_denied: the key is not allowed from this address; or playground_session_required: the playground accepts only a signed-in session token, not an API key."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "key_not_found: key_id is not one of the caller's keys."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "playground_no_key: the caller has no usable key."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "rate_limit_exceeded, or a quota is exhausted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Chat completion stream (SSE) under one of the caller's keys",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/rate-limits": {
+      "get": {
+        "description": "The per-key requests-per-minute and tokens-per-minute limits (0 = unlimited), request size limits, the current rate of each of the caller's keys, the peaks observed over the last 24 hours by hour, and how often the caller was throttled.",
+        "operationId": "get__me_rate_limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Per-key rate limits, request size limits and observed peaks",
         "tags": [
           "self-service"
         ]
@@ -51917,6 +53656,112 @@
           }
         ],
         "summary": "Request access to a skill",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/usage": {
+      "get": {
+        "description": "Requests, tokens, cost, cache hit rate and latency for the period next to the previous period of the same length, by day (empty days are zero), by model with unit prices, by key, and by day and model for the eight most expensive models. Day boundaries are Asia/Seoul; amounts are KRW. Only requests sent with the caller's own API keys are counted; no prompt or response text is returned.",
+        "operationId": "get__me_usage",
+        "parameters": [
+          {
+            "description": "Length of the period in days.",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Model name.",
+            "in": "query",
+            "name": "model",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "One of the caller's own API keys; another key returns 404 key_not_found.",
+            "in": "query",
+            "name": "key_id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConsoleObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the caller could not be identified from a session token or an owned API key."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "key_not_found: key_id is not one of the caller's keys."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Caller's usage by day, model and key with the previous period",
         "tags": [
           "self-service"
         ]

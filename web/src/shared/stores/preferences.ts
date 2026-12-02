@@ -5,9 +5,12 @@ import { migrationRegistry } from "@/config/migration-registry";
 export type ThemePreference = "dark" | "light" | "system";
 export type DensityPreference = "compact" | "comfortable" | "default";
 export type RefreshInterval = 0 | 60 | 300;
+/** Display language of the user console and the shell. */
+export type LanguagePreference = "ko" | "en";
 
 interface PreferenceState {
   theme: ThemePreference;
+  language: LanguagePreference;
   density: DensityPreference;
   refreshInterval: RefreshInterval;
   sidebarCollapsed: boolean;
@@ -18,6 +21,7 @@ interface PreferenceState {
   /** Ordered menu ids only; these browser preferences never contain resource URLs. */
   favoriteFeatures: string[];
   setTheme: (theme: ThemePreference) => void;
+  setLanguage: (language: LanguagePreference) => void;
   setDensity: (density: DensityPreference) => void;
   setRefreshInterval: (seconds: RefreshInterval) => void;
   toggleSidebar: () => void;
@@ -57,6 +61,7 @@ function mergePersistedPreferences(persistedState: unknown, currentState: Prefer
   return {
     ...currentState,
     theme: theme === "dark" || theme === "light" || theme === "system" ? theme : currentState.theme,
+    language: persistedState.language === "en" ? "en" : "ko",
     density:
       density === "compact" || density === "comfortable" || density === "default"
         ? density
@@ -78,6 +83,7 @@ export const usePreferences = create<PreferenceState>()(
   persist(
     (set) => ({
       theme: "system",
+      language: "ko",
       density: "default",
       // Operational summary endpoints can aggregate the full retention window.
       // Keep polling opt-in so a fresh console cannot create background DB load.
@@ -88,6 +94,7 @@ export const usePreferences = create<PreferenceState>()(
       recentFeatures: [],
       favoriteFeatures: [],
       setTheme: (theme) => set({ theme }),
+      setLanguage: (language) => set({ language }),
       setDensity: (density) => set({ density }),
       setRefreshInterval: (refreshInterval) => set({ refreshInterval }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -137,6 +144,7 @@ export const usePreferences = create<PreferenceState>()(
       merge: mergePersistedPreferences,
       partialize: (state) => ({
         theme: state.theme,
+        language: state.language,
         density: state.density,
         refreshInterval: state.refreshInterval,
         sidebarCollapsed: state.sidebarCollapsed,

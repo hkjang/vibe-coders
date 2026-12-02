@@ -9,6 +9,8 @@ import { navigationStatusLabel, uiLabels } from "@/config/ui-labels";
 import { MigrationStatusBadge } from "@/shared/components/page/MigrationStatus";
 import { Button } from "@/shared/components/ui/Button";
 import { usePreferences } from "@/shared/stores/preferences";
+import { useLanguage } from "@/shared/i18n";
+import { featureTitle, groupTitle } from "./console-navigation";
 import { navigationLabels as labels } from "./navigation-labels";
 import { orderedNavigationItems, useNavigationItems, type NavigationItem } from "./use-navigation-items";
 import { SidebarNavigation } from "./SidebarNavigation";
@@ -32,31 +34,36 @@ export function Sidebar({ mobileTriggerRef, onManageFavorites }: SidebarProps): 
     available.map(({ feature, effective }) => [feature.featureId, feature.title, effective.status]),
   );
   const openingFavorites = useRef(false);
+  const language = useLanguage();
 
-  const renderItem = ({ feature, effective }: NavigationItem, mobile: boolean) => (
-    <li key={feature.featureId}>
-      <NavLink
-        to={featurePath(feature)}
-        aria-label={[feature.title, navigationStatusLabel(effective.status)].filter(Boolean).join(" ")}
-        title={
-          !mobile && collapsed
-            ? [feature.title, navigationStatusLabel(effective.status)].filter(Boolean).join(" ")
-            : undefined
-        }
-        onClick={() => {
-          if (mobile) setMobileOpen(false);
-        }}
-      >
-        <span className="nav-icon" aria-hidden="true">
-          {feature.title.slice(0, 1)}
-        </span>
-        <span className="nav-copy sidebar-item-copy">
-          <span className="sidebar-item-title">{feature.title}</span>
-          {effective.status !== "stable" ? <MigrationStatusBadge status={effective.status} /> : null}
-        </span>
-      </NavLink>
-    </li>
-  );
+  const renderItem = ({ feature: registered, effective }: NavigationItem, mobile: boolean) => {
+    // The user console screens carry an English name; every other title stays as registered.
+    const feature = { ...registered, title: featureTitle(registered, language) };
+    return (
+      <li key={feature.featureId}>
+        <NavLink
+          to={featurePath(feature)}
+          aria-label={[feature.title, navigationStatusLabel(effective.status)].filter(Boolean).join(" ")}
+          title={
+            !mobile && collapsed
+              ? [feature.title, navigationStatusLabel(effective.status)].filter(Boolean).join(" ")
+              : undefined
+          }
+          onClick={() => {
+            if (mobile) setMobileOpen(false);
+          }}
+        >
+          <span className="nav-icon" aria-hidden="true">
+            {feature.title.slice(0, 1)}
+          </span>
+          <span className="nav-copy sidebar-item-copy">
+            <span className="sidebar-item-title">{feature.title}</span>
+            {effective.status !== "stable" ? <MigrationStatusBadge status={effective.status} /> : null}
+          </span>
+        </NavLink>
+      </li>
+    );
+  };
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 63.9375rem)");
@@ -123,9 +130,9 @@ export function Sidebar({ mobileTriggerRef, onManageFavorites }: SidebarProps): 
                 className="sidebar-group"
                 onClick={() => toggleGroup(group)}
                 aria-expanded={!groupCollapsed}
-                title={!mobile && collapsed ? group : undefined}
+                title={!mobile && collapsed ? groupTitle(group, language) : undefined}
               >
-                <span>{group}</span>
+                <span>{groupTitle(group, language)}</span>
                 <ChevronDown aria-hidden="true" data-collapsed={groupCollapsed} />
               </button>
               {!groupCollapsed ? <ul>{items.map((item) => renderItem(item, mobile))}</ul> : null}

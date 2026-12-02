@@ -5368,7 +5368,7 @@ export type UiTelemetryEventRequest = ({
     event?: 'page_load';
 }) & {
     event: 'visit' | 'legacy_fallback' | 'page_load';
-    feature_id: 'overview' | 'me.home' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support';
     load_ms?: number;
     /**
      * 128-bit cryptographically random per-feature visit nonce. Never derive from identity or persist in browser storage. Server retains only its SHA-256 hash.
@@ -5377,7 +5377,7 @@ export type UiTelemetryEventRequest = ({
 };
 
 export type UiTelemetryFeatureCount = {
-    feature_id: 'overview' | 'me.home' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support';
     legacy_opens: number;
     load_max_ms?: number;
     load_samples?: number;
@@ -5409,6 +5409,74 @@ export type UiTelemetryVersionCount = {
      */
     ui_version: string;
     visits: number;
+};
+
+export type UserConsoleFeedbackCreate = {
+    /**
+     * feedback: ui, quality, feature or other. inquiry: account, key, billing, error or other.
+     */
+    category: 'ui' | 'quality' | 'feature' | 'account' | 'key' | 'billing' | 'error' | 'other';
+    kind: 'feedback' | 'inquiry';
+    message: string;
+    page?: string;
+    /**
+     * Feedback only.
+     */
+    rating?: number;
+    subject?: string;
+};
+
+export type UserConsoleFeedbackUpdate = {
+    reply?: string;
+    status?: 'open' | 'in_progress' | 'answered' | 'closed';
+};
+
+export type UserConsoleNoticeWrite = {
+    /**
+     * Roles the notice is addressed to; empty for everyone.
+     */
+    audience_roles?: Array<string>;
+    /**
+     * Plain text.
+     */
+    body: string;
+    enabled?: boolean;
+    /**
+     * RFC 3339 time the notice stops being visible; empty for never.
+     */
+    ends_at?: string;
+    level: 'info' | 'success' | 'warning' | 'critical';
+    link_label?: string;
+    /**
+     * Empty, or starting with https://, http:// or /app/.
+     */
+    link_url?: string;
+    pinned?: boolean;
+    /**
+     * RFC 3339 time the notice becomes visible; empty for immediately.
+     */
+    starts_at?: string;
+    title: string;
+};
+
+/**
+ * A user console response. Deliberately open: the members are described per operation and may gain fields without a contract change.
+ */
+export type UserConsoleObject = {
+    [key: string]: unknown;
+};
+
+export type UserConsolePlaygroundRequest = {
+    key_id?: string;
+    max_tokens?: number;
+    messages: Array<{
+        content: string;
+        role: 'system' | 'user' | 'assistant';
+    }>;
+    model: string;
+    system?: string;
+    temperature?: number;
+    top_p?: number;
 };
 
 export type UserSummary = {
@@ -8497,6 +8565,140 @@ export type PostAdminFallbackResponses = {
 
 export type PostAdminFallbackResponse = PostAdminFallbackResponses[keyof PostAdminFallbackResponses];
 
+export type GetAdminFeedbackData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Restrict to feedback or inquiries.
+         */
+        kind?: 'feedback' | 'inquiry';
+        /**
+         * Handling status.
+         */
+        status?: 'open' | 'in_progress' | 'answered' | 'closed';
+        /**
+         * Text to search in subject, message and author email.
+         */
+        q?: string;
+        /**
+         * Page size.
+         */
+        limit?: number;
+        /**
+         * Rows to skip.
+         */
+        offset?: number;
+    };
+    url: '/admin/feedback';
+};
+
+export type GetAdminFeedbackErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:read.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminFeedbackError = GetAdminFeedbackErrors[keyof GetAdminFeedbackErrors];
+
+export type GetAdminFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetAdminFeedbackResponse = GetAdminFeedbackResponses[keyof GetAdminFeedbackResponses];
+
+export type GetAdminFeedbackSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/feedback/summary';
+};
+
+export type GetAdminFeedbackSummaryErrors = {
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:read.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminFeedbackSummaryError = GetAdminFeedbackSummaryErrors[keyof GetAdminFeedbackSummaryErrors];
+
+export type GetAdminFeedbackSummaryResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetAdminFeedbackSummaryResponse = GetAdminFeedbackSummaryResponses[keyof GetAdminFeedbackSummaryResponses];
+
+export type PatchAdminFeedbackIdData = {
+    body: UserConsoleFeedbackUpdate;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/feedback/{id}';
+};
+
+export type PatchAdminFeedbackIdErrors = {
+    /**
+     * The body is not valid JSON, or a field or parameter is missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:write.
+     */
+    403: AppError;
+    /**
+     * The feedback or inquiry does not exist, or belongs to a user outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PatchAdminFeedbackIdError = PatchAdminFeedbackIdErrors[keyof PatchAdminFeedbackIdErrors];
+
+export type PatchAdminFeedbackIdResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type PatchAdminFeedbackIdResponse = PatchAdminFeedbackIdResponses[keyof PatchAdminFeedbackIdResponses];
+
 export type GetAdminFlowMapData = {
     body?: never;
     path?: never;
@@ -10687,6 +10889,162 @@ export type GetAdminModelsQualityResponses = {
 };
 
 export type GetAdminModelsQualityResponse = GetAdminModelsQualityResponses[keyof GetAdminModelsQualityResponses];
+
+export type GetAdminNoticesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/notices';
+};
+
+export type GetAdminNoticesErrors = {
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:read.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminNoticesError = GetAdminNoticesErrors[keyof GetAdminNoticesErrors];
+
+export type GetAdminNoticesResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetAdminNoticesResponse = GetAdminNoticesResponses[keyof GetAdminNoticesResponses];
+
+export type PostAdminNoticesData = {
+    body: UserConsoleNoticeWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/notices';
+};
+
+export type PostAdminNoticesErrors = {
+    /**
+     * The body is not valid JSON, or a field or parameter is missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminNoticesError = PostAdminNoticesErrors[keyof PostAdminNoticesErrors];
+
+export type PostAdminNoticesResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type PostAdminNoticesResponse = PostAdminNoticesResponses[keyof PostAdminNoticesResponses];
+
+export type DeleteAdminNoticesIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/notices/{id}';
+};
+
+export type DeleteAdminNoticesIdErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices.
+     */
+    403: AppError;
+    /**
+     * The notice does not exist.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type DeleteAdminNoticesIdError = DeleteAdminNoticesIdErrors[keyof DeleteAdminNoticesIdErrors];
+
+export type DeleteAdminNoticesIdResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type DeleteAdminNoticesIdResponse = DeleteAdminNoticesIdResponses[keyof DeleteAdminNoticesIdResponses];
+
+export type PutAdminNoticesIdData = {
+    body: UserConsoleNoticeWrite;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/notices/{id}';
+};
+
+export type PutAdminNoticesIdErrors = {
+    /**
+     * The body is not valid JSON, or a field or parameter is missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * forbidden: a valid session token that lacks admin:write; notice_scope_denied: a team-scoped administrator (team_admin) cannot change global notices.
+     */
+    403: AppError;
+    /**
+     * The notice does not exist.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PutAdminNoticesIdError = PutAdminNoticesIdErrors[keyof PutAdminNoticesIdErrors];
+
+export type PutAdminNoticesIdResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type PutAdminNoticesIdResponse = PutAdminNoticesIdResponses[keyof PutAdminNoticesIdResponses];
 
 export type GetAdminNotificationsMattermostData = {
     body?: never;
@@ -21548,6 +21906,48 @@ export type GetMeAppRunsResponses = {
 
 export type GetMeAppRunsResponse = GetMeAppRunsResponses[keyof GetMeAppRunsResponses];
 
+export type GetMeCapacityData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Length of the window in hours.
+         */
+        hours?: number;
+    };
+    url: '/me/capacity';
+};
+
+export type GetMeCapacityErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds.
+     */
+    429: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeCapacityError = GetMeCapacityErrors[keyof GetMeCapacityErrors];
+
+export type GetMeCapacityResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeCapacityResponse = GetMeCapacityResponses[keyof GetMeCapacityResponses];
+
 export type PostMeConnectionDoctorData = {
     body?: MeAccessDoctorInput;
     path?: never;
@@ -21655,6 +22055,89 @@ export type PostMeDataProductsKeyRequestAccessResponses = {
      */
     200: unknown;
 };
+
+export type GetMeFeedbackData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Restrict to feedback or inquiries.
+         */
+        kind?: 'feedback' | 'inquiry';
+        /**
+         * Page size.
+         */
+        limit?: number;
+        /**
+         * Rows to skip.
+         */
+        offset?: number;
+    };
+    url: '/me/feedback';
+};
+
+export type GetMeFeedbackErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeFeedbackError = GetMeFeedbackErrors[keyof GetMeFeedbackErrors];
+
+export type GetMeFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeFeedbackResponse = GetMeFeedbackResponses[keyof GetMeFeedbackResponses];
+
+export type PostMeFeedbackData = {
+    body: UserConsoleFeedbackCreate;
+    path?: never;
+    query?: never;
+    url: '/me/feedback';
+};
+
+export type PostMeFeedbackErrors = {
+    /**
+     * The body is not valid JSON, or a field or parameter is missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * More than 10 submissions in one hour.
+     */
+    429: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMeFeedbackError = PostMeFeedbackErrors[keyof PostMeFeedbackErrors];
+
+export type PostMeFeedbackResponses = {
+    /**
+     * Created
+     */
+    201: UserConsoleObject;
+};
+
+export type PostMeFeedbackResponse = PostMeFeedbackResponses[keyof PostMeFeedbackResponses];
 
 export type GetMeKeysData = {
     body?: never;
@@ -21782,6 +22265,171 @@ export type PostMeKeysIdRotateResponses = {
 
 export type PostMeKeysIdRotateResponse = PostMeKeysIdRotateResponses[keyof PostMeKeysIdRotateResponses];
 
+export type GetMeLimitsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/me/limits';
+};
+
+export type GetMeLimitsErrors = {
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeLimitsError = GetMeLimitsErrors[keyof GetMeLimitsErrors];
+
+export type GetMeLimitsResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeLimitsResponse = GetMeLimitsResponses[keyof GetMeLimitsResponses];
+
+export type GetMeLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day of the period, a Seoul calendar date (YYYY-MM-DD). The default period is the last 7 days; at most 90 days.
+         */
+        from?: string;
+        /**
+         * Last day of the period, a Seoul calendar date (YYYY-MM-DD).
+         */
+        to?: string;
+        /**
+         * Model name.
+         */
+        model?: string;
+        /**
+         * ok (2xx), error (5xx and upstream errors) or blocked (4xx: policy and limit blocks).
+         */
+        status?: 'ok' | 'error' | 'blocked';
+        /**
+         * One of the caller's own API keys; another key returns 404 key_not_found.
+         */
+        key_id?: string;
+        /**
+         * Request ID prefix.
+         */
+        q?: string;
+        /**
+         * Page size.
+         */
+        limit?: number;
+        /**
+         * next_cursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/me/logs';
+};
+
+export type GetMeLogsErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * key_not_found: key_id is not one of the caller's keys.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeLogsError = GetMeLogsErrors[keyof GetMeLogsErrors];
+
+export type GetMeLogsResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeLogsResponse = GetMeLogsResponses[keyof GetMeLogsResponses];
+
+export type GetMeLogsCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day of the period, a Seoul calendar date (YYYY-MM-DD). The default period is the last 7 days; at most 90 days.
+         */
+        from?: string;
+        /**
+         * Last day of the period, a Seoul calendar date (YYYY-MM-DD).
+         */
+        to?: string;
+        /**
+         * Model name.
+         */
+        model?: string;
+        /**
+         * ok (2xx), error (5xx and upstream errors) or blocked (4xx: policy and limit blocks).
+         */
+        status?: 'ok' | 'error' | 'blocked';
+        /**
+         * One of the caller's own API keys; another key returns 404 key_not_found.
+         */
+        key_id?: string;
+        /**
+         * Request ID prefix.
+         */
+        q?: string;
+    };
+    url: '/me/logs.csv';
+};
+
+export type GetMeLogsCsvErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * key_not_found: key_id is not one of the caller's keys.
+     */
+    404: AppError;
+    /**
+     * console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds.
+     */
+    429: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeLogsCsvError = GetMeLogsCsvErrors[keyof GetMeLogsCsvErrors];
+
+export type GetMeLogsCsvResponses = {
+    /**
+     * UTF-8 CSV with a byte order mark.
+     */
+    200: string;
+};
+
+export type GetMeLogsCsvResponse = GetMeLogsCsvResponses[keyof GetMeLogsCsvResponses];
+
 export type GetMeNavigationData = {
     body?: never;
     path?: never;
@@ -21806,6 +22454,83 @@ export type GetMeNavigationResponses = {
 };
 
 export type GetMeNavigationResponse = GetMeNavigationResponses[keyof GetMeNavigationResponses];
+
+export type GetMeNoticesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size.
+         */
+        limit?: number;
+    };
+    url: '/me/notices';
+};
+
+export type GetMeNoticesErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeNoticesError = GetMeNoticesErrors[keyof GetMeNoticesErrors];
+
+export type GetMeNoticesResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeNoticesResponse = GetMeNoticesResponses[keyof GetMeNoticesResponses];
+
+export type PostMeNoticesIdReadData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/me/notices/{id}/read';
+};
+
+export type PostMeNoticesIdReadErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * The notice does not exist or is not addressed to the caller.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMeNoticesIdReadError = PostMeNoticesIdReadErrors[keyof PostMeNoticesIdReadErrors];
+
+export type PostMeNoticesIdReadResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type PostMeNoticesIdReadResponse = PostMeNoticesIdReadResponses[keyof PostMeNoticesIdReadResponses];
 
 export type GetMeNotificationsData = {
     body?: never;
@@ -21907,6 +22632,117 @@ export type GetMeOverlayResponses = {
      */
     200: unknown;
 };
+
+export type GetMePlaygroundModelsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/me/playground/models';
+};
+
+export type GetMePlaygroundModelsErrors = {
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * playground_session_required: the playground accepts only a signed-in session token, not an API key.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMePlaygroundModelsError = GetMePlaygroundModelsErrors[keyof GetMePlaygroundModelsErrors];
+
+export type GetMePlaygroundModelsResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMePlaygroundModelsResponse = GetMePlaygroundModelsResponses[keyof GetMePlaygroundModelsResponses];
+
+export type PostMePlaygroundStreamData = {
+    body: UserConsolePlaygroundRequest;
+    path?: never;
+    query?: never;
+    url: '/me/playground/stream';
+};
+
+export type PostMePlaygroundStreamErrors = {
+    /**
+     * The body is not valid JSON, or a field or parameter is missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * scope_missing: the key lacks the chat:completion scope; ip_denied: the key is not allowed from this address; or playground_session_required: the playground accepts only a signed-in session token, not an API key.
+     */
+    403: AppError;
+    /**
+     * key_not_found: key_id is not one of the caller's keys.
+     */
+    404: AppError;
+    /**
+     * playground_no_key: the caller has no usable key.
+     */
+    409: AppError;
+    /**
+     * rate_limit_exceeded, or a quota is exhausted.
+     */
+    429: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMePlaygroundStreamError = PostMePlaygroundStreamErrors[keyof PostMePlaygroundStreamErrors];
+
+export type PostMePlaygroundStreamResponses = {
+    /**
+     * Server-sent events in the /v1/chat/completions stream format.
+     */
+    200: string;
+};
+
+export type PostMePlaygroundStreamResponse = PostMePlaygroundStreamResponses[keyof PostMePlaygroundStreamResponses];
+
+export type GetMeRateLimitsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/me/rate-limits';
+};
+
+export type GetMeRateLimitsErrors = {
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeRateLimitsError = GetMeRateLimitsErrors[keyof GetMeRateLimitsErrors];
+
+export type GetMeRateLimitsResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeRateLimitsResponse = GetMeRateLimitsResponses[keyof GetMeRateLimitsResponses];
 
 export type GetMeRecommendationsData = {
     body?: never;
@@ -22555,6 +23391,60 @@ export type PostMeSkillsNameRequestAccessResponses = {
 };
 
 export type PostMeSkillsNameRequestAccessResponse = PostMeSkillsNameRequestAccessResponses[keyof PostMeSkillsNameRequestAccessResponses];
+
+export type GetMeUsageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Length of the period in days.
+         */
+        days?: number;
+        /**
+         * Model name.
+         */
+        model?: string;
+        /**
+         * One of the caller's own API keys; another key returns 404 key_not_found.
+         */
+        key_id?: string;
+    };
+    url: '/me/usage';
+};
+
+export type GetMeUsageErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the caller could not be identified from a session token or an owned API key.
+     */
+    401: AppError;
+    /**
+     * key_not_found: key_id is not one of the caller's keys.
+     */
+    404: AppError;
+    /**
+     * console_busy: two heavy console reads of the caller are already running; retry after the Retry-After seconds.
+     */
+    429: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetMeUsageError = GetMeUsageErrors[keyof GetMeUsageErrors];
+
+export type GetMeUsageResponses = {
+    /**
+     * OK
+     */
+    200: UserConsoleObject;
+};
+
+export type GetMeUsageResponse = GetMeUsageResponses[keyof GetMeUsageResponses];
 
 export type GetMeWorkflowRunsData = {
     body?: never;

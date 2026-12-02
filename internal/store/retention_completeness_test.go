@@ -94,6 +94,18 @@ var retentionDecisions = map[string]retentionDecision{
 	"text2sql_replay_bundles": {retained, "has its own retention setting (Text2SQLReplayDays)"},
 	"text2sql_query_logs":     {retained, "Text2SQL analytics corpus with its own lifecycle"},
 	"text2sql_spans":          {retained, "Text2SQL trace detail, tied to the query log above"},
+
+	// User console tables. None carries request_id or expires_at, so the column scan
+	// below does not find them; they are listed by hand because each holds text a
+	// person wrote, and how long that is kept is a decision, not a default.
+	"notices": {retained, "operator-authored announcements; an operator ends one with ends_at or deletes it, " +
+		"and the request-log window has nothing to do with how long an announcement stands"},
+	"notice_reads": {retained, "one row per user per notice read, deleted with its notice (DeleteNotice) " +
+		"and with its user's console data (DeleteUserConsoleData)"},
+	"user_feedback": {retained, "feedback and inquiries with the operator's reply: a support record the user " +
+		"comes back to, redacted before it is stored, and independent of request-log retention. The gateway has " +
+		"no account deletion (accounts are disabled, not removed), so nothing erases it automatically; " +
+		"DeleteUserConsoleData is the erasure for one user, see TestUserFeedbackLimitOwnershipAdminAndErasure"},
 }
 
 var createTableRe = regexp.MustCompile(`CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\)` + "`")

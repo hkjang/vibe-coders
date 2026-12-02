@@ -74,18 +74,7 @@ func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP stri
 
 	// Every quota's in-flight total comes from the same handful of rows, so they are read
 	// once here rather than once per quota.
-	var reserved map[string]map[string]store.ReservedTotals
-	if s.quotaReservationsEnabled() {
-		live, err := s.db.LiveReservations(ctx, now)
-		if err != nil {
-			// Reservations are an accuracy improvement, not an authority: if they cannot
-			// be read, fall back to committed usage rather than failing the request or
-			// letting it through unchecked.
-			slog.Warn("read quota reservations failed", "error", err)
-		} else {
-			reserved = live
-		}
-	}
+	reserved := s.liveQuotaReservations(ctx, now)
 
 	for _, scope := range scopes {
 		if scope.value == "" {
@@ -96,27 +85,13 @@ func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP stri
 			return quotaDecision{Allowed: true}, err
 		}
 		for _, q := range quotas {
-			start, end := periodBounds(q.Period, now)
-			_, costKRW, tokens, err := s.db.UsageForPeriod(ctx, store.UsageFilter{
-				Scope:      q.Scope,
-				ScopeValue: q.ScopeValue,
-				Since:      start,
-			})
+			usage, err := s.quotaUsage(ctx, q, now, reserved)
 			if err != nil {
 				return quotaDecision{Allowed: true}, err
 			}
-			// Committed usage only exists once a request has finished, so on its own it
-			// cannot see anything currently in flight. Add the outstanding reservations
-			// so concurrent requests count against each other instead of each being
-			// measured against a total that excludes all the others.
-			reservedTokens, reservedCost := int64(0), 0.0
-			if byValue, ok := reserved[q.Scope]; ok {
-				if r, found := byValue[q.ScopeValue]; found {
-					reservedTokens, reservedCost = r.Tokens, r.CostKRW
-					tokens += r.Tokens
-					costKRW += r.CostKRW
-				}
-			}
+			start, end := usage.PeriodStart, usage.PeriodEnd
+			tokens, costKRW := usage.Tokens, usage.CostKRW
+			reservedTokens, reservedCost := usage.ReservedTokens, usage.ReservedCostKRW
 			if q.TokenLimit > 0 && tokens >= q.TokenLimit {
 				return quotaDecision{
 					Allowed: false, Reason: "token_limit_exceeded",
@@ -136,6 +111,64 @@ func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP stri
 		}
 	}
 	return quotaDecision{Allowed: true}, nil
+}
+
+// quotaUsageSnapshot is what one quota is measured against at one instant.
+type quotaUsageSnapshot struct {
+	// Tokens and CostKRW are committed usage plus in-flight reservations: the totals
+	// enforcement compares with the limit.
+	Tokens          int64
+	CostKRW         float64
+	ReservedTokens  int64
+	ReservedCostKRW float64
+	PeriodStart     time.Time
+	PeriodEnd       time.Time
+}
+
+// quotaUsage measures one quota: its period in Seoul time, the usage committed in it,
+// and the reservations of requests still in flight. checkQuotas enforces on this and the
+// user console (/me/limits) reports it, so what a caller is shown is the number they
+// are refused on rather than a second computation that can drift from it.
+func (s *Server) quotaUsage(ctx context.Context, q store.QuotaRecord, now time.Time, reserved map[string]map[string]store.ReservedTotals) (quotaUsageSnapshot, error) {
+	start, end := periodBounds(q.Period, now)
+	_, costKRW, tokens, err := s.db.UsageForPeriod(ctx, store.UsageFilter{
+		Scope:      q.Scope,
+		ScopeValue: q.ScopeValue,
+		Since:      start,
+	})
+	if err != nil {
+		return quotaUsageSnapshot{}, err
+	}
+	// Committed usage only exists once a request has finished, so on its own it
+	// cannot see anything currently in flight. Add the outstanding reservations
+	// so concurrent requests count against each other instead of each being
+	// measured against a total that excludes all the others.
+	usage := quotaUsageSnapshot{Tokens: tokens, CostKRW: costKRW, PeriodStart: start, PeriodEnd: end}
+	if byValue, ok := reserved[q.Scope]; ok {
+		if r, found := byValue[q.ScopeValue]; found {
+			usage.ReservedTokens, usage.ReservedCostKRW = r.Tokens, r.CostKRW
+			usage.Tokens += r.Tokens
+			usage.CostKRW += r.CostKRW
+		}
+	}
+	return usage, nil
+}
+
+// liveQuotaReservations reads the in-flight reservations every quota is measured with,
+// or nil when reservations are off or cannot be read.
+func (s *Server) liveQuotaReservations(ctx context.Context, now time.Time) map[string]map[string]store.ReservedTotals {
+	if !s.quotaReservationsEnabled() {
+		return nil
+	}
+	live, err := s.db.LiveReservations(ctx, now)
+	if err != nil {
+		// Reservations are an accuracy improvement, not an authority: if they cannot
+		// be read, fall back to committed usage rather than failing the request or
+		// letting it through unchecked.
+		slog.Warn("read quota reservations failed", "error", err)
+		return nil
+	}
+	return live
 }
 
 func quotaRetryAfterSeconds(end time.Time) int {

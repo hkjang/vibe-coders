@@ -1,0 +1,158 @@
+.docs-steps {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: docs-step;
+}
+.docs-steps > li {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-left: 2.5rem;
+  position: relative;
+  counter-increment: docs-step;
+}
+.docs-steps > li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  content: counter(docs-step);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.docs-steps h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.75rem;
+}
+.docs-steps p {
+  margin: 0;
+  color: var(--color-muted);
+}
+.docs-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.docs-address code {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-muted-soft);
+  overflow-wrap: anywhere;
+}
+.docs-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-table);
+  text-align: left;
+}
+.docs-table th,
+.docs-table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.docs-table thead th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docs-table tbody th {
+  font-weight: 600;
+}
+.docs-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.docs-links {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.docs-links a svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.docs-links p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+@media (max-width: 47.9375rem) {
+  .docs-steps > li {
+    padding-left: 0;
+    padding-top: 2.25rem;
+  }
+  .docs-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .docs-table,
+  .docs-table tbody,
+  .docs-table tr,
+  .docs-table th,
+  .docs-table td {
+    display: block;
+  }
+  .docs-table tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .docs-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .docs-table th,
+  .docs-table td {
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+  }
+}
+.console-key-usage {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.console-key-usage-label {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.console-key-usage-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* A link inside running text is told apart by more than its colour. */
+.docs-steps p a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

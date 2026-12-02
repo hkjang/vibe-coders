@@ -47,6 +47,7 @@ type Metrics struct {
 	modelSunsetBlock   atomic.Uint64 // requests blocked because a model is retired with no replacement
 	limitsClamped      atomic.Uint64 // requests whose max output tokens were clamped/injected
 	limitsRejected     atomic.Uint64 // requests rejected by request-size / message-count guards
+	rateLimited        atomic.Uint64 // requests refused by the per-key rate limiter
 	dwCacheHit         atomic.Uint64 // DW dashboard query cache hits (served without hitting ClickHouse)
 	dwCacheMiss        atomic.Uint64 // DW dashboard query cache misses (fetched from ClickHouse)
 	latency            *LatencyDigest
@@ -119,6 +120,10 @@ func (m *Metrics) ObserveToolInvocations(tools []store.ToolInvocation) {
 
 func (m *Metrics) IncQuotaBlock() {
 	m.quotaBlocked.Add(1)
+}
+
+func (m *Metrics) IncRateLimited() {
+	m.rateLimited.Add(1)
 }
 
 func (m *Metrics) IncKillSwitch() {
@@ -199,6 +204,9 @@ func (m *Metrics) Prometheus(queueDepth int, logDropped uint64, logWritten uint6
 		"# HELP proxy_quota_blocked_total Total requests blocked by quota policy.",
 		"# TYPE proxy_quota_blocked_total counter",
 		fmt.Sprintf("proxy_quota_blocked_total %d", m.quotaBlocked.Load()),
+		"# HELP proxy_rate_limited_total Requests refused by the per-key rate limiter (limits.key_rpm / limits.key_tpm).",
+		"# TYPE proxy_rate_limited_total counter",
+		fmt.Sprintf("proxy_rate_limited_total %d", m.rateLimited.Load()),
 		"# HELP proxy_kill_switch_blocked_total Requests blocked by the global kill switch.",
 		"# TYPE proxy_kill_switch_blocked_total counter",
 		fmt.Sprintf("proxy_kill_switch_blocked_total %d", m.killSwitched.Load()),

@@ -5,6 +5,7 @@ import { canRotateMeKey } from "./me-key-rotation";
 import { MeSessionsSection } from "./MeSessionsSection";
 import { MeConnectionTools } from "./MeConnectionTools";
 import { MeKeyCreateDialog } from "./MeKeyCreateDialog";
+import { meMutationOwners } from "./me-console-model";
 import { meKeyErrorMessage } from "./me-key-errors";
 import { meKeyLifecycle } from "./me-key-lifecycle";
 import { useKeyExpiryClock } from "./use-key-expiry-clock";
@@ -45,7 +46,7 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
   const now = useKeyExpiryClock(keyRows);
   const sessions = useMeSessionsQuery(true);
   const catalogKey = [...meKeys.keys, owner];
-  const access = useFeatureMutationAccess([routeId], true);
+  const access = useFeatureMutationAccess(meMutationOwners, true);
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;

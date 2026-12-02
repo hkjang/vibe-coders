@@ -1,0 +1,105 @@
+.notice-band {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-info-soft);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.notice-band[data-tone="success"] {
+  background: var(--color-success-soft);
+}
+.notice-band[data-tone="warning"] {
+  background: var(--color-warning-soft);
+}
+.notice-band[data-tone="danger"] {
+  background: var(--color-danger-soft);
+}
+.notice-band > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-info);
+}
+.notice-band[data-tone="success"] > svg {
+  color: var(--color-success);
+}
+.notice-band[data-tone="warning"] > svg {
+  color: var(--color-warning);
+}
+.notice-band[data-tone="danger"] > svg {
+  color: var(--color-danger);
+}
+.notice-band-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notice-band-text strong {
+  min-width: 0;
+  font-weight: 600;
+}
+.notice-band-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.notice-band-level svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.notice-band-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.notice-band-dismiss {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.notice-band-dismiss:hover {
+  background: color-mix(in srgb, var(--color-foreground) 10%, transparent);
+}
+.notice-band-dismiss:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.notice-band-dismiss svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (pointer: coarse) {
+  .notice-band-dismiss {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Placed at the top of the page area by the shell: a card of its own, apart from the page header. */
+.app-main > .notice-band {
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}

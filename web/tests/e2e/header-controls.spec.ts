@@ -33,7 +33,7 @@ test("표시 설정은 키보드로 열고 탭 이동으로 빠져나온다", as
   await trigger.focus();
   await page.keyboard.press("Enter");
   const menu = page.locator(".preference-menu");
-  for (const name of ["테마", "정보 밀도", "자동 갱신 주기"]) {
+  for (const name of ["테마", "정보 밀도", "자동 갱신 주기", "언어"]) {
     await page.keyboard.press("Tab");
     await expect(menu.getByRole("combobox", { name, exact: true })).toBeFocused();
   }

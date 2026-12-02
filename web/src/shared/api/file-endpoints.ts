@@ -12,7 +12,12 @@ import type {
   GetAdminPrivacyLedgerData,
   GetAdminDwDashboardExportCsvData,
   GetAdminWorkIntelExportCsvData,
+  GetMeLogsCsvData,
 } from "@/shared/api/generated";
+import {
+  consoleLogsExportQuerySchema,
+  type ConsoleLogsExportQuery,
+} from "@/shared/api/domains/console-usage";
 import { workExportQuerySchema, type WorkExportQuery } from "@/shared/api/domains/insights-usage";
 import { policyImportLimits } from "@/shared/api/domains/policy-import-json";
 
@@ -106,6 +111,12 @@ export const fileEndpoints = {
     "/admin/work-intel/export.csv",
     { contentTypes: ["text/csv"] },
     workExportQuerySchema,
+  ),
+  consoleLogs: fileOperation<WithQuery<GetMeLogsCsvData, ConsoleLogsExportQuery>>()(
+    "GET",
+    "/me/logs.csv",
+    { contentTypes: ["text/csv"] },
+    consoleLogsExportQuerySchema,
   ),
   chargeback: fileOperation<WithQuery<GetAdminCostChargebackPackData, z.infer<typeof chargebackQuery>>>()(
     "GET",

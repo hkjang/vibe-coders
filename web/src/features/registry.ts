@@ -1,6 +1,7 @@
 import { featureByPath, type MigrationFeature } from "@/config/migration-registry";
 import { accessFeatureModules } from "@/features/access/routes";
 import { agentsFeatureModules } from "@/features/agents/routes";
+import { consoleFeatureModules } from "@/features/console/routes";
 import { dataFeatureModules } from "@/features/data/routes";
 import type { FeatureModule } from "@/features/feature-module";
 import { finopsFeatureModules } from "@/features/finops/routes";
@@ -20,6 +21,7 @@ const allFeatureModules: readonly FeatureModule[] = [
   ...overviewFeatureModules,
   ...accessFeatureModules,
   ...agentsFeatureModules,
+  ...consoleFeatureModules,
   ...dataFeatureModules,
   ...finopsFeatureModules,
   ...gatewayFeatureModules,

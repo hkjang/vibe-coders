@@ -2895,6 +2895,53 @@ func migrationStatements() []string {
 			created_at TEXT NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_work_insights_created ON work_insights(created_at)`,
+		// User console (docs/USER_CONSOLE_DESIGN.md section 4). Operator notices, who read
+		// them, and the feedback and inquiries users write. None of these belongs to a
+		// request, so the request-log retention window does not apply to them; times are
+		// stored fixed-width (consoleTimeLayout) so TEXT comparison is chronological.
+		`CREATE TABLE IF NOT EXISTS notices (
+			id TEXT PRIMARY KEY,
+			title TEXT NOT NULL,
+			body TEXT NOT NULL DEFAULT '',
+			level TEXT NOT NULL DEFAULT 'info',
+			pinned INTEGER NOT NULL DEFAULT 0,
+			link_url TEXT NOT NULL DEFAULT '',
+			link_label TEXT NOT NULL DEFAULT '',
+			starts_at TEXT NOT NULL DEFAULT '',
+			ends_at TEXT NOT NULL DEFAULT '',
+			audience_roles TEXT NOT NULL DEFAULT '[]',
+			enabled INTEGER NOT NULL DEFAULT 1,
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS notice_reads (
+			notice_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			read_at TEXT NOT NULL,
+			PRIMARY KEY (notice_id, user_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_notice_reads_user ON notice_reads(user_id)`,
+		`CREATE TABLE IF NOT EXISTS user_feedback (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			kind TEXT NOT NULL,
+			category TEXT NOT NULL,
+			subject TEXT NOT NULL DEFAULT '',
+			message TEXT NOT NULL,
+			rating INTEGER NOT NULL DEFAULT 0,
+			page TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'open',
+			reply TEXT NOT NULL DEFAULT '',
+			replied_by TEXT NOT NULL DEFAULT '',
+			replied_at TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_user_feedback_user_created ON user_feedback(user_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_user_feedback_kind_status ON user_feedback(kind, status, created_at)`,
+		// The user console lists a caller's own keys on every read.
+		`CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys(user_id)`,
 	}
 }
 

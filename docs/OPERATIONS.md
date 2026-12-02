@@ -243,6 +243,7 @@ Docker 데이터는 호스트의 `data/` 디렉터리가 아니라 named volume 
 | `proxy_log_queue_depth` | 비동기 로그 큐 잔량 (gauge) |
 | `proxy_log_events_dropped_total` | 큐 가득 차서 drop 된 감사 로그 |
 | `proxy_log_events_written_total` | DB 에 쓰인 감사 로그 |
+| `proxy_rate_limited_total` | 키별 분당 요청·토큰 한도(`LIMITS_KEY_RPM`·`LIMITS_KEY_TPM`)로 429 를 돌려준 요청 수 |
 | `proxy_request_duration_ms` | 전체 요청 지연 히스토그램 |
 | `proxy_first_chunk_duration_ms` | upstream 첫 응답 청크 지연 히스토그램 |
 | `proxy_work_intel_processed_total{method}` | 업무 분류 워커가 분류한 요청 수 (방식별) |

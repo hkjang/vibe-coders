@@ -118,6 +118,7 @@ func (s *Server) handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		"menu_version":        menuVersion,
 		"user": map[string]any{
 			"id": claims.Subject, "email": claims.Email, "role": claims.Role,
+			"name":         s.accountDisplayName(r.Context(), claims.Subject),
 			"roles":        []string{claims.Role},
 			"team_id":      claims.TeamID,
 			"cost_center":  "",

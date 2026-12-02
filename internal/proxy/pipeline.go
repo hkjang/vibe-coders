@@ -24,7 +24,7 @@ import (
 // Returning true passes control (and the shared requestPipeline state) to the
 // next step. This makes the previously-inline handleOpenAI flow explicit:
 //
-//	Auth → Quota → Controls → DLP → Dynamic Route → Agent Route → MCP Discovery → Routing → Skill → Deprecation → Limits → Governance → Cache → Cost → Upstream
+//	Auth → Quota → Rate Limit → Controls → DLP → Dynamic Route → Agent Route → MCP Discovery → Routing → Skill → Deprecation → Limits → Governance → Cache → Cost → Upstream
 type PipelineStep interface {
 	// Name is a short stable identifier used in logs/metrics/tests.
 	Name() string
@@ -107,6 +107,17 @@ type requestPipeline struct {
 
 	// dlpState is the request's data loss prevention context. See dlp_runtime.go.
 	dlpState *dlpState
+
+	// blockError names why a step refused the request before the audit record existed
+	// (stepQuota, stepRateLimit). The deferred logger records it instead of the generic "early_blocked",
+	// so the refusal can be told apart from other early blocks afterwards.
+	blockError string
+
+	// rateAdmitted is set while the per-key rate limiter holds this request's token
+	// estimate; rateSecond and rateEstimate are what settleRateLimit corrects.
+	rateAdmitted bool
+	rateSecond   int64
+	rateEstimate int64
 }
 
 // pipelineSteps returns the ordered request pipeline. The order is the contract:
@@ -117,6 +128,8 @@ func (rc *requestPipeline) steps() []PipelineStep {
 	return []PipelineStep{
 		stepFunc{"auth", (*requestPipeline).stepAuth},
 		stepFunc{"quota", (*requestPipeline).stepQuota},
+		// Before agent_route and mcp_discovery, which can serve a request themselves.
+		stepFunc{"rate_limit", (*requestPipeline).stepRateLimit},
 		stepFunc{"controls", (*requestPipeline).stepRequestControls},
 		stepFunc{"dlp", (*requestPipeline).stepDLP},
 		stepFunc{"dynamic_route", (*requestPipeline).stepDynamicRoute},
@@ -211,6 +224,7 @@ func (rc *requestPipeline) stepQuota() bool {
 		w.Header().Set("X-Quota-Period-Start", decision.PeriodStart.Format(time.RFC3339))
 		w.Header().Set("X-Quota-Period-End", decision.PeriodEnd.Format(time.RFC3339))
 		s.metrics.IncQuotaBlock()
+		rc.blockError = decision.Reason
 		writeOpenAIError(w, http.StatusTooManyRequests, "quota exceeded: "+decision.Reason, "quota_error", decision.Reason)
 		return false
 	}
@@ -1049,6 +1063,8 @@ func (rc *requestPipeline) stepUpstream() bool {
 			CreatedAt:        time.Now().UTC(),
 		}
 	}
+	// The response is complete, streamed or not, so what it used is known.
+	rc.settleRateLimit(meta.Usage)
 	if len(analysis.ToolCalls) > 0 {
 		meta.Tools = append(meta.Tools, toolInvocations(meta.Request, analysis.ToolCalls)...)
 	}

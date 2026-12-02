@@ -285,3 +285,26 @@ func TestPurgedChildTablesAreIndexedOnRequestID(t *testing.T) {
 		t.Fatalf("only %d purged child tables were checked; the retention registry lookup has broken", checked)
 	}
 }
+
+// The user console (user_console_usage.go) reads request_logs by the caller's API keys
+// and a created_at range: usage, logs, capacity and rate-limit history all have that
+// shape, and they run for every user who opens their console.
+//
+// Decision: no new index. idx_request_logs_xview_team_cursor already leads with
+// (api_key_id, created_at), which is exactly the pair those reads seek on, and it also
+// carries (ingested_at, id), the order the log page is served in, so one branch per key
+// is read in index order. A second index over the same leading pair would only add a
+// write to every request. This test keeps that reasoning true: if the index is dropped
+// or reordered, the console reads turn into scans of the largest table and it fails.
+func TestUserConsoleReadsHaveAKeyTimeIndex(t *testing.T) {
+	re := regexp.MustCompile(`(?i)CREATE INDEX IF NOT EXISTS (\w+) ON request_logs\(\s*api_key_id\s*,\s*created_at\s*,\s*ingested_at\s*,\s*id\s*\)$`)
+	for _, stmt := range migrationStatements() {
+		if m := re.FindStringSubmatch(strings.TrimSpace(stmt)); m != nil {
+			if m[1] != "idx_request_logs_xview_team_cursor" {
+				t.Errorf("the key-time index is now %s; update the plan assertion in TestConsoleQueriesUseTheKeyTimeIndex", m[1])
+			}
+			return
+		}
+	}
+	t.Fatal("no index on request_logs(api_key_id, created_at, ingested_at, id): the user console reads would scan request_logs")
+}

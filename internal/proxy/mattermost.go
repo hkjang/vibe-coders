@@ -17,7 +17,15 @@ import (
 const mattermostSnapshotTTL = 15 * time.Second
 
 // mattermostEventCategories are the notification types operators can toggle.
-var mattermostEventCategories = []string{"cost", "secret", "approval", "provider"}
+// "inquiry" announces a new user inquiry from the user console (category and redacted
+// subject only; see createFeedback).
+var mattermostEventCategories = []string{"cost", "secret", "approval", "provider", "inquiry"}
+
+// mattermostOptInEvents are categories that stay off until an operator selects them.
+// A deployment that never saved its selection gets every other category by default;
+// a category added later (inquiry, which posts user-written text) must not be switched
+// on for it by an upgrade.
+var mattermostOptInEvents = []string{"inquiry"}
 
 var mattermostFlagKeys = []string{"mattermost_enabled", "mattermost_webhook_url", "mattermost_channel", "mattermost_events"}
 
@@ -64,8 +72,8 @@ func mattermostSnapshotFromFlags(flags map[string]store.RuntimeFlag) *mattermost
 			}
 		}
 	} else {
-		for _, e := range mattermostEventCategories { // Missing flag only: all categories on.
-			snap.events[e] = true
+		for _, e := range mattermostEventCategories { // Missing flag only: all but the opt-in categories on.
+			snap.events[e] = !containsString(mattermostOptInEvents, e)
 		}
 	}
 	return snap

@@ -65,6 +65,9 @@ import {
 } from "@/shared/api/endpoint-factory";
 import { accessEndpoints } from "@/shared/api/domains/access";
 import { agentsEndpoints } from "@/shared/api/domains/agents";
+import { consolePlaygroundEndpoints } from "@/shared/api/domains/console-playground";
+import { consoleSupportEndpoints } from "@/shared/api/domains/console-support";
+import { consoleUsageEndpoints } from "@/shared/api/domains/console-usage";
 import { dataEndpoints } from "@/shared/api/domains/data";
 import { finopsEndpoints } from "@/shared/api/domains/finops";
 import { gatewayEndpoints } from "@/shared/api/domains/gateway";
@@ -279,6 +282,9 @@ export const endpoints = {
   domains: {
     access: accessEndpoints,
     agents: agentsEndpoints,
+    consoleUsage: consoleUsageEndpoints,
+    consolePlayground: consolePlaygroundEndpoints,
+    consoleSupport: consoleSupportEndpoints,
     data: dataEndpoints,
     finops: finopsEndpoints,
     gateway: gatewayEndpoints,

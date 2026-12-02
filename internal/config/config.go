@@ -358,6 +358,10 @@ type LimitsConfig struct {
 	MaxOutputTokens int
 	MaxRequestBytes int // reject chat request bodies larger than this many bytes; 0 = disabled
 	MaxMessages     int // reject chat requests with more than this many messages; 0 = disabled
+	// KeyRPM and KeyTPM cap what one API key may send per minute, in requests and in
+	// tokens, counted per gateway instance (rate_limiter.go). 0 = unlimited.
+	KeyRPM int
+	KeyTPM int
 }
 
 // SkillsConfig controls the Skill policy enforcement engine. A request opts into a skill
@@ -613,6 +617,8 @@ func Load() (Config, error) {
 			// lower it rather than rely on this as a budget.
 			MaxRequestBytes: intEnv("LIMITS_MAX_REQUEST_BYTES", 64<<20),
 			MaxMessages:     intEnv("LIMITS_MAX_MESSAGES", 0),
+			KeyRPM:          intEnv("LIMITS_KEY_RPM", 0),
+			KeyTPM:          intEnv("LIMITS_KEY_TPM", 0),
 		},
 		MCP: MCPConfig{
 			AgenticModel:   os.Getenv("MCP_AGENTIC_MODEL"),

@@ -6,6 +6,8 @@ import { formatNumber, formatKRW, formatDuration } from "@/shared/utils/format";
 import { formatSignedRatio } from "@/features/access/access-format";
 
 export const meRouteId = "me.home";
+/** Screens that own the caller's key and session changes: 내 홈 and the user console's API 키 page. */
+export const meMutationOwners = ["me.home", "my.keys"] as const;
 export const hiddenMeText = "민감한 내용은 숨겼습니다.";
 const messages: Readonly<Record<string, string>> = {
   me_console_invalid: "개인 데이터의 조회 대상과 응답 형식을 확인하지 못했습니다. 다시 조회하세요.",

@@ -114,6 +114,8 @@ func (rc *requestPipeline) stepAgentRoute() bool {
 	rc.serveUnderDLP(func(w http.ResponseWriter, r *http.Request) {
 		rc.meta = s.handleAgentRouteChatWithRequestedModel(w, r, rc.body, route, rc.apiKeyID, rc.authCtx, requestedModel)
 	})
+	// The loop has ended: settle the rate limit with the usage of all of its calls.
+	rc.settleRateLimit(rc.meta.Usage)
 	rc.traceID = rc.meta.Request.TraceID
 	return false
 }
@@ -273,6 +275,9 @@ func (s *Server) handleAgentRouteChatWithRequestedModel(w http.ResponseWriter, r
 			w.Header().Set("X-Agent-Tool-Calls", strconv.Itoa(outcome.ToolCalls))
 			s.writeMCPDiscoveryCompletion(w, route.VirtualModel, outcome.Content, nil)
 		}
+		// finishAgentRoute has logged the record; the usage is returned with it so the
+		// pipeline can settle the rate limit with what the whole loop used.
+		meta.Usage = usage
 		return meta
 	}
 
