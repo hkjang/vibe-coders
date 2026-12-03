@@ -32,6 +32,7 @@ import { SectionCard } from "@/shared/components/ui/SectionCard";
 import { Select } from "@/shared/components/ui/Select";
 import { ApiKeySummary } from "./ApiKeySummary";
 import { keyLifecycle } from "../key-lifecycle";
+import { keyIssueRoute, keyIssueRoutes, keyIssuerSearchText } from "../key-issuer";
 import { useKeyExpiryClock } from "../use-key-expiry-clock";
 import { Toolbar } from "@/shared/components/ui/Toolbar";
 import { DataTable } from "@/shared/data-table/DataTable";
@@ -72,6 +73,7 @@ export function OwnedApiKeysPanel({
   const [search, setSearch] = useState("");
   const [searchError, setSearchError] = useState<string | undefined>();
   const [statusFilter, setStatusFilter] = useState("all");
+  const [issueRouteFilter, setIssueRouteFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ApiKeyPublic | undefined>();
   const {
@@ -145,12 +147,13 @@ export function OwnedApiKeysPanel({
     const needle = search.trim().toLowerCase();
     return all.filter((row) => {
       if (statusFilter !== "all" && keyLifecycle(row, now).state !== statusFilter) return false;
+      if (issueRouteFilter !== "all" && keyIssueRoute(row) !== issueRouteFilter) return false;
       if (!needle) return true;
-      return [row.id, row.name, row.owner, row.team, row.role].some((value) =>
+      return [row.id, row.name, row.owner, row.team, row.role, keyIssuerSearchText(row)].some((value) =>
         value.toLowerCase().includes(needle),
       );
     });
-  }, [all, now, search, statusFilter]);
+  }, [all, issueRouteFilter, now, search, statusFilter]);
 
   if (denied)
     return (
@@ -215,7 +218,7 @@ export function OwnedApiKeysPanel({
               value={search}
               aria-invalid={searchError ? true : undefined}
               aria-describedby={searchError ? "access-key-search-error" : undefined}
-              placeholder="이름, 소유자, 팀, 키 ID"
+              placeholder="이름, 소유자, 발급자, 팀, 키 ID"
               onChange={(event) => {
                 const next = event.target.value;
                 if (containsPotentialSecret(next)) {
@@ -238,6 +241,17 @@ export function OwnedApiKeysPanel({
               <option value="invalid">만료 시각 확인 필요</option>
               <option value="disabled">중지</option>
               <option value="revoked">폐기</option>
+            </Select>
+          </label>
+          <label className="access-toolbar-field">
+            <span>발급 경로</span>
+            <Select value={issueRouteFilter} onChange={(event) => setIssueRouteFilter(event.target.value)}>
+              <option value="all">전체</option>
+              {keyIssueRoutes.map((route) => (
+                <option key={route.value} value={route.value}>
+                  {route.label}
+                </option>
+              ))}
             </Select>
           </label>
         </Toolbar>

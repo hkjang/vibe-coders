@@ -1,10 +1,12 @@
 import { accessLegacyHandoff } from "./legacy-access-handoff";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, type RefObject } from "react";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "@/app/auth/AuthProvider";
 import { versionAtLeast } from "@/config/migration-registry";
 import { roleLabel } from "@/config/ui-labels";
 import { QueryNotice, UpdatedAt } from "@/features/access/access-ui";
+import { KeyIssuer } from "@/features/access/KeyIssuer";
 import { apiClient } from "@/shared/api/client";
 import { endpoints } from "@/shared/api/endpoints";
 import { AppError } from "@/shared/api/error";
@@ -39,6 +41,7 @@ export function ApiKeyDetail({
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const auth = useAuth();
+  const location = useLocation();
   const id = values[0] ?? "";
   const supported = versionAtLeast(auth.backendVersion, "v0.86.101");
   const valid = values.length === 1 && validAPIKeyDetailId(id, auth.credentialPrefixes);
@@ -78,6 +81,12 @@ export function ApiKeyDetail({
   const safe = (text: string) =>
     containsPotentialSecret(text, auth.credentialPrefixes) ? "보호된 값" : text || "미지정";
   const list = (values: readonly string[]) => (values.length ? safe(values.join(", ")) : "제한 없음");
+  const keyDetailSearch = (keyId: string) => {
+    const params = new URLSearchParams(location.search);
+    params.set("tab", "keys");
+    params.set("api_key_id", keyId);
+    return `?${params.toString()}`;
+  };
   return (
     <Sheet
       open
@@ -191,6 +200,29 @@ export function ApiKeyDetail({
             <dt>예산 한도</dt>
             <dd>{row.budget_limit_krw > 0 ? formatKRW(row.budget_limit_krw) : "제한 없음"}</dd>
           </div>
+          <div>
+            <dt>발급자</dt>
+            <dd className="registered-team-detail-value">
+              <KeyIssuer row={row} />
+            </dd>
+          </div>
+          {row.rotated_from ? (
+            <div>
+              <dt>교체 전 키</dt>
+              <dd className="registered-team-detail-value mono">
+                {validAPIKeyDetailId(row.rotated_from, auth.credentialPrefixes) ? (
+                  <Link
+                    className="access-text-link"
+                    to={{ pathname: location.pathname, search: keyDetailSearch(row.rotated_from) }}
+                  >
+                    {row.rotated_from}
+                  </Link>
+                ) : (
+                  safe(row.rotated_from)
+                )}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>생성 시각</dt>
             <dd>{formatDateTime(row.created_at)}</dd>

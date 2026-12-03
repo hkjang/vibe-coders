@@ -247,6 +247,7 @@ func (s *Server) issueSelfServiceKey(r *http.Request, me meIdentity, name string
 		Status:    "active",
 		Scopes:    scopes,
 		ExpiresAt: expiry,
+		Issuer:    store.APIKeyIssuer{By: me.UserID, Label: s.apiKeyIssuerUserLabel(r.Context(), me.UserID, ""), Via: store.APIKeyIssuedSelfService},
 	}
 	if err := s.db.UpsertAPIKey(r.Context(), rec); err != nil {
 		return "", store.APIKeyRecord{}, &meKeyError{http.StatusInternalServerError, err.Error(), "server_error", "api_key_create_failed"}

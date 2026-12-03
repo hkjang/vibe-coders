@@ -338,6 +338,12 @@ export const apiKeyPublicSchema = looseObject({
   expires_at: text,
   revoked_at: text,
   created_at: text,
+  // Issuer fields arrive from v0.86.188; older servers omit them and the
+  // console shows the issuer as not recorded.
+  created_by: text,
+  created_by_label: text,
+  created_via: text,
+  rotated_from: text,
 });
 export type ApiKeyPublic = z.output<typeof apiKeyPublicSchema>;
 

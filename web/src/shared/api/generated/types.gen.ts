@@ -2313,6 +2313,18 @@ export type MeKeyPublic = {
      */
     budget_limit_krw: number;
     created_at: string;
+    /**
+     * Issuer recorded at creation from the authenticated caller, never the request body: a user ID, or a marker (environment, anonymous, admin_token:<hash>). Empty when unknown.
+     */
+    created_by?: string;
+    /**
+     * Issuer display label captured at creation (name and email for users); not updated on later renames.
+     */
+    created_by_label?: string;
+    /**
+     * Issue route. Keys created before issuer recording are classified once from retained audit records, otherwise unknown.
+     */
+    created_via?: 'admin_console' | 'self_service' | 'rotation' | 'service_account' | 'environment' | 'api' | 'external' | 'unknown';
     denied_models: Array<string>;
     denied_providers: Array<string>;
     expires_at: string;
@@ -2333,6 +2345,10 @@ export type MeKeyPublic = {
     revision: string;
     revoked_at: string;
     role: string;
+    /**
+     * Predecessor key ID when this key replaced another through rotation.
+     */
+    rotated_from?: string;
     scopes: Array<string>;
     service_account_id: string;
     status: string;

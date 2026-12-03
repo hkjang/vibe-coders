@@ -9,6 +9,8 @@ import { isAppError } from "@/shared/api/error";
 import { LoadingState } from "@/shared/components/state/PageStates";
 import { Button } from "@/shared/components/ui/Button";
 import { UpdatedAt } from "@/features/access/access-ui";
+import { issuerFields } from "@/features/access/key-issuer";
+import { KeyIssuer } from "@/features/access/KeyIssuer";
 import {
   assertFeatureRead,
   featureOwnedKey,
@@ -169,6 +171,7 @@ export function UserDetailSheet({
               { label: "팀", value: String(apiKey.team ?? "") },
               { label: "상태", value: String(apiKey.status ?? "") },
               { label: "생성", value: formatDateTime(String(apiKey.created_at ?? "")) },
+              { label: "발급자", value: <KeyIssuer row={issuerFields(apiKey)} /> },
             ]}
           />
           {data.stats ? <JsonBlock label="사용량 통계" value={data.stats} /> : null}

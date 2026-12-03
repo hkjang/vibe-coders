@@ -260,7 +260,12 @@ func NewServer(cfg config.Config, db *store.SQLStore, logger *store.AsyncLogger,
 			Team:    key.Team,
 			Status:  "active",
 			Scopes:  defaultAPIKeyScopes("", false),
+			Issuer:  environmentAPIKeyIssuer,
 		})
+		if err == nil {
+			// Rows written by older versions have no issuer to keep.
+			err = db.ClaimAPIKeyIssuer(context.Background(), key.ID, environmentAPIKeyIssuer)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("upsert proxy api key %s: %w", key.Name, err)
 		}
@@ -1141,13 +1146,14 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 			DeniedProviders:  payload.DeniedProviders,
 			BudgetLimitKRW:   payload.BudgetLimitKRW,
 			ExpiresAt:        expiry,
+			Issuer:           s.adminAPIKeyIssuer(r, serviceAccount),
 		}
 		if err := s.db.UpsertAPIKey(r.Context(), record); err != nil {
 			writeOpenAIError(w, http.StatusInternalServerError, err.Error(), "server_error", "api_key_create_failed")
 			return
 		}
 		s.auditAdmin(r, "api_key.upsert", "", auditJSON(map[string]any{"id": record.ID, "name": record.Name, "owner": record.Owner, "team": record.Team, "generated": generated}))
-		_ = s.db.InsertAuditEvent(r.Context(), store.AuthEvent{ID: newID("ae"), EventType: "api_key_created", APIKeyID: record.ID, TeamID: record.Team, IP: clientIP(r), UserAgent: r.UserAgent(), Detail: record.Name, CreatedAt: time.Now().UTC()})
+		_ = s.db.InsertAuditEvent(r.Context(), store.AuthEvent{ID: newID("ae"), EventType: "api_key_created", APIKeyID: record.ID, ActorUserID: s.adminKeyActor(r), TeamID: record.Team, IP: clientIP(r), UserAgent: r.UserAgent(), Detail: record.Name, CreatedAt: time.Now().UTC()})
 		writeJSON(w, http.StatusCreated, map[string]any{
 			"api_key": map[string]any{
 				"id": record.ID, "name": record.Name, "owner": record.Owner, "team": record.Team, "user_id": record.UserID,
@@ -1843,6 +1849,7 @@ func (s *Server) attributeExternalKey(r *http.Request, keyHash string) string {
 			KeyHash: keyHash,
 			Team:    firstNonEmptyHeader(r, "X-Vibe-Team", "X-Team"),
 			Status:  "external",
+			Issuer:  externalAPIKeyIssuer,
 		}
 		if err := s.db.EnsureExternalAPIKey(r.Context(), rec); err != nil {
 			slog.Warn("register external api key failed", "error", err)

@@ -3,6 +3,8 @@ import { keyDeadline, keyLifecycle } from "../key-lifecycle";
 import { roleLabel } from "@/config/ui-labels";
 import type { KeyRowAction } from "./use-key-row-focus";
 import { ScopeBadges } from "@/features/access/access-ui";
+import { keyIssuerName } from "@/features/access/key-issuer";
+import { KeyIssuer } from "@/features/access/KeyIssuer";
 import type { ApiKeyPublic } from "@/shared/api/domains/access.schemas";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -55,6 +57,11 @@ export function apiKeyColumns(
       cell: renderKeyName,
     }),
     column.accessor((row) => row.owner, { id: "owner", header: "소유자" }),
+    column.accessor((row) => keyIssuerName(row), {
+      id: "issuer",
+      header: "발급자",
+      cell: ({ row }) => <KeyIssuer row={row.original} />,
+    }),
     column.accessor((row) => row.team, { id: "team", header: "팀" }),
     column.accessor((row) => row.role, {
       id: "role",

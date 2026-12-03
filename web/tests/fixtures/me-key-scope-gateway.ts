@@ -16,6 +16,10 @@ export interface PersonalKey {
   role: string;
   status: string;
   scopes: string[];
+  created_at?: string;
+  created_by?: string;
+  created_by_label?: string;
+  created_via?: string;
 }
 export const alpha: PersonalKey = {
   id: "personal-alpha",
@@ -24,12 +28,19 @@ export const alpha: PersonalKey = {
   role: "developer",
   status: "active",
   scopes: ["models:read", extension],
+  created_at: "2026-12-01T03:04:05Z",
+  created_by: "personal-admin",
+  created_by_label: "공개 테스트 관리자 (public-admin@example.invalid)",
+  created_via: "admin_console",
 };
 export const beta: PersonalKey = {
   ...alpha,
   id: "personal-beta",
   name: "개인 데스크톱 키",
   scopes: ["models:read"],
+  created_by: "personal-one",
+  created_by_label: "personal-one@example.invalid",
+  created_via: "self_service",
 };
 export const empty: PersonalKey = { ...alpha, id: "personal-empty", name: "권한 없는 개인 키", scopes: [] };
 export const second: PersonalKey = {
