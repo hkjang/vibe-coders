@@ -237,3 +237,31 @@ describe("서버 역할 목록 기반 사용자 편집", () => {
     },
   );
 });
+
+describe("SSO 팀 출처 안내", () => {
+  function renderWithSource(teamSource: string) {
+    mockApi({ "GET /admin/roles": () => catalog() });
+    renderScreen(
+      <FeatureAccessContext.Provider value={{ featureId: "access.users", permitted: true, readOnly: false }}>
+        <UserAccountDialog
+          user={{ ...account, team_source: teamSource }}
+          canWrite
+          writeDeniedReason="변경 권한 없음"
+          onClose={vi.fn()}
+          returnFocusRef={createRef()}
+        />
+      </FeatureAccessContext.Provider>,
+    );
+  }
+
+  it("부서 속성으로 정해진 팀은 다음 로그인 때 덮어쓴다고 경고한다", async () => {
+    renderWithSource("sso_department");
+    expect(await screen.findByText("이 팀은 SSO 부서 속성으로 정해졌습니다.")).toBeInTheDocument();
+  });
+
+  it("관리자가 지정한 팀에는 경고하지 않는다", async () => {
+    renderWithSource("manual");
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("이 팀은 SSO 부서 속성으로 정해졌습니다.")).not.toBeInTheDocument();
+  });
+});

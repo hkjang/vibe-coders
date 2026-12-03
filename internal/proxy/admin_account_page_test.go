@@ -259,7 +259,7 @@ func TestAdminAccountPageOpenAPIAndFailureProjection(t *testing.T) {
 		t.Fatal("missing account query contract")
 	}
 	schemas := spec["components"].(map[string]any)["schemas"].(map[string]any)
-	for name, count := range map[string]int{"AuthAccount": 8, "LegacyAuthAccount": 7, "AuthAccountPage": 4, "AdminUsersLegacy": 3, "AdminUserUsage": 2} {
+	for name, count := range map[string]int{"AuthAccount": 9, "LegacyAuthAccount": 7, "AuthAccountPage": 4, "AdminUsersLegacy": 3, "AdminUserUsage": 2} {
 		schema := schemas[name].(map[string]any)
 		if len(schema["properties"].(map[string]any)) != count || len(schema["required"].([]string)) != count || schema["additionalProperties"] != false {
 			t.Fatal("public account schema mismatch")

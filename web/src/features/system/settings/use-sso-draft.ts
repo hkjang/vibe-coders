@@ -32,6 +32,9 @@ function fromConfig(config: KeycloakConfig) {
     groupClaim: config.group_claim ?? "",
     allowLocalLogin: config.allow_local_login !== false,
     autoLogin: config.auto_login === true,
+    // An older server omits the field; "department" is the server default.
+    departmentClaim: config.department_claim ?? "department",
+    departmentCreateTeams: config.department_create_teams !== false,
     roleMap: Object.entries(config.role_map ?? {}).map(([keycloakRole, internalRole]) => ({
       keycloakRole,
       internalRole,
@@ -118,6 +121,8 @@ export function useSsoDraft(config: KeycloakConfig, hasAdminWrite: boolean) {
               group_claim: draft.groupClaim.trim(),
               allow_local_login: draft.allowLocalLogin,
               auto_login: draft.autoLogin,
+              department_claim: draft.departmentClaim.trim(),
+              department_create_teams: draft.departmentCreateTeams,
               role_map: confirmation.resetRoleMap ? {} : roleMap,
               ...(draft.clearSecret
                 ? { client_secret: "" }

@@ -272,6 +272,16 @@ export function UserAccountDialog({
       <FormField label="팀" description="팀 ID 또는 팀 이름. 비우면 팀 배정을 해제합니다.">
         {(control) => <Input {...control} {...form.register("team_id")} />}
       </FormField>
+      {user?.team_source === "sso_department" ? (
+        <InlineNotice tone="warning" title="이 팀은 SSO 부서 속성으로 정해졌습니다.">
+          여기서 바꿔도 다음 SSO 로그인 때 Keycloak의 부서 값으로 다시 덮어씁니다. 팀을 바꾸려면 Keycloak
+          사용자 속성(department)을 수정하세요.
+        </InlineNotice>
+      ) : user?.team_source === "sso_groups" ? (
+        <InlineNotice tone="info" title="이 팀은 SSO 그룹 클레임으로 정해졌습니다.">
+          다음 SSO 로그인 때 Keycloak 그룹 또는 부서 속성 값으로 다시 맞춰질 수 있습니다.
+        </InlineNotice>
+      ) : null}
     </FormDialog>
   );
 }

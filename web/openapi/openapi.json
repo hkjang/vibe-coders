@@ -1568,6 +1568,16 @@
           },
           "team_name": {
             "type": "string"
+          },
+          "team_source": {
+            "description": "Where the primary team came from: the SSO department claim, the SSO groups claim, or an administrator. Empty when the account has no team.",
+            "enum": [
+              "",
+              "sso_department",
+              "sso_groups",
+              "manual"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -1578,7 +1588,8 @@
           "role",
           "status",
           "team_id",
-          "team_name"
+          "team_name",
+          "team_source"
         ],
         "type": "object"
       },
@@ -5848,6 +5859,17 @@
           "default_role": {
             "type": "string"
           },
+          "department_claim": {
+            "description": "Claim name or dotted path carrying the user's department; empty disables department → team sync. Omit or null to retain the stored value.",
+            "maxLength": 256,
+            "nullable": true,
+            "type": "string"
+          },
+          "department_create_teams": {
+            "description": "Create a team for a department that matches none. Omit or null to retain the stored value.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -5919,6 +5941,12 @@
           },
           "default_role": {
             "type": "string"
+          },
+          "department_claim": {
+            "type": "string"
+          },
+          "department_create_teams": {
+            "type": "boolean"
           },
           "enabled": {
             "type": "boolean"
@@ -5998,7 +6026,9 @@
           "updated_at",
           "updated_by",
           "version",
-          "note"
+          "note",
+          "department_claim",
+          "department_create_teams"
         ],
         "type": "object"
       },

@@ -1027,6 +1027,20 @@ v0.84.0부터의 동작: 명시적 매핑은 상향·하향 모두 그대로 적
 재발 방지: Keycloak 역할을 내부 역할로 매핑해 두면(기본 매핑 `vibe-admin`→`admin` 등, 또는 어드민 → 설정 → SSO 화면의
 역할 매핑) IdP가 역할의 단일 출처가 되어 이 구분이 필요 없습니다.
 
+### 8.8 SSO 부서 속성으로 팀이 바뀌지 않음 / 엉뚱하게 바뀜
+
+부서 → 팀 배정 규칙은 `docs/ADMIN_GUIDE.md` 3.2.3 절에 있습니다. 감사 이력(어드민 → 감사 → 인증 이벤트)에서 다음을 찾습니다.
+
+| 이벤트 | 뜻 | 조치 |
+| --- | --- | --- |
+| 아무 이벤트도 없음 | 토큰에 부서 클레임이 없음 | Keycloak 클라이언트의 Client scopes → Evaluate 로 ID/액세스 토큰에 `department` 가 있는지 확인. 없으면 User Attribute 매퍼(Add to ID token·access token On) 추가. 클레임 이름이 다르면 SSO 탭의 **부서 클레임**을 맞춤(중첩이면 `attributes.department` 처럼 점 경로) |
+| `sso_department_unmatched` | 일치하는 팀이 없고 팀 자동 생성이 꺼져 있음 | 같은 이름의 팀을 만들거나 **부서와 같은 팀이 없으면 새로 만들기**를 켬 |
+| `sso_department_ambiguous` | 부서 이름이 둘 이상의 팀에 걸림(예 `Data Team` 과 `data  team`) | 중복 팀 이름을 정리. 정리 전에는 현재 팀이 유지됨 |
+| `sso_department_invalid` | 값에 제어 문자가 있거나 256바이트 초과 | Keycloak 의 부서 값 수정 |
+| `sso_team_synced ... source=department` | 부서로 팀이 바뀜(정상) | 콘솔에서 팀을 바꿔도 다음 로그인 때 다시 덮어씀. 팀을 옮기려면 Keycloak 부서 값을 고침 |
+
+부서로 정해진 팀은 사용자 목록에 **부서 속성(SSO)** 배지로 보입니다. 사용자가 Keycloak 계정 화면에서 자기 부서를 고칠 수 있으면 원하는 팀으로 옮겨 갈 수 있으므로, User profile 의 `department` 속성은 관리자만 편집하게 둡니다. 기능 전체를 끄려면 SSO 탭의 부서 클레임을 비우거나 `SSO_KEYCLOAK_DEPARTMENT_CLAIM=`(빈 값)으로 둡니다.
+
 ---
 
 ## 9. 보안 권장사항 (체크리스트)

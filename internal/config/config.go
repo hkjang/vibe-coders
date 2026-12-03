@@ -66,6 +66,12 @@ type KeycloakConfig struct {
 	// request to an ordinary login while this is false, so a URL alone cannot change the flow.
 	AutoLogin bool
 	RoleMap   map[string]string // Keycloak role → internal role; nil = use built-in defaults
+	// DepartmentClaim is the claim (top-level name or dotted path, e.g. attributes.department)
+	// carrying the user's department. When present it overrides the user's team on every
+	// login. "" disables the feature.
+	DepartmentClaim string
+	// DepartmentCreateTeams creates a team for a department that matches no existing team.
+	DepartmentCreateTeams bool
 }
 
 // MCPConfig parameterizes the MCP discovery / grounding virtual models (vibe/grounded,
@@ -525,6 +531,9 @@ func Load() (Config, error) {
 			GroupClaim:      getEnv("SSO_KEYCLOAK_GROUP_CLAIM", "groups"),
 			AllowLocalLogin: boolEnv("SSO_KEYCLOAK_ALLOW_LOCAL_LOGIN", true),
 			AutoLogin:       boolEnv("SSO_KEYCLOAK_AUTO_LOGIN", false),
+			// Set-but-empty disables department sync; unset keeps the default claim.
+			DepartmentClaim:       keycloakDepartmentClaimEnv(),
+			DepartmentCreateTeams: boolEnv("SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS", true),
 		},
 		Secret: SecretConfig{
 			GatewaySecret: getEnv("GATEWAY_SECRET", DefaultGatewaySecret),
@@ -776,6 +785,14 @@ func parseProxyKeys(raw string) []ProxyAPIKey {
 		})
 	}
 	return keys
+}
+
+func keycloakDepartmentClaimEnv() string {
+	value, set := os.LookupEnv("SSO_KEYCLOAK_DEPARTMENT_CLAIM")
+	if !set {
+		return "department"
+	}
+	return strings.TrimSpace(value)
 }
 
 func getEnv(key, fallback string) string {

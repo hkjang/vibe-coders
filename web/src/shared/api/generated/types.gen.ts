@@ -381,6 +381,10 @@ export type AuthAccount = {
     status: string;
     team_id: string;
     team_name: string;
+    /**
+     * Where the primary team came from: the SSO department claim, the SSO groups claim, or an administrator. Empty when the account has no team.
+     */
+    team_source: '' | 'sso_department' | 'sso_groups' | 'manual';
 };
 
 export type AuthAccountPage = {
@@ -1532,6 +1536,14 @@ export type KeycloakConfigRequest = {
     auto_login: boolean;
     client_id: string;
     default_role: string;
+    /**
+     * Claim name or dotted path carrying the user's department; empty disables department → team sync. Omit or null to retain the stored value.
+     */
+    department_claim?: string | null;
+    /**
+     * Create a team for a department that matches none. Omit or null to retain the stored value.
+     */
+    department_create_teams?: boolean | null;
     enabled: boolean;
     /**
      * Version reviewed with the draft; 0 when no stored override exists. Omit or null for legacy requests without a client version precondition.
@@ -1560,6 +1572,8 @@ export type KeycloakConfigResponse = {
     client_secret_set: boolean;
     db_backed: boolean;
     default_role: string;
+    department_claim: string;
+    department_create_teams: boolean;
     enabled: boolean;
     group_claim: string;
     issuer_url: string;
@@ -6009,6 +6023,14 @@ export type KeycloakConfigRequestWritable = {
      */
     client_secret?: string | null;
     default_role: string;
+    /**
+     * Claim name or dotted path carrying the user's department; empty disables department → team sync. Omit or null to retain the stored value.
+     */
+    department_claim?: string | null;
+    /**
+     * Create a team for a department that matches none. Omit or null to retain the stored value.
+     */
+    department_create_teams?: boolean | null;
     enabled: boolean;
     /**
      * Version reviewed with the draft; 0 when no stored override exists. Omit or null for legacy requests without a client version precondition.

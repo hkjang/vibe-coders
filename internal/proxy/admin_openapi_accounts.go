@@ -40,6 +40,7 @@ func accountPageOpenAPISchemas() map[string]any {
 		pageAccount[key] = value
 	}
 	pageAccount["team_name"] = text
+	pageAccount["team_source"] = map[string]any{"type": "string", "enum": []string{"", "sso_department", "sso_groups", "manual"}, "description": "Where the primary team came from: the SSO department claim, the SSO groups claim, or an administrator. Empty when the account has no team."}
 	users := map[string]any{"type": "array", "items": schemaRef("AdminUserUsageRow")}
 	teams := map[string]any{"type": "object", "additionalProperties": text}
 	return map[string]any{

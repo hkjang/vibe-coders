@@ -28,6 +28,8 @@ func settingsEditorOpenAPISchemas() map[string]any {
 	request["role_map"].(map[string]any)["nullable"] = true
 	request["role_map"].(map[string]any)["description"] = "Omit or null to retain the stored mapping; an empty object restores built-in defaults."
 	request["client_secret"] = map[string]any{"type": "string", "nullable": true, "writeOnly": true, "description": "Omit or null to retain the stored secret; empty string explicitly clears it."}
+	request["department_claim"] = map[string]any{"type": "string", "nullable": true, "maxLength": 256, "description": "Claim name or dotted path carrying the user's department; empty disables department → team sync. Omit or null to retain the stored value."}
+	request["department_create_teams"] = map[string]any{"type": "boolean", "nullable": true, "description": "Create a team for a department that matches none. Omit or null to retain the stored value."}
 	request["expected_version"] = map[string]any{"type": "integer", "nullable": true, "minimum": 0, "description": "Version reviewed with the draft; 0 when no stored override exists. Omit or null for legacy requests without a client version precondition."}
 	response := keycloak()
 	response["scopes"].(map[string]any)["nullable"] = true
@@ -38,6 +40,7 @@ func settingsEditorOpenAPISchemas() map[string]any {
 	response["db_backed"] = boolean()
 	response["updated_at"], response["updated_by"], response["note"] = str(), str(), str()
 	response["version"] = map[string]any{"type": "integer", "minimum": 0}
+	response["department_claim"], response["department_create_teams"] = str(), boolean()
 	return map[string]any{
 		"KeycloakConfigRequest": map[string]any{
 			"type": "object", "description": "Full replacement of the non-secret configuration, not a partial update. Only client_secret, role_map, and expected_version have omission semantics.",
@@ -45,7 +48,7 @@ func settingsEditorOpenAPISchemas() map[string]any {
 			"properties": request,
 		},
 		"KeycloakConfigResponse": map[string]any{
-			"type": "object", "required": []string{"enabled", "issuer_url", "client_id", "client_secret_set", "redirect_uri", "scopes", "default_role", "role_claim", "group_claim", "allow_local_login", "auto_login", "role_map", "role_map_default", "role_map_custom", "source", "db_backed", "updated_at", "updated_by", "version", "note"},
+			"type": "object", "required": []string{"enabled", "issuer_url", "client_id", "client_secret_set", "redirect_uri", "scopes", "default_role", "role_claim", "group_claim", "allow_local_login", "auto_login", "role_map", "role_map_default", "role_map_custom", "source", "db_backed", "updated_at", "updated_by", "version", "note", "department_claim", "department_create_teams"},
 			"properties": response,
 		},
 		"MattermostConfigRequest": map[string]any{"type": "object", "properties": map[string]any{

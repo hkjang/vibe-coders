@@ -223,6 +223,8 @@ async function installGateway(context: BrowserContext) {
               "auto_login",
               "role_map",
               "expected_version",
+              "department_claim",
+              "department_create_teams",
               ...(Object.hasOwn(payload, "client_secret") ? ["client_secret"] : []),
             ].sort(),
           );

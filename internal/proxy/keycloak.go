@@ -424,7 +424,10 @@ func (s *Server) verifyKeycloakAccessToken(ctx context.Context, token string) (a
 		return accessClaims{}, false
 	}
 	teamID := keycloakTeamFromGroups(claimStrings(claims, kc.GroupClaim))
-	if teamID != "" && !keycloakExactClaimValue(teamID, 256) {
+	if department, ok := s.keycloakAccessTokenDepartmentTeam(ctx, kc, claims); ok {
+		// A usable department claim overrides the groups claim, as at interactive login.
+		teamID = department
+	} else if teamID != "" && !keycloakExactClaimValue(teamID, 256) {
 		return accessClaims{}, false
 	}
 	role := resolveKeycloakRoleWith(s.effectiveKeycloakRoleMap(), s.keycloakRolesFromClaims(claims), s.keycloakConfig().DefaultRole)

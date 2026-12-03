@@ -64,6 +64,10 @@ func keycloakStoredFields(rec store.SSOProviderConfig) config.KeycloakConfig {
 		AllowLocalLogin: rec.AllowLocalLogin,
 		AutoLogin:       rec.AutoLogin,
 		RoleMap:         rec.RoleMap,
+		// Stored as entered: "" is an explicit opt-out, and rows written before the column
+		// existed received the default claim from the migration.
+		DepartmentClaim:       rec.DepartmentClaim,
+		DepartmentCreateTeams: rec.DepartmentCreateTeams,
 	}
 	if len(eff.Scopes) == 0 {
 		eff.Scopes = []string{"openid", "profile", "email"}
