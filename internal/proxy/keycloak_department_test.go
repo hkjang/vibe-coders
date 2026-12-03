@@ -71,7 +71,7 @@ func TestKeycloakDepartmentCreatesTeamForNewUserAndAudits(t *testing.T) {
 	}
 	synced := departmentAuditEvents(t, db, "sso_team_synced")
 	if len(synced) != 1 || synced[0].ActorUserID != user.ID || synced[0].TeamID != team ||
-		!strings.Contains(synced[0].Detail, "source=department") || !strings.Contains(synced[0].Detail, `"" → "`+team+`"`) {
+		!strings.Contains(synced[0].Detail, "source=department") || !strings.Contains(synced[0].Detail, `"" → "AI 플랫폼팀"`) {
 		t.Fatalf("sso_team_synced = %+v", synced)
 	}
 	// An unchanged team on the next login writes no further sync event.
@@ -163,7 +163,7 @@ func TestKeycloakDepartmentOverridesGroupsAndLocalTeamThenWithdraws(t *testing.T
 	// The groups team was never created: the department decided the team.
 	mustTeamCount(t, db, 1)
 	synced := departmentAuditEvents(t, db, "sso_team_synced")
-	if len(synced) != 1 || !strings.Contains(synced[0].Detail, `"local-team" → "team_sales" source=department`) {
+	if len(synced) != 1 || !strings.Contains(synced[0].Detail, `"local-team" → "Sales" source=department`) {
 		t.Fatalf("sso_team_synced = %+v", synced)
 	}
 
@@ -189,7 +189,7 @@ func TestKeycloakDepartmentOverridesGroupsAndLocalTeamThenWithdraws(t *testing.T
 		t.Fatalf("primary team after withdrawal = %q", primary)
 	}
 	last := departmentAuditEvents(t, db, "sso_team_synced")
-	if len(last) != 4 || !strings.Contains(last[0].Detail+last[1].Detail+last[2].Detail+last[3].Detail, `"team_sales" → "" source=withdrawn`) {
+	if len(last) != 4 || !strings.Contains(last[0].Detail+last[1].Detail+last[2].Detail+last[3].Detail, `"Sales" → "" source=withdrawn`) {
 		t.Fatalf("withdrawal not audited: %+v", last)
 	}
 }
@@ -429,5 +429,66 @@ func TestKeycloakDepartmentConfigPersistsAndValidates(t *testing.T) {
 		if validKeycloakClaimPath(path) != valid {
 			t.Errorf("validKeycloakClaimPath(%q) = %v", path, !valid)
 		}
+	}
+}
+
+// Unicode format characters (zero-width, bidi controls, BOM, soft hyphen) render as
+// nothing or reorder text, so a department carrying one could create or select a team
+// that looks like another. Such a value is refused like a control character.
+func TestKeycloakDepartmentRefusesFormatCharacters(t *testing.T) {
+	for _, value := range []string{"Sa\u200bles", "\u202eSales", "Sales\ufeff", "Sa\u00adles", "\u2066Sales\u2069", "Sa\u200dles"} {
+		if keycloakDepartmentValid(value) {
+			t.Errorf("department %q accepted", value)
+		}
+	}
+	s, db := newDepartmentTestServer(t, nil)
+	if err := db.UpsertAuthTeam(t.Context(), store.AuthTeam{ID: "team_sales", Name: "Sales"}); err != nil {
+		t.Fatal(err)
+	}
+	user, team, err := s.provisionKeycloakUser(t.Context(), map[string]any{"sub": "dept-cf", "department": "Sa\u200bles", "groups": []any{"/teams/fallback"}})
+	if err != nil || team != "fallback" {
+		t.Fatalf("a department with a format character was used: team=%q err=%v", team, err)
+	}
+	for _, created := range mustTeamCount(t, db, 2) {
+		if strings.ContainsRune(created.Name, '\u200b') {
+			t.Fatalf("team created from a department with a format character: %+v", created)
+		}
+	}
+	if events := departmentAuditEvents(t, db, "sso_department_invalid"); len(events) != 1 || events[0].ActorUserID != user.ID {
+		t.Fatalf("sso_department_invalid = %+v", events)
+	}
+	if team, ok := s.keycloakAccessTokenDepartmentTeam(t.Context(), s.keycloakConfig(), map[string]any{"department": "\u202eSales"}); ok {
+		t.Fatalf("bearer path used a department with a bidi control: %q", team)
+	}
+}
+
+// The sso_team_synced detail names teams as people know them; an id appears only for a
+// team that has no row (and so no name).
+func TestKeycloakDepartmentTeamSyncAuditShowsNames(t *testing.T) {
+	s, db := newDepartmentTestServer(t, nil)
+	if err := db.UpsertAuthTeam(t.Context(), store.AuthTeam{ID: "team_sales", Name: "Sales"}); err != nil {
+		t.Fatal(err)
+	}
+	user, _, err := s.provisionKeycloakUser(t.Context(), map[string]any{"sub": "dept-names"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetUserTeam(t.Context(), user.ID, "local-team", "developer"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.provisionKeycloakUser(t.Context(), map[string]any{"sub": "dept-names", "department": "sales"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.provisionKeycloakUser(t.Context(), map[string]any{"sub": "dept-names"}); err != nil {
+		t.Fatal(err)
+	}
+	synced := departmentAuditEvents(t, db, "sso_team_synced")
+	details := ""
+	for _, event := range synced {
+		details += event.Detail + "\n"
+	}
+	if len(synced) != 2 || !strings.Contains(details, `"local-team" → "Sales" source=department`) ||
+		!strings.Contains(details, `"Sales" → "" source=withdrawn`) || strings.Contains(details, "team_sales") {
+		t.Fatalf("sso_team_synced details:\n%s", details)
 	}
 }

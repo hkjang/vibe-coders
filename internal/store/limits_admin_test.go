@@ -111,7 +111,7 @@ func TestApplyLimitChangesIsOneAtomicRevisionCheckedWrite(t *testing.T) {
 		Monthly: monthly, Daily: daily, RPM: rpm, TPM: &LimitRateValue{Inherit: true}}
 
 	// A preview writes nothing.
-	preview, err := db.ApplyLimitChanges(ctx, []LimitTargetChange{change}, "admin", true, newID, nil)
+	preview, err := db.ApplyLimitChanges(ctx, []LimitTargetChange{change}, "admin", true, newID, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestApplyLimitChangesIsOneAtomicRevisionCheckedWrite(t *testing.T) {
 	results, err := db.ApplyLimitChanges(ctx, []LimitTargetChange{change}, "admin", false, newID, func(r []LimitChangeResult) AdminAuditLog {
 		audited = r
 		return AdminAuditLog{ID: "audit_lim_1", AdminID: "admin", Action: "limits.user.update"}
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestApplyLimitChangesIsOneAtomicRevisionCheckedWrite(t *testing.T) {
 	stale.Monthly = &LimitQuotaValue{KRWLimit: 1}
 	if _, err := db.ApplyLimitChanges(ctx, []LimitTargetChange{stale}, "admin", false, newID, func([]LimitChangeResult) AdminAuditLog {
 		return AdminAuditLog{ID: "audit_lim_2", AdminID: "admin", Action: "limits.user.update"}
-	}); !errors.Is(err, ErrLimitConflict) {
+	}, nil); !errors.Is(err, ErrLimitConflict) {
 		t.Fatalf("stale revision: err = %v", err)
 	}
 
@@ -176,7 +176,7 @@ func TestApplyLimitChangesIsOneAtomicRevisionCheckedWrite(t *testing.T) {
 		Monthly: &LimitQuotaValue{}, Daily: &LimitQuotaValue{}, RPM: &LimitRateValue{Inherit: true}}
 	results, err = db.ApplyLimitChanges(ctx, []LimitTargetChange{clear}, "admin", false, newID, func([]LimitChangeResult) AdminAuditLog {
 		return AdminAuditLog{ID: "audit_lim_3", AdminID: "admin", Action: "limits.user.update"}
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestApplyLimitChangesIsOneAtomicRevisionCheckedWrite(t *testing.T) {
 		{Scope: "api_key", ScopeValue: "k_missing", BudgetLimitKRW: &budget},
 	}, "admin", false, newID, func([]LimitChangeResult) AdminAuditLog {
 		return AdminAuditLog{ID: "audit_lim_4", AdminID: "admin", Action: "limits.bulk"}
-	})
+	}, nil)
 	if !errors.Is(err, ErrLimitTargetNotFound) {
 		t.Fatalf("missing target: err = %v", err)
 	}

@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderConsole, useEnglish, useKorean } from "@/features/console/docs/console-test-support";
 import { apiFailure, mockApi, type ApiHandler } from "@/test/api";
 
+import { ViewModeContext, type ViewModeValue } from "@/app/view-mode/view-mode";
+import type { AuthUser } from "@/shared/api/schemas";
+
 import { KeysPage } from "./KeysPage";
 
 vi.mock("@/app/auth/AuthProvider", async () => {
@@ -54,6 +57,51 @@ beforeEach(() => {
 });
 
 describe("API 키 화면", () => {
+  it("사용자 모드에서 발급하면 관리자 본인 계정으로 발급된다고 알리고, 보는 역할의 권한을 골라 둔다", async () => {
+    const api = mockApi({
+      "GET /me/keys": () => keys,
+      "GET /me/sessions": () => ({ current_session_id: "s1", sessions: [{ id: "s1", current: true }] }),
+      "POST /me/keys": () => ({ api_key: { id: "key_2", name: "미리보기", status: "active" }, secret: "s" }),
+    });
+    const view: ViewModeValue = {
+      available: true,
+      active: true,
+      role: "developer",
+      roles: [],
+      preview: "ready",
+      realUser: { id: "usr_1", email: "admin@example.com" } as AuthUser,
+      enter: () => undefined,
+      exit: () => undefined,
+      setRole: () => undefined,
+    };
+    renderConsole(
+      <ViewModeContext.Provider value={view}>
+        <KeysPage />
+      </ViewModeContext.Provider>,
+      "my.keys",
+      { route: "/console/keys" },
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "키 발급" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "키 발급" }));
+    expect(dialog.getByText(/관리자 본인 계정\(admin@example\.com\)으로 발급되고/u)).toBeInTheDocument();
+    // The previewed developer holds chat:completion, not models:read.
+    expect(dialog.getByRole("checkbox", { name: /대화 생성/u })).toBeChecked();
+    expect(dialog.getByRole("checkbox", { name: /모델 조회/u })).not.toBeChecked();
+    await userEvent.type(dialog.getByRole("textbox", { name: /키 이름/u }), "미리보기");
+    await userEvent.click(dialog.getByRole("button", { name: "발급" }));
+    await vi.waitFor(() =>
+      expect(api.bodies("POST /me/keys")).toEqual([{ name: "미리보기", scopes: ["chat:completion"] }]),
+    );
+  });
+
+  it("관리자 모드의 발급 창에는 사용자 모드 안내가 없고 권한도 비어 있다", async () => {
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "키 발급" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "키 발급" }));
+    expect(dialog.queryByText(/관리자 본인 계정/u)).not.toBeInTheDocument();
+    expect(dialog.getByRole("checkbox", { name: /대화 생성/u })).not.toBeChecked();
+  });
+
   it("기존 셀프 서비스 키 패널을 그대로 싣고, 이 화면에서도 발급·수정·폐기가 열려 있다", async () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: "API 키" })).toBeInTheDocument();

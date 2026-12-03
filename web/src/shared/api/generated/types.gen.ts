@@ -2439,11 +2439,7 @@ export type MeKeyPublic = {
     budget_limit_krw: number;
     created_at: string;
     /**
-     * Issuer recorded at creation from the authenticated caller, never the request body: a user ID, or a marker (environment, anonymous, admin_token:<hash>). Empty when unknown.
-     */
-    created_by?: string;
-    /**
-     * Issuer display label captured at creation (name and email for users); not updated on later renames.
+     * Issuer display label captured at creation (name and email for users; 관리자 토큰 for the legacy admin token); not updated on later renames. The issuer's account ID is shown only by the admin API.
      */
     created_by_label?: string;
     /**
@@ -9731,7 +9727,7 @@ export type PostAdminLimitsBulkErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -9772,7 +9768,7 @@ export type GetAdminLimitsDefaultsErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -9809,7 +9805,7 @@ export type PutAdminLimitsDefaultsErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -9875,7 +9871,7 @@ export type GetAdminLimitsKeysErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -9914,7 +9910,7 @@ export type GetAdminLimitsKeysIdErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -9957,7 +9953,7 @@ export type PutAdminLimitsKeysIdErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -10023,7 +10019,7 @@ export type GetAdminLimitsUsersErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -10062,7 +10058,7 @@ export type GetAdminLimitsUsersIdErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**
@@ -10105,7 +10101,7 @@ export type PutAdminLimitsUsersIdErrors = {
      */
     401: AppError;
     /**
-     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
      */
     403: AppError;
     /**

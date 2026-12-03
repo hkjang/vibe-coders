@@ -24,9 +24,11 @@ const (
 // value with the normalised name and id of every team: Unicode NFC (so Korean NFD input from
 // some directories matches NFC names), surrounding whitespace trimmed, inner whitespace runs
 // collapsed to one space and case folded. A tier that names more than one team stops the
-// search as ambiguous rather than picking one. fresh reads the database instead of the
-// per-request cache, which provisioning needs so it does not miss a team created on another
-// pod a moment ago.
+// search as ambiguous rather than picking one. Both tiers are map lookups in the team index,
+// which normalises every team once when it is loaded. fresh reads the database instead of
+// the cached index (invalidated by every team write, and by its TTL for writes on other
+// pods), which provisioning needs so it does not miss a team created on another pod a
+// moment ago.
 func (s *SQLStore) MatchDepartmentTeam(ctx context.Context, value string, fresh bool) (AuthTeam, DepartmentTeamMatch, error) {
 	if strings.TrimSpace(value) == "" {
 		return AuthTeam{}, DepartmentTeamUnmatched, nil
@@ -43,30 +45,19 @@ func (s *SQLStore) MatchDepartmentTeam(ctx context.Context, value string, fresh 
 	if err != nil {
 		return AuthTeam{}, DepartmentTeamUnmatched, err
 	}
-	pick := func(match func(AuthTeam) bool) (AuthTeam, DepartmentTeamMatch, bool) {
-		var found AuthTeam
-		count := 0
-		for _, team := range index.all {
-			if match(team) {
-				found = team
-				count++
-			}
-		}
+	pick := func(teams []AuthTeam) (AuthTeam, DepartmentTeamMatch, bool) {
 		switch {
-		case count == 1:
-			return found, DepartmentTeamMatched, true
-		case count > 1:
+		case len(teams) == 1:
+			return teams[0], DepartmentTeamMatched, true
+		case len(teams) > 1:
 			return AuthTeam{}, DepartmentTeamAmbiguous, true
 		}
 		return AuthTeam{}, DepartmentTeamUnmatched, false
 	}
-	if team, result, done := pick(func(t AuthTeam) bool { return t.ID == value || t.Name == value }); done {
+	if team, result, done := pick(index.exact[value]); done {
 		return team, result, nil
 	}
-	key := NormalizeDepartmentName(value)
-	if team, result, done := pick(func(t AuthTeam) bool {
-		return NormalizeDepartmentName(t.Name) == key || NormalizeDepartmentName(t.ID) == key
-	}); done {
+	if team, result, done := pick(index.normalized[NormalizeDepartmentName(value)]); done {
 		return team, result, nil
 	}
 	return AuthTeam{}, DepartmentTeamUnmatched, nil

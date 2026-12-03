@@ -20,8 +20,8 @@ const (
 	APIKeyIssuedExternal      = "external"
 	APIKeyIssuedUnknown       = "unknown"
 	apiKeyIssuerFieldMaxRunes = 256
-	// apiKeyIssuerBackfillScanLimit bounds the one-time upgrade scan of audit rows.
-	apiKeyIssuerBackfillScanLimit = 200000
+	// apiKeyIssuerBackfillChunk is how many pending key ids one evidence query names.
+	apiKeyIssuerBackfillChunk = 500
 	// APIKeyIssuerAdminUnknownLabel names an administrator whose account was not
 	// recorded, which is all an upgraded database can say about earlier admin keys.
 	APIKeyIssuerAdminUnknownLabel = "관리자 (발급 계정 기록 없음)"
@@ -114,34 +114,44 @@ func (s *SQLStore) backfillAPIKeyIssuers(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	wanted := make(map[string]bool, len(candidates))
-	for _, candidate := range candidates {
-		wanted[candidate.id] = true
-	}
+	// Evidence is looked up by the ids of the pending keys, a bounded chunk at a time,
+	// so it is found however many audit rows of other keys a large database holds.
 	rotated := map[string]bool{}
-	if err := s.scanStrings(ctx, `SELECT new_key_id FROM api_key_rotations`, nil, func(values []string) {
-		if wanted[values[0]] {
-			rotated[values[0]] = true
-		}
-	}, 1); err != nil {
-		return err
-	}
 	created := map[string]apiKeyCreatedEvidence{}
-	if err := s.scanStrings(ctx, `SELECT COALESCE(api_key_id, ''), COALESCE(actor_user_id, ''), COALESCE(detail, '')
-		FROM audit_events WHERE event_type = ? ORDER BY created_at LIMIT ?`, []any{"api_key_created", apiKeyIssuerBackfillScanLimit}, func(values []string) {
-		if _, seen := created[values[0]]; wanted[values[0]] && !seen {
-			created[values[0]] = apiKeyCreatedEvidence{actor: values[1], detail: values[2]}
+	pendingIDs := make(map[string]bool, len(candidates))
+	for start := 0; start < len(candidates); start += apiKeyIssuerBackfillChunk {
+		chunk := candidates[start:min(start+apiKeyIssuerBackfillChunk, len(candidates))]
+		ids := make([]any, 0, len(chunk))
+		for _, candidate := range chunk {
+			pendingIDs[candidate.id] = true
+			ids = append(ids, candidate.id)
 		}
-	}, 3); err != nil {
-		return err
+		in := placeholders(len(ids))
+		if err := s.scanStrings(ctx, `SELECT new_key_id FROM api_key_rotations WHERE new_key_id IN (`+in+`)`, ids, func(values []string) {
+			rotated[values[0]] = true
+		}, 1); err != nil {
+			return err
+		}
+		// The earliest api_key_created event of a key is its creation.
+		if err := s.scanStrings(ctx, `SELECT COALESCE(api_key_id, ''), COALESCE(actor_user_id, ''), COALESCE(detail, '')
+			FROM audit_events WHERE event_type = ? AND api_key_id IN (`+in+`) ORDER BY created_at, id`, append([]any{"api_key_created"}, ids...), func(values []string) {
+			if _, seen := created[values[0]]; !seen {
+				created[values[0]] = apiKeyCreatedEvidence{actor: values[1], detail: values[2]}
+			}
+		}, 3); err != nil {
+			return err
+		}
 	}
+	// An admin create record names its key only inside after_value (JSON), which no
+	// index reaches, so those rows are read in one complete pass, matched against the
+	// pending ids.
 	adminCreated := map[string]bool{}
-	if err := s.scanStrings(ctx, `SELECT COALESCE(after_value, '') FROM admin_audit_logs WHERE action = ? LIMIT ?`,
-		[]any{"api_key.upsert", apiKeyIssuerBackfillScanLimit}, func(values []string) {
+	if err := s.scanStrings(ctx, `SELECT COALESCE(after_value, '') FROM admin_audit_logs WHERE action = ?`,
+		[]any{"api_key.upsert"}, func(values []string) {
 			var after struct {
 				ID string `json:"id"`
 			}
-			if json.Unmarshal([]byte(values[0]), &after) == nil && wanted[after.ID] {
+			if json.Unmarshal([]byte(values[0]), &after) == nil && pendingIDs[after.ID] {
 				adminCreated[after.ID] = true
 			}
 		}, 1); err != nil {
@@ -223,7 +233,7 @@ func (s *SQLStore) backfillAPIKeyIssuers(ctx context.Context) error {
 func (s *SQLStore) apiKeyIssuerCandidates(ctx context.Context) ([]apiKeyIssuerCandidate, error) {
 	var candidates []apiKeyIssuerCandidate
 	err := s.scanStrings(ctx, `SELECT id, COALESCE(user_id, ''), COALESCE(service_account_id, ''), COALESCE(role, ''), COALESCE(status, '')
-		FROM api_keys WHERE created_via IS NULL`, nil, func(values []string) {
+		FROM api_keys WHERE created_via IS NULL ORDER BY id`, nil, func(values []string) {
 		candidates = append(candidates, apiKeyIssuerCandidate{id: values[0], userID: values[1], serviceAccountID: values[2], role: values[3], status: values[4]})
 	}, 5)
 	return candidates, err

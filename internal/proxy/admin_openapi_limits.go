@@ -33,6 +33,7 @@ func enrichLimitsAdminOpenAPI(key string, op map[string]any, responses map[strin
 	}
 	const row = " Each row carries the quotas that apply (own ones marked own: true, inherited global, team and — for a key — user quotas) measured exactly as enforcement measures them (committed usage plus in-flight reservations), the month-to-date spend, spend_ratio (the highest quota ratio, null when none applies), and rate_limit: the effective per-key rpm/tpm (0 = unlimited) with their source (default, user or api_key), the user's cap on all their keys together (user_rpm/user_tpm), the row's own override, the current rate on this instance and the requests throttled in the last 24 hours."
 	const teamScope = " A team_admin sees only users and keys of its own team."
+	const tighten = " A team_admin may only tighten: no unlimited rate, no rate above what applies now, no inherit that raises it (nor, for a user, one that drops the user's cap on all their keys), no quota raised, removed or set to 0, no per-request ceiling raised or cleared. Such a change is refused with 403 limit_loosen_forbidden, whose param names the field and whose message names it in Korean; checked per target inside the write transaction."
 	const notFound = "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
 
 	var parameters []any
@@ -49,18 +50,18 @@ func enrichLimitsAdminOpenAPI(key string, op map[string]any, responses map[strin
 		op["description"] = "One target: its row, its own editable settings (own: daily, monthly, rate_override and for a key budget_limit_krw) and the revision a change must send back. A user also lists its keys." + teamScope
 		responses["404"] = errorResponse(notFound)
 	case "put /admin/limits/users/{id}", "put /admin/limits/keys/{id}":
-		op["description"] = "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict." + teamScope
+		op["description"] = "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict." + teamScope + tighten
 		body = "LimitsTargetWrite"
 		responses["404"] = errorResponse(notFound)
 		responses["409"] = errorResponse("limit_conflict: the target changed since its revision was read.")
 	case "post /admin/limits/bulk":
-		op["description"] = "Apply the same change to up to 500 users or keys in one transaction recorded as one audit row with the target list. With dry_run true nothing is written: the response lists every target's settings before and after, and how many would change. Then send the same body with dry_run false." + teamScope
+		op["description"] = "Apply the same change to up to 500 users or keys in one transaction recorded as one audit row with the target list. With dry_run true nothing is written: the response lists every target's settings before and after, and how many would change; for a team_admin each target it may not change carries refusal {code, field, message} (null otherwise) and refused counts them, while the apply is refused whole with 403. Targets are locked in id order, so overlapping bulk changes queue instead of deadlocking. Then send the same body with dry_run false." + teamScope + tighten
 		body = "LimitsBulkRequest"
 		responses["404"] = errorResponse(notFound)
 	case "get /admin/limits/defaults":
 		op["description"] = "The defaults every user and key inherits: the default per-key rate limit (the limits.key_rpm and limits.key_tpm settings, with their source), the global quotas with usage, how many users have no rate override of their own, and the revision a change must send back."
 	case "put /admin/limits/defaults":
-		op["description"] = "Change the global daily/monthly quotas and the default per-key rate limit. The rate limit is written through the runtime settings, with their history and audit. A team_admin cannot change the defaults."
+		op["description"] = "Change the global daily/monthly quotas and the default per-key rate limit in one transaction: the revision is checked under a lock, the quotas and the runtime settings (with their history) commit together or not at all, and of two saves of one revision exactly one succeeds. A team_admin cannot change the defaults."
 		body = "LimitsDefaultsWrite"
 		responses["409"] = errorResponse("limit_conflict: the defaults changed since their revision was read.")
 	default:
@@ -80,7 +81,7 @@ func enrichLimitsAdminOpenAPI(key string, op map[string]any, responses map[strin
 		required = "admin:write"
 	}
 	responses["401"] = errorResponse("invalid_api_key: the token is missing or invalid.")
-	responses["403"] = errorResponse("admin_write_required: an administrator who may read but lacks " + required + "; team_scope_denied: a team_admin changing the defaults.")
+	responses["403"] = errorResponse("admin_write_required: an administrator who may read but lacks " + required + "; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.")
 	return true
 }
 

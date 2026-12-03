@@ -6,6 +6,9 @@ export type KeyIssuerFields = Pick<
   "created_at" | "created_by" | "created_by_label" | "created_via"
 >;
 
+/** An administrator whose account was not recorded (keys issued before v0.86.188). */
+const adminUnknownLabel = "관리자 (발급 계정 기록 없음)";
+
 const unknownRoute = { value: "unknown", label: "기록 없음", tone: "muted" } as const;
 
 /** Issue routes in display order. Unknown or missing values read as "unknown". */
@@ -54,7 +57,7 @@ export function keyIssuerName(row: KeyIssuerFields): string {
   if (row.created_by_label) return row.created_by_label;
   if (issuedByAccount(row)) return row.created_by;
   const route = keyIssueRoute(row);
-  if (route === "admin_console" || route === "service_account") return "관리자 (발급 계정 기록 없음)";
+  if (route === "admin_console" || route === "service_account") return adminUnknownLabel;
   return keyIssueRouteInfo(route).label;
 }
 
@@ -68,7 +71,10 @@ export function ownerIssuerText(row: KeyIssuerFields): string {
       return "직접 교체";
     case "admin_console":
     case "service_account":
-      return row.created_by ? `관리자 ${keyIssuerName(row)}` : "관리자 (발급 계정 기록 없음)";
+      // /me/keys carries the label but not the issuer's account id.
+      if (row.created_by_label && row.created_by_label !== adminUnknownLabel)
+        return `관리자 ${row.created_by_label}`;
+      return row.created_by ? `관리자 ${keyIssuerName(row)}` : adminUnknownLabel;
     case "unknown":
       return "기록 없음";
     default:

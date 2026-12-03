@@ -42,6 +42,15 @@ func scopesWithin(requested, allowed []string) bool {
 	return true
 }
 
+// meKeyPublic is a key as its owner sees it: who issued it is the label captured at issue
+// time and the route, never the issuer's account ID or the admin-token marker, which only
+// the admin API shows. The shallower CreatedBy shadows the embedded one and, always empty,
+// is left out of the JSON.
+type meKeyPublic struct {
+	store.APIKeyPublic
+	CreatedBy string `json:"created_by,omitempty"`
+}
+
 // handleMyKeys is self-service API key management for the calling user (opt-in via
 // SELF_SERVICE_KEYS_ENABLED). GET lists the caller's own keys; POST issues a new key
 // owned by the caller, capped to the caller's scopes.
@@ -63,10 +72,10 @@ func (s *Server) handleMyKeys(w http.ResponseWriter, r *http.Request) {
 			writeOpenAIError(w, http.StatusInternalServerError, "could not load personal keys", "server_error", "keys_failed")
 			return
 		}
-		mine := []store.APIKeyPublic{}
+		mine := []meKeyPublic{}
 		for _, k := range all {
 			if k.UserID == me.UserID {
-				mine = append(mine, k)
+				mine = append(mine, meKeyPublic{APIKeyPublic: k})
 			}
 		}
 		// Expose the caller's role and the scopes they may grant (their own scopes, capped by

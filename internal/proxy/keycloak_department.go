@@ -70,12 +70,15 @@ func keycloakDepartmentClaim(claims map[string]any, path string) (value string, 
 }
 
 // keycloakDepartmentValid applies the claim-value rules used for other identity material:
-// valid UTF-8, bounded, and no control characters anywhere. Surrounding whitespace is
-// tolerated because it is trimmed before matching and before a team is created.
+// valid UTF-8, bounded, and no control characters anywhere. Unicode format characters
+// (category Cf: zero-width characters, bidi controls, the BOM, soft hyphens) are refused
+// too: they render as nothing or reorder text, so they could make a department create or
+// select a team that looks like another. Surrounding whitespace is tolerated because it is
+// trimmed before matching and before a team is created.
 func keycloakDepartmentValid(value string) bool {
 	trimmed := strings.TrimSpace(value)
 	return trimmed != "" && utf8.ValidString(value) && len(trimmed) <= maxKeycloakDepartmentBytes &&
-		strings.IndexFunc(value, unicode.IsControl) < 0
+		strings.IndexFunc(value, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) < 0
 }
 
 // keycloakDepartmentFallbackClaims returns the verified access-token claims of the same
@@ -190,13 +193,26 @@ func (g keycloakGrant) teamSyncSource() string {
 	}
 }
 
-// auditKeycloakTeamSync records a team change made by SSO provisioning.
+// auditKeycloakTeamSync records a team change made by SSO provisioning. The detail names
+// the teams as people know them; the event's team id field keeps the canonical id.
 func (s *Server) auditKeycloakTeamSync(ctx context.Context, userID, oldTeam, newTeam, source string) {
 	if source == "" || oldTeam == newTeam {
 		return
 	}
 	s.auditAuthEvent(ctx, "sso_team_synced", userID, "", newTeam,
-		"keycloak team "+strconv.Quote(oldTeam)+" → "+strconv.Quote(newTeam)+" source="+source)
+		"keycloak team "+strconv.Quote(s.auditTeamName(ctx, oldTeam))+" → "+strconv.Quote(s.auditTeamName(ctx, newTeam))+" source="+source)
+}
+
+// auditTeamName is a team's name for an audit detail, or its id when it has no row or no
+// name (or the lookup fails).
+func (s *Server) auditTeamName(ctx context.Context, id string) string {
+	if id == "" {
+		return ""
+	}
+	if team, found, err := s.db.AuthTeamByIDOrName(ctx, id); err == nil && found && team.ID == id && team.Name != "" {
+		return team.Name
+	}
+	return id
 }
 
 // validKeycloakClaimPath accepts "" (feature off) or a claim name / dotted path of at most

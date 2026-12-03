@@ -29,7 +29,7 @@ export const alpha: PersonalKey = {
   status: "active",
   scopes: ["models:read", extension],
   created_at: "2026-12-01T03:04:05Z",
-  created_by: "personal-admin",
+  // /me/keys names the issuer by label and route only, never by account id.
   created_by_label: "공개 테스트 관리자 (public-admin@example.invalid)",
   created_via: "admin_console",
 };
@@ -38,7 +38,6 @@ export const beta: PersonalKey = {
   id: "personal-beta",
   name: "개인 데스크톱 키",
   scopes: ["models:read"],
-  created_by: "personal-one",
   created_by_label: "personal-one@example.invalid",
   created_via: "self_service",
 };

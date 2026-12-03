@@ -9,6 +9,13 @@
   color: var(--color-muted);
   font-size: 0.8125rem;
 }
+/* Why a bulk preview cannot change one target (a team admin may only tighten). */
+.limits-refusal {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+}
 .limits-help {
   margin: 0;
   color: var(--color-muted);

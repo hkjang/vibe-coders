@@ -412,6 +412,92 @@ describe("한도 관리 화면", () => {
     );
   });
 
+  it("팀 관리자는 낮추기만 할 수 있다는 안내를 보고, 제한 없음을 고를 수 없고, 거절 이유를 폼에서 본다", async () => {
+    auth.role = "team_admin";
+    auth.scopes = ["admin:read"];
+    const message = "팀 관리자는 한도를 낮추기만 할 수 있습니다. 늘리거나 없앨 수 없는 항목: 월 금액 한도";
+    open("/finops/limits?item=usr_alice", {
+      "PUT /admin/limits/users/usr_alice": () => {
+        throw new AppError(message, {
+          kind: "http",
+          status: 403,
+          code: "limit_loosen_forbidden",
+          requestId: "req_loosen",
+        });
+      },
+    });
+    const sheet = within(await screen.findByRole("dialog", { name: /사용자 한도/u }));
+    expect(
+      await sheet.findByText(/팀 관리자는 한도를 낮추기만 할 수 있습니다\. 제한 없음으로/u),
+    ).toBeInTheDocument();
+    for (const dimension of ["RPM", "TPM"]) {
+      const modes = within(sheet.getByRole("group", { name: `${dimension} 설정 방식` }));
+      expect(modes.queryByRole("button", { name: "제한 없음" })).not.toBeInTheDocument();
+      expect(modes.getByRole("button", { name: "값" })).toBeInTheDocument();
+    }
+    const krw = within(sheet.getByRole("group", { name: "월간 한도" })).getByRole("textbox", {
+      name: "금액 (원)",
+    });
+    await userEvent.clear(krw);
+    await userEvent.type(krw, "90000");
+    await userEvent.click(sheet.getByRole("button", { name: "저장" }));
+    expect(await sheet.findByText(message)).toBeInTheDocument();
+    await userEvent.type(krw, "0");
+    expect(sheet.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it("팀 관리자의 일괄 미리보기는 바꿀 수 없는 대상과 이유를 보여 주고 적용을 막는다", async () => {
+    auth.role = "team_admin";
+    auth.scopes = ["admin:read"];
+    const refusal =
+      "팀 관리자는 한도를 낮추기만 할 수 있습니다. 늘리거나 없앨 수 없는 항목: 요청당 예산 한도";
+    open("/finops/limits?tab=keys", {
+      "POST /admin/limits/bulk": () => ({
+        dry_run: true,
+        scope: "api_key",
+        affected: 2,
+        changed: 1,
+        refused: 1,
+        targets: ["key_a1", "key_a2"].map((id) => ({
+          id,
+          label: id === "key_a1" ? "alice-main" : "alice-ci",
+          changed: id === "key_a2",
+          before: {
+            daily: null,
+            monthly: null,
+            rate_override: null,
+            budget_limit_krw: id === "key_a1" ? 20 : 30,
+          },
+          after: {
+            daily: null,
+            monthly: null,
+            rate_override: null,
+            budget_limit_krw: id === "key_a1" ? 20 : 25,
+          },
+          refusal:
+            id === "key_a1"
+              ? { code: "limit_loosen_forbidden", field: "budget_limit_krw", message: refusal }
+              : null,
+        })),
+      }),
+    });
+    const table = within(await screen.findByRole("table", { name: "키별 한도" }));
+    await userEvent.click(table.getByRole("checkbox", { name: "alice-main 선택" }));
+    await userEvent.click(table.getByRole("checkbox", { name: "alice-ci 선택" }));
+    await userEvent.click(screen.getByRole("button", { name: "일괄 변경" }));
+    const dialog = within(await screen.findByRole("dialog", { name: /2개 키 한도 일괄 변경/u }));
+    expect(dialog.getByText(/팀 관리자는 한도를 낮추기만 할 수 있습니다\. 미리보기가/u)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("checkbox", { name: "요청당 상한 바꾸기" }));
+    await userEvent.type(dialog.getByRole("textbox", { name: "요청 1건의 예상 비용 상한 (원)" }), "25");
+    await userEvent.click(dialog.getByRole("button", { name: "미리보기" }));
+    const preview = within(await dialog.findByRole("table", { name: "대상별 변경 전후" }));
+    const row = within(preview.getByText("alice-main").closest("tr") as HTMLElement);
+    expect(row.getByText("바꿀 수 없음")).toBeInTheDocument();
+    expect(row.getByText(refusal)).toBeInTheDocument();
+    expect(dialog.getByText(/1개 대상은 한도를 낮추는 변경이 아니어서/u)).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "1개에 적용" })).toBeDisabled();
+  });
+
   it("목록을 불러오지 못하면 요청 ID와 다시 시도를 보여 준다", async () => {
     open("/finops/limits", {
       "GET /admin/limits/users": () => {

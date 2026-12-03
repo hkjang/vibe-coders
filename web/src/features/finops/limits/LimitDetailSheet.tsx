@@ -26,6 +26,8 @@ import {
 import {
   conflictMessage,
   isLimitConflict,
+  limitLoosenMessage,
+  teamAdminTightenNotice,
   useLimitKeyDetail,
   useLimitUserDetail,
   type LimitWrites,
@@ -70,6 +72,8 @@ export function LimitDetailSheet({
 
   const [state, setState] = useState<Baseline | null>(null);
   const [conflict, setConflict] = useState(false);
+  // A team admin's change the server refused as loosening, with the field it names.
+  const [loosen, setLoosen] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const dirty = state ? changedSections(state.draft, state.base, scope).size > 0 : false;
   // Adopt the server's values when they first arrive, and whenever they change while
@@ -95,11 +99,15 @@ export function LimitDetailSheet({
     };
     void guard.run(
       () => writes.saveTarget.mutateAsync({ scope, id, body }),
-      (error) => setConflict(isLimitConflict(error)),
+      (error) => {
+        setConflict(isLimitConflict(error));
+        setLoosen(limitLoosenMessage(error) ?? null);
+      },
       (result) => {
         const base = draftFromOwn(result.own);
         setState({ revision: result.revision, base, draft: base });
         setConflict(false);
+        setLoosen(null);
         setShowErrors(false);
       },
     );
@@ -283,11 +291,21 @@ export function LimitDetailSheet({
               {conflictMessage} 불러오면 지금 입력한 값은 사라집니다.
             </InlineNotice>
           ) : null}
+          {loosen ? (
+            <InlineNotice tone="danger" title="저장하지 못했습니다.">
+              {loosen}
+            </InlineNotice>
+          ) : null}
           {canWrite ? null : (
             <InlineNotice tone="warning">
               {writes.targetAccess.reason ?? "변경 권한이 없어 읽기만 할 수 있습니다."}
             </InlineNotice>
           )}
+          {canWrite && writes.teamAdmin ? (
+            <InlineNotice tone="info">
+              {teamAdminTightenNotice}. 제한 없음으로 풀거나 값을 올리거나 한도를 없앨 수 없습니다.
+            </InlineNotice>
+          ) : null}
 
           <LimitForm
             idPrefix={`limit-${scope}`}
@@ -296,8 +314,10 @@ export function LimitDetailSheet({
             errors={showErrors ? errors : {}}
             disabled={!canWrite || guard.pending}
             inherited={inherited}
+            tightenOnly={writes.teamAdmin}
             onChange={(draft) => {
               setState({ ...state, draft });
+              setLoosen(null);
               if (showErrors && Object.keys(validateDraft(draft, scope)).length === 0) setShowErrors(false);
             }}
           />

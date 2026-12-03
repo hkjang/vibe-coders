@@ -30,8 +30,7 @@ func meKeyRotationOpenAPISchemas() map[string]any {
 	properties["revision"] = map[string]any{"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Opaque reviewed-snapshot token, not a credential."}
 	properties["replaced_by"] = map[string]any{"type": "string", "description": "Replacement ID; presence means this key cannot be rotated or scope-edited again."}
 	properties["grace_ends_at"] = map[string]any{"type": "string", "format": "date-time", "description": "Immutable previous-key deadline, including immediate retirement. Authentication cannot extend it via ordinary key metadata edits."}
-	properties["created_by"] = map[string]any{"type": "string", "description": "Issuer recorded at creation from the authenticated caller, never the request body: a user ID, or a marker (environment, anonymous, admin_token:<hash>). Empty when unknown."}
-	properties["created_by_label"] = map[string]any{"type": "string", "description": "Issuer display label captured at creation (name and email for users); not updated on later renames."}
+	properties["created_by_label"] = map[string]any{"type": "string", "description": "Issuer display label captured at creation (name and email for users; 관리자 토큰 for the legacy admin token); not updated on later renames. The issuer's account ID is shown only by the admin API."}
 	properties["created_via"] = map[string]any{"type": "string", "enum": []string{"admin_console", "self_service", "rotation", "service_account", "environment", "api", "external", "unknown"}, "description": "Issue route. Keys created before issuer recording are classified once from retained audit records, otherwise unknown."}
 	properties["rotated_from"] = map[string]any{"type": "string", "description": "Predecessor key ID when this key replaced another through rotation."}
 	return map[string]any{

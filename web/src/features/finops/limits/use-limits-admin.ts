@@ -135,6 +135,8 @@ export function useLimitTeams(owner: FeatureReadOwner, enabled: boolean) {
 const writeScopeReason = "한도를 변경하려면 admin:write 권한이 필요합니다.";
 export const teamAdminDefaultsReason =
   "팀 관리자는 기본값을 바꿀 수 없습니다. 기본값은 전체 관리자가 관리합니다.";
+/** A team admin may only tighten limits; the server refuses anything else (403). */
+export const teamAdminTightenNotice = "팀 관리자는 한도를 낮추기만 할 수 있습니다";
 export const conflictMessage =
   "다른 관리자가 먼저 이 한도를 바꿨습니다. 최신 값을 다시 불러온 뒤 확인하고 저장하세요.";
 
@@ -145,8 +147,15 @@ const limitErrorMessages: Readonly<Record<string, string>> = {
   team_scope_denied: teamAdminDefaultsReason,
 };
 export const limitErrorFormatter = (error: unknown, fallback: string): string =>
+  limitLoosenMessage(error) ??
   (isAppError(error) && error.code ? limitErrorMessages[error.code] : undefined) ??
   safeAppErrorMessage(error, fallback);
+
+/** The server's message for a team admin's loosening change: it names the field. */
+export function limitLoosenMessage(error: unknown): string | undefined {
+  if (!isAppError(error) || error.code !== "limit_loosen_forbidden") return undefined;
+  return error.message.startsWith(teamAdminTightenNotice) ? error.message : teamAdminTightenNotice + ".";
+}
 
 export const isLimitConflict = (error: unknown): boolean =>
   isAppError(error) && error.code === "limit_conflict";

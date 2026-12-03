@@ -719,7 +719,7 @@ func (s *Server) handleLimitTarget(w http.ResponseWriter, r *http.Request, scope
 			func(results []store.LimitChangeResult) store.AdminAuditLog {
 				return store.AdminAuditLog{ID: newID("audit"), AdminID: adminID(r), Action: action,
 					BeforeValue: auditJSON(results[0].Before), AfterValue: auditJSON(results[0].After)}
-			})
+			}, s.limitGuardFor(team))
 		if !s.limitWriteFailed(w, err) {
 			return
 		}
@@ -760,13 +760,16 @@ func (s *Server) handleLimitTarget(w http.ResponseWriter, r *http.Request, scope
 // limitWriteFailed writes the response of a failed change and reports whether the
 // change succeeded.
 func (s *Server) limitWriteFailed(w http.ResponseWriter, err error) bool {
+	var loosen *limitLoosenError
 	switch {
 	case err == nil:
 		return true
-	case errors.Is(err, store.ErrLimitConflict):
+	case errors.Is(err, store.ErrLimitConflict), errors.Is(err, store.ErrAdminSettingConflict):
 		writeOpenAIError(w, http.StatusConflict, "limits changed since they were read; reload and review the latest values", "conflict_error", "limit_conflict")
 	case errors.Is(err, store.ErrLimitTargetNotFound):
 		writeOpenAIError(w, http.StatusNotFound, "not found", "invalid_request_error", "limit_target_not_found")
+	case errors.As(err, &loosen):
+		writeLimitLoosenError(w, loosen)
 	default:
 		writeOpenAIError(w, http.StatusInternalServerError, "limits could not be saved", "server_error", "limit_save_failed")
 	}
@@ -998,7 +1001,7 @@ func (s *Server) handleLimitBulk(w http.ResponseWriter, r *http.Request) {
 			return store.AdminAuditLog{ID: newID("audit"), AdminID: adminID(r), Action: "limits.bulk",
 				BeforeValue: auditJSON(map[string]any{"scope": payload.Scope, "ids": ids, "targets": before}),
 				AfterValue:  auditJSON(map[string]any{"scope": payload.Scope, "ids": ids, "change": payload.Change, "targets": after})}
-		})
+		}, s.limitGuardFor(team))
 	if !s.limitWriteFailed(w, err) {
 		return
 	}
@@ -1006,19 +1009,26 @@ func (s *Server) handleLimitBulk(w http.ResponseWriter, r *http.Request) {
 		s.limitsChanged(r, results)
 	}
 	targets := make([]map[string]any, 0, len(results))
-	changed := 0
+	changed, refused := 0, 0
 	for _, res := range results {
 		differs := res.Before.Revision != res.After.Revision
 		if differs {
 			changed++
 		}
+		// A preview names each target a team admin may not change, and why.
+		var refusal map[string]any
+		var loosen *limitLoosenError
+		if errors.As(res.Refusal, &loosen) {
+			refused++
+			refusal = map[string]any{"code": "limit_loosen_forbidden", "field": loosen.field, "message": loosen.Error()}
+		}
 		targets = append(targets, map[string]any{
 			"id": res.Before.ScopeValue, "label": labels[res.Before.ScopeValue], "changed": differs,
-			"before": limitOwn(res.Before), "after": limitOwn(res.After),
+			"before": limitOwn(res.Before), "after": limitOwn(res.After), "refusal": refusal,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"dry_run": dryRun, "scope": payload.Scope, "affected": len(results), "changed": changed, "targets": targets,
+		"dry_run": dryRun, "scope": payload.Scope, "affected": len(results), "changed": changed, "refused": refused, "targets": targets,
 	})
 }
 
@@ -1070,22 +1080,9 @@ func (s *Server) limitDefaultsView(r *http.Request) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rate := map[string]any{}
-	revision := state.Revision
-	for _, key := range []string{"limits.key_rpm", "limits.key_tpm"} {
-		d, ok := settingDefByKey(key)
-		if !ok {
-			continue
-		}
-		value, source, err := s.effectiveSettingValue(stored, d)
-		if err != nil {
-			return nil, err
-		}
-		n, _ := strconv.Atoi(strings.TrimSpace(value))
-		name := strings.TrimPrefix(key, "limits.")
-		rate[name] = max(n, 0)
-		rate[name+"_source"] = source
-		revision += ":" + strconv.Itoa(max(n, 0))
+	revision, rate, err := s.limitDefaultsRevision(state, stored)
+	if err != nil {
+		return nil, err
 	}
 	m := s.newLimitMeasure(ctx, r)
 	quotas, err := m.quotas("global", "*", "global", true)
@@ -1105,6 +1102,32 @@ func (s *Server) limitDefaultsView(r *http.Request) (map[string]any, error) {
 		"users_without_override": without, "overrides": overrides,
 		"reload_interval_seconds": int(s.cfg.RuntimeReloadInterval.Seconds()),
 	}, nil
+}
+
+// limitDefaultSettingKeys are the runtime settings that hold the default rate limit.
+var limitDefaultSettingKeys = []string{"limits.key_rpm", "limits.key_tpm"}
+
+// limitDefaultsRevision is the revision of the defaults (the global quotas and the
+// effective default rate limit) and the rate part of their view.
+func (s *Server) limitDefaultsRevision(state store.LimitTargetState, stored map[string]store.AdminSetting) (string, map[string]any, error) {
+	rate := map[string]any{}
+	revision := state.Revision
+	for _, key := range limitDefaultSettingKeys {
+		d, ok := settingDefByKey(key)
+		if !ok {
+			continue
+		}
+		value, source, err := s.effectiveSettingValue(stored, d)
+		if err != nil {
+			return "", nil, err
+		}
+		n, _ := strconv.Atoi(strings.TrimSpace(value))
+		name := strings.TrimPrefix(key, "limits.")
+		rate[name] = max(n, 0)
+		rate[name+"_source"] = source
+		revision += ":" + strconv.Itoa(max(n, 0))
+	}
+	return revision, rate, nil
 }
 
 func (s *Server) handleLimitDefaults(w http.ResponseWriter, r *http.Request) {
@@ -1138,66 +1161,83 @@ func (s *Server) handleLimitDefaults(w http.ResponseWriter, r *http.Request) {
 			}
 			rates[key] = int(n)
 		}
-		current, err := s.limitDefaultsView(r)
-		if err != nil {
-			writeOpenAIError(w, http.StatusInternalServerError, "limits failed", "server_error", "limits_failed")
-			return
-		}
 		var revision string
 		if v, ok := raw["revision"]; !ok || json.Unmarshal(v, &revision) != nil || revision == "" {
 			writeOpenAIError(w, http.StatusBadRequest, "revision is required: read the defaults first and send their revision", "invalid_request_error", "revision_required")
 			return
 		}
-		if revision != current["revision"] {
-			writeOpenAIError(w, http.StatusConflict, "limits changed since they were read; reload and review the latest values", "conflict_error", "limit_conflict")
-			return
-		}
 		delete(raw, "revision")
+		var change *store.LimitTargetChange
 		if len(raw) > 0 {
-			change, ok := parseLimitChange(w, raw, "global", false)
+			parsed, ok := parseLimitChange(w, raw, "global", false)
 			if !ok {
 				return
 			}
-			if change.RPM != nil || change.TPM != nil || change.Note != nil {
+			if parsed.RPM != nil || parsed.TPM != nil || parsed.Note != nil {
 				writeOpenAIError(w, http.StatusBadRequest, "the default rate limit is key_rpm and key_tpm", "invalid_request_error", "invalid_field")
 				return
 			}
-			change.ScopeValue = "*"
-			_, err := s.db.ApplyLimitChanges(r.Context(), []store.LimitTargetChange{change}, adminID(r), false,
-				func() string { return newID("quota") },
-				func(results []store.LimitChangeResult) store.AdminAuditLog {
-					return store.AdminAuditLog{ID: newID("audit"), AdminID: adminID(r), Action: "limits.defaults.update",
-						BeforeValue: auditJSON(results[0].Before), AfterValue: auditJSON(results[0].After)}
-				})
-			if !s.limitWriteFailed(w, err) {
-				return
-			}
+			parsed.ScopeValue = "*"
+			change = &parsed
 		} else if len(rates) == 0 {
 			writeOpenAIError(w, http.StatusBadRequest, "nothing to change", "invalid_request_error", "empty_change")
 			return
 		}
-		// The default rate limit is the runtime setting: written through the settings
-		// path so it keeps its history, audit and multi-instance reload.
+		// The default rate limit is the runtime setting: written as a setting, with its
+		// version check and history, but in the same transaction as the global quotas and
+		// after the revision check under the defaults lock, so a save applies whole or
+		// not at all and of two saves of one revision exactly one succeeds.
 		keys := make([]string, 0, len(rates))
 		for key := range rates {
 			keys = append(keys, key)
 		}
 		sort.Strings(keys)
+		settings := make([]store.AdminSetting, 0, len(keys))
+		written := make([]settingDef, 0, len(keys))
 		for _, key := range keys {
 			d, ok := settingDefByKey("limits." + key)
 			if !ok {
 				continue
 			}
-			value := strconv.Itoa(rates[key])
-			if err := s.applySettingWrite(r, d, value, "limits admin defaults"); err != nil {
-				if errors.Is(err, errSettingReloadPending) {
-					writeOpenAIError(w, http.StatusServiceUnavailable, "setting was stored but runtime reload is pending", "server_error", "setting_reload_pending")
-				} else {
-					writeOpenAIError(w, http.StatusBadRequest, "setting could not be saved", "invalid_request_error", "setting_invalid")
-				}
+			record, err := s.prepareSettingValue(d, strconv.Itoa(rates[key]))
+			if err != nil {
+				writeOpenAIError(w, http.StatusBadRequest, "setting could not be saved", "invalid_request_error", "setting_invalid")
 				return
 			}
-			s.auditCommittedSetting(r, "setting.update", d.Key, auditJSON(map[string]any{"key": d.Key, "value": value, "reason": "limits admin defaults"}))
+			settings, written = append(settings, record), append(written, d)
+		}
+		check := func(global store.LimitTargetState, stored map[string]store.AdminSetting) error {
+			current, _, err := s.limitDefaultsRevision(global, stored)
+			if err != nil {
+				return err
+			}
+			if current != revision {
+				return store.ErrLimitConflict
+			}
+			return nil
+		}
+		_, err := s.db.ApplyLimitDefaults(r.Context(), change, settings, limitDefaultSettingKeys, adminID(r), "limits admin defaults", check,
+			func() string { return newID("quota") },
+			func(result store.LimitChangeResult) store.AdminAuditLog {
+				return store.AdminAuditLog{ID: newID("audit"), AdminID: adminID(r), Action: "limits.defaults.update",
+					BeforeValue: auditJSON(result.Before), AfterValue: auditJSON(result.After)}
+			})
+		if !s.limitWriteFailed(w, err) {
+			return
+		}
+		if len(settings) > 0 {
+			reloadErr := s.reloadRuntimeConfig(r.Context())
+			for _, d := range written {
+				detail := map[string]any{"key": d.Key, "value": strconv.Itoa(rates[strings.TrimPrefix(d.Key, "limits.")]), "reason": "limits admin defaults"}
+				if reloadErr != nil {
+					detail["reload_pending"] = true
+				}
+				s.auditCommittedSetting(r, "setting.update", d.Key, auditJSON(detail))
+			}
+			if reloadErr != nil {
+				writeOpenAIError(w, http.StatusServiceUnavailable, "setting was stored but runtime reload is pending", "server_error", "setting_reload_pending")
+				return
+			}
 		}
 	}
 	view, err := s.limitDefaultsView(r)

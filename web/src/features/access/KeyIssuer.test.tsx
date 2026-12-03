@@ -85,6 +85,22 @@ describe("발급자 모델", () => {
     expect(ownerIssuerText(envKey)).toBe("환경 변수(PROXY_API_KEYS)");
   });
 
+  it("/me/keys 처럼 발급자 계정 ID 없이 이름만 와도 관리자 발급을 보여 준다", () => {
+    const meView = { ...adminIssued, created_by: "" };
+    expect(ownerIssuerText(meView)).toBe("관리자 홍길동 (root@example.com)");
+    expect(ownerIssuerText({ ...meView, created_by_label: "관리자 (발급 계정 기록 없음)" })).toBe(
+      "관리자 (발급 계정 기록 없음)",
+    );
+    expect(
+      ownerIssuerText({
+        created_at: "",
+        created_by: "",
+        created_by_label: "관리자 토큰",
+        created_via: "api",
+      }),
+    ).toBe("관리자 토큰");
+  });
+
   it("고정 표식은 계정으로 연결하지 않는다", () => {
     expect(issuedByAccount(adminIssued)).toBe(true);
     expect(issuedByAccount(envKey)).toBe(false);

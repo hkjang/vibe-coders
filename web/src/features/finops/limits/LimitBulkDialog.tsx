@@ -20,7 +20,7 @@ import {
   type LimitScope,
   type LimitSection,
 } from "./limits-model";
-import type { LimitWrites } from "./use-limits-admin";
+import { teamAdminTightenNotice, type LimitWrites } from "./use-limits-admin";
 
 interface LimitBulkDialogProps {
   scope: LimitScope;
@@ -107,7 +107,9 @@ export function LimitBulkDialog({
           </Button>
           <Button
             variant="primary"
-            disabled={!currentPreview || currentPreview.changed === 0 || guard.pending}
+            disabled={
+              !currentPreview || currentPreview.changed === 0 || currentPreview.refused > 0 || guard.pending
+            }
             onClick={apply}
           >
             {guard.pending
@@ -133,6 +135,12 @@ export function LimitBulkDialog({
             .join(", ")}
           {ids.length > 5 ? ` 외 ${formatNumber(ids.length - 5)}개` : ""}
         </p>
+        {writes.teamAdmin ? (
+          <InlineNotice tone="info">
+            {teamAdminTightenNotice}. 미리보기가 대상마다 바꿀 수 없는 이유를 알려 주고, 그런 대상이 있으면
+            적용할 수 없습니다.
+          </InlineNotice>
+        ) : null}
         <LimitForm
           idPrefix="limit-bulk"
           scope={scope}
@@ -140,6 +148,7 @@ export function LimitBulkDialog({
           errors={showErrors ? errors : {}}
           disabled={!writes.targetAccess.allowed || guard.pending}
           inherited={{ rpm: "대상별", tpm: "대상별" }}
+          tightenOnly={writes.teamAdmin}
           sections={sections}
           onToggleSection={(section, on) => {
             const next = new Set(sections);
@@ -158,10 +167,16 @@ export function LimitBulkDialog({
             <p>
               {formatNumber(currentPreview.affected)}개 중 {formatNumber(currentPreview.changed)}개가
               바뀝니다.
-              {currentPreview.changed < currentPreview.affected
-                ? ` ${formatNumber(currentPreview.affected - currentPreview.changed)}개는 이미 같은 값입니다.`
+              {currentPreview.changed < currentPreview.affected - currentPreview.refused
+                ? ` ${formatNumber(currentPreview.affected - currentPreview.refused - currentPreview.changed)}개는 이미 같은 값입니다.`
                 : ""}
             </p>
+            {currentPreview.refused > 0 ? (
+              <InlineNotice tone="danger" title="적용할 수 없습니다.">
+                {formatNumber(currentPreview.refused)}개 대상은 한도를 낮추는 변경이 아니어서 바꿀 수
+                없습니다. 아래 표에서 이유를 확인하고 값을 고치거나 그 대상을 빼세요.
+              </InlineNotice>
+            ) : null}
             <div className="data-table-shell">
               <div className="data-table-scroll">
                 <table className="data-table limits-preview-table" aria-label="대상별 변경 전후">
@@ -185,7 +200,14 @@ export function LimitBulkDialog({
                         <tr key={target.id}>
                           <td>
                             {target.label || target.id}{" "}
-                            {target.changed ? null : <Badge tone="muted">변경 없음</Badge>}
+                            {target.refusal ? (
+                              <>
+                                <Badge tone="danger">바꿀 수 없음</Badge>
+                                <span className="limits-refusal">{target.refusal.message}</span>
+                              </>
+                            ) : target.changed ? null : (
+                              <Badge tone="muted">변경 없음</Badge>
+                            )}
                           </td>
                           {sectionOrder
                             .filter((section) => sections.has(section))

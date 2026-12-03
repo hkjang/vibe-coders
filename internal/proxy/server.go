@@ -1081,6 +1081,20 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 		payload.Key = strings.TrimSpace(payload.Key)
 		if claims, ok := s.currentAccessClaims(r); ok && claims.Role == "team_admin" {
 			payload.Team = claims.TeamID
+			// A key counts against its user's quotas and shared rate bucket, so a team
+			// admin may attribute keys only to users whose team is its own.
+			if userID := strings.TrimSpace(payload.UserID); userID != "" {
+				team, err := s.db.PrimaryTeamForUser(r.Context(), userID)
+				if err != nil {
+					writeOpenAIError(w, http.StatusInternalServerError, "could not check the key's user", "server_error", "api_key_create_failed")
+					return
+				}
+				if team == "" || team != claims.TeamID {
+					s.auditAuthEvent(r.Context(), "scope_denied", "", "", claims.TeamID, "create api key for a user outside the team")
+					writeOpenAIError(w, http.StatusForbidden, "team_admin can only issue keys to users of its own team", "permission_error", "key_user_forbidden")
+					return
+				}
+			}
 		}
 		if payload.Name == "" {
 			writeOpenAIError(w, http.StatusBadRequest, "name is required", "invalid_request_error", "missing_name")

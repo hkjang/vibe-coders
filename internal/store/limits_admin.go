@@ -231,14 +231,33 @@ type LimitTargetChange struct {
 type LimitChangeResult struct {
 	Before LimitTargetState `json:"before"`
 	After  LimitTargetState `json:"after"`
+	// Refusal is the guard's refusal of this target in a dry run, which reports every
+	// refusal instead of stopping at the first; the target is then left unchanged.
+	Refusal error `json:"-"`
 }
+
+// LimitGuardInput is what a write guard decides on: the change and the target's state as
+// read under the target's lock, inside the write transaction.
+type LimitGuardInput struct {
+	Change LimitTargetChange
+	Before LimitTargetState
+	// UserOverride is, for a key, the rate override of the user that owns it (nil when
+	// there is none); a key without its own override inherits it.
+	UserOverride *RateLimitOverride
+}
+
+// LimitChangeGuard may refuse one target's change. It runs inside the write transaction
+// and must not use the store outside it.
+type LimitChangeGuard func(LimitGuardInput) error
 
 // ApplyLimitChanges applies every change in one transaction. With dryRun the
 // transaction is rolled back after the after-states are read, so a preview reports
 // exactly what the write would do. Otherwise audit receives the results and returns the
-// audit row committed with them. newQuotaID names quota rows the change creates.
+// audit row committed with them. newQuotaID names quota rows the change creates. guard,
+// when set, is consulted for every target before it is written: a refusal aborts the
+// write with the guard's error, or in a dry run is recorded on that target's result.
 func (s *SQLStore) ApplyLimitChanges(ctx context.Context, changes []LimitTargetChange, actor string, dryRun bool,
-	newQuotaID func() string, audit func([]LimitChangeResult) AdminAuditLog) ([]LimitChangeResult, error) {
+	newQuotaID func() string, audit func([]LimitChangeResult) AdminAuditLog, guard LimitChangeGuard) ([]LimitChangeResult, error) {
 	conn, err := s.db.Conn(ctx)
 	if err != nil {
 		return nil, err
@@ -249,19 +268,16 @@ func (s *SQLStore) ApplyLimitChanges(ctx context.Context, changes []LimitTargetC
 		return nil, err
 	}
 	defer tx.Rollback()
-	now := time.Now().UTC()
-	results := make([]LimitChangeResult, 0, len(changes))
-	touchedQuotas := false
+	// Take every target's row lock before reading, so two editors of one target are
+	// serialized and the second sees the first's write in its revision check. The locks
+	// are taken in one order (scope, then id) whatever order the caller named the
+	// targets in, so overlapping bulk changes queue behind each other instead of
+	// deadlocking. The global target has no row of its own; its quotas are its only state.
+	locks := make([]LimitTargetChange, 0, len(changes))
 	for _, change := range changes {
-		// Take the target's row lock before reading, so two editors of one target are
-		// serialized and the second sees the first's write in its revision check.
-		// The global target has no row of its own; its quotas are its only state.
-		lock := ""
 		switch change.Scope {
-		case "user":
-			lock = `UPDATE users SET updated_at = updated_at WHERE id = ?`
-		case "api_key":
-			lock = `UPDATE api_keys SET budget_limit_krw = budget_limit_krw WHERE id = ?`
+		case "user", "api_key":
+			locks = append(locks, change)
 		case "global":
 			if change.RPM != nil || change.TPM != nil || change.BudgetLimitKRW != nil {
 				return nil, ErrLimitTargetNotFound
@@ -269,23 +285,53 @@ func (s *SQLStore) ApplyLimitChanges(ctx context.Context, changes []LimitTargetC
 		default:
 			return nil, ErrLimitTargetNotFound
 		}
-		if lock != "" {
-			res, err := tx.ExecContext(ctx, s.bind(lock), change.ScopeValue)
-			if err != nil {
-				return nil, err
-			}
-			if n, err := res.RowsAffected(); err != nil {
-				return nil, err
-			} else if n == 0 {
-				return nil, fmt.Errorf("%w: %s %s", ErrLimitTargetNotFound, change.Scope, change.ScopeValue)
-			}
+	}
+	sort.SliceStable(locks, func(i, j int) bool {
+		if locks[i].Scope != locks[j].Scope {
+			return locks[i].Scope < locks[j].Scope
 		}
+		return locks[i].ScopeValue < locks[j].ScopeValue
+	})
+	for _, change := range locks {
+		lock := `UPDATE users SET updated_at = updated_at WHERE id = ?`
+		if change.Scope == "api_key" {
+			lock = `UPDATE api_keys SET budget_limit_krw = budget_limit_krw WHERE id = ?`
+		}
+		res, err := tx.ExecContext(ctx, s.bind(lock), change.ScopeValue)
+		if err != nil {
+			return nil, err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return nil, err
+		} else if n == 0 {
+			return nil, fmt.Errorf("%w: %s %s", ErrLimitTargetNotFound, change.Scope, change.ScopeValue)
+		}
+	}
+	now := time.Now().UTC()
+	results := make([]LimitChangeResult, 0, len(changes))
+	touchedQuotas := false
+	for _, change := range changes {
 		before, err := s.readLimitTarget(ctx, tx, change.Scope, change.ScopeValue)
 		if err != nil {
 			return nil, err
 		}
 		if change.ExpectedRevision != "" && change.ExpectedRevision != before.Revision {
 			return nil, ErrLimitConflict
+		}
+		if guard != nil {
+			input := LimitGuardInput{Change: change, Before: before}
+			if change.Scope == "api_key" {
+				if input.UserOverride, err = s.keyOwnerRateOverride(ctx, tx, change.ScopeValue); err != nil {
+					return nil, err
+				}
+			}
+			if refusal := guard(input); refusal != nil {
+				if !dryRun {
+					return nil, refusal
+				}
+				results = append(results, LimitChangeResult{Before: before, After: before, Refusal: refusal})
+				continue
+			}
 		}
 		for _, period := range []struct {
 			name  string
@@ -331,6 +377,129 @@ func (s *SQLStore) ApplyLimitChanges(ctx context.Context, changes []LimitTargetC
 		s.quotas.invalidate()
 	}
 	return results, nil
+}
+
+// keyOwnerRateOverride reads the rate override of the user that owns a key.
+func (s *SQLStore) keyOwnerRateOverride(ctx context.Context, tx *sql.Tx, keyID string) (*RateLimitOverride, error) {
+	var userID string
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(user_id, '') FROM api_keys WHERE id = ?`), keyID).Scan(&userID); err != nil {
+		return nil, err
+	}
+	if userID == "" {
+		return nil, nil
+	}
+	overrides, err := s.readRateLimitOverrides(ctx, tx, "user", userID)
+	if err != nil || len(overrides) != 1 {
+		return nil, err
+	}
+	return &overrides[0], nil
+}
+
+// limitDefaultsLockKey names the PostgreSQL advisory lock that serialises saves of the
+// global defaults, which have no row of their own to lock.
+const limitDefaultsLockKey = "vibe.limits.defaults"
+
+// ApplyLimitDefaults saves the global defaults as one transaction: the global quota
+// change (nil for none) and the default rate-limit settings commit together or not at
+// all. Under the defaults lock it reads the global state and the stored settings named
+// by settingKeys and hands them to check, which returns ErrLimitConflict when they are not
+// what the caller reviewed. Each setting is written with the version read here, with its
+// history row; audit returns the admin audit row of the quota change.
+func (s *SQLStore) ApplyLimitDefaults(ctx context.Context, change *LimitTargetChange, settings []AdminSetting, settingKeys []string,
+	actor, reason string, check func(LimitTargetState, map[string]AdminSetting) error, newQuotaID func() string,
+	audit func(LimitChangeResult) AdminAuditLog) (LimitChangeResult, error) {
+	var result LimitChangeResult
+	if change != nil && (change.Scope != "global" || change.ScopeValue != "*" || change.RPM != nil || change.TPM != nil || change.BudgetLimitKRW != nil) {
+		return result, ErrLimitTargetNotFound
+	}
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer conn.Close()
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+	defer tx.Rollback()
+	if s.dialect == "postgres" {
+		_, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, limitDefaultsLockKey)
+	} else {
+		// Begin the SQLite write transaction before reading anything.
+		_, err = tx.ExecContext(ctx, `UPDATE quotas SET enabled = enabled WHERE 0 = 1`)
+	}
+	if err != nil {
+		return result, err
+	}
+	if result.Before, err = s.readLimitTarget(ctx, tx, "global", "*"); err != nil {
+		return result, err
+	}
+	stored := map[string]AdminSetting{}
+	if len(settingKeys) > 0 {
+		args := make([]any, 0, len(settingKeys))
+		for _, key := range settingKeys {
+			args = append(args, key)
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(`SELECT key, category, value_json, value_type, is_secret, source, version, COALESCE(updated_by, ''), updated_at
+			FROM admin_settings WHERE key IN (`+placeholders(len(settingKeys))+`)`), args...)
+		if err != nil {
+			return result, err
+		}
+		for rows.Next() {
+			var a AdminSetting
+			var isSecret int
+			if err := rows.Scan(&a.Key, &a.Category, &a.ValueJSON, &a.ValueType, &isSecret, &a.Source, &a.Version, &a.UpdatedBy, &a.UpdatedAt); err != nil {
+				rows.Close()
+				return result, err
+			}
+			a.IsSecret = isSecret == 1
+			stored[a.Key] = a
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return result, err
+		}
+	}
+	if err := check(result.Before, stored); err != nil {
+		return result, err
+	}
+	now := time.Now().UTC()
+	nowText := now.Format(time.RFC3339Nano)
+	for _, setting := range settings {
+		version := stored[setting.Key].Version
+		setting.Version, setting.ExpectedVersion = version, &version
+		if err := s.upsertAdminSettingTx(ctx, tx, setting, actor, reason, nowText); err != nil {
+			return result, err
+		}
+	}
+	result.After = result.Before
+	if change != nil {
+		for _, period := range []struct {
+			name  string
+			value *LimitQuotaValue
+		}{{"daily", change.Daily}, {"monthly", change.Monthly}} {
+			if period.value != nil {
+				if err := s.writeLimitQuota(ctx, tx, result.Before, period.name, *period.value, now, newQuotaID); err != nil {
+					return result, err
+				}
+			}
+		}
+		if result.After, err = s.readLimitTarget(ctx, tx, "global", "*"); err != nil {
+			return result, err
+		}
+		if audit != nil {
+			if err := s.insertAdminAudit(ctx, tx, audit(result)); err != nil {
+				return result, err
+			}
+		}
+	}
+	if err := commitAPIKeyTransaction(ctx, conn, tx); err != nil {
+		return result, err
+	}
+	if change != nil {
+		s.quotas.invalidate()
+	}
+	return result, nil
 }
 
 // writeLimitQuota makes the target hold at most one quota row for the period: the

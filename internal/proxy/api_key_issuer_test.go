@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -195,10 +196,11 @@ func TestAPIKeyIssuerRecordedFromAuthenticatedCaller(t *testing.T) {
 		t.Fatal("team_admin should see own-team key with its issuer")
 	}
 
-	// The owner sees who issued each of their keys.
+	// The owner sees who issued each of their keys by label and route, without the
+	// issuer's account ID.
 	mine := issuerKeyList(t, ts.URL+"/me/keys", devToken)
-	assertIssuer(t, mine[adminKey], root.ID, rootLabel, store.APIKeyIssuedAdminConsole)
-	assertIssuer(t, mine[selfKey], devID, "홍길동 (dev@example.com)", store.APIKeyIssuedSelfService)
+	assertIssuer(t, mine[adminKey], "", rootLabel, store.APIKeyIssuedAdminConsole)
+	assertIssuer(t, mine[selfKey], "", "홍길동 (dev@example.com)", store.APIKeyIssuedSelfService)
 }
 
 // The legacy admin token and the open admin API are recorded as the api route
@@ -307,4 +309,48 @@ func TestAPIKeyIssuerExternalKey(t *testing.T) {
 		t.Fatal("external key row missing")
 	}
 	assertIssuer(t, keys[0], "", "외부 키(트래픽에서 관측)", store.APIKeyIssuedExternal)
+}
+
+// /me/keys shows the key owner who issued a key and how, but never the issuer's account
+// ID or the admin-token marker; the admin API keeps both.
+func TestMeKeysHideIssuerIdentifiers(t *testing.T) {
+	env := newConsoleEnv(t, func(cfg *config.Config) { cfg.Auth.SelfServiceKeys = true })
+	ctx := context.Background()
+	for _, k := range []store.APIKeyRecord{
+		{ID: "key_alice_token", Name: "by-token", KeyHash: "hash-alice-token", UserID: aliceUser,
+			Issuer: store.APIKeyIssuer{By: "admin_token:0123456789ab", Label: "관리자 토큰", Via: store.APIKeyIssuedAPI}},
+		{ID: "key_alice_console", Name: "by-console", KeyHash: "hash-alice-console", UserID: aliceUser,
+			Issuer: store.APIKeyIssuer{By: "usr_admin", Label: "Admin (admin@example.test)", Via: store.APIKeyIssuedAdminConsole}},
+	} {
+		k.Status, k.Role = "active", "developer"
+		if err := env.db.UpsertAPIKey(ctx, k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	resp, raw := env.call(t, http.MethodGet, env.alice, "/me/keys", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("/me/keys: %d %s", resp.StatusCode, raw)
+	}
+	for _, leaked := range []string{`"created_by":`, "admin_token:", `"usr_admin"`} {
+		if strings.Contains(string(raw), leaked) {
+			t.Fatalf("/me/keys exposes %s: %s", leaked, raw)
+		}
+	}
+	var mine struct {
+		APIKeys []map[string]any `json:"api_keys"`
+	}
+	if err := json.Unmarshal(raw, &mine); err != nil {
+		t.Fatal(err)
+	}
+	labels := map[string]string{}
+	for _, k := range mine.APIKeys {
+		labels[k["id"].(string)] = k["created_by_label"].(string) + "|" + k["created_via"].(string)
+	}
+	if labels["key_alice_token"] != "관리자 토큰|api" || labels["key_alice_console"] != "Admin (admin@example.test)|admin_console" {
+		t.Fatalf("/me/keys issuer labels = %+v", labels)
+	}
+	resp, raw = env.call(t, http.MethodGet, env.admin, "/admin/api-keys", nil)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), `"created_by":"admin_token:0123456789ab"`) || !strings.Contains(string(raw), `"created_by":"usr_admin"`) {
+		t.Fatalf("admin API lost the issuer id: %d", resp.StatusCode)
+	}
 }

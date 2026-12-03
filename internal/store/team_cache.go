@@ -40,6 +40,12 @@ type teamIndex struct {
 	byID   map[string]AuthTeam
 	byName map[string]AuthTeam
 	all    []AuthTeam
+	// The department-matching tiers (MatchDepartmentTeam), built once per load so a
+	// request never normalises every team name: exact holds each team under its id and
+	// its name, normalized under NormalizeDepartmentName of both, each team at most once
+	// per key.
+	exact      map[string][]AuthTeam
+	normalized map[string][]AuthTeam
 }
 
 func (c *teamCache) invalidate() { c.byKey.clear() }
@@ -240,11 +246,22 @@ func (s *SQLStore) loadTeamIndex(ctx context.Context) (teamIndex, error) {
 		byName: make(map[string]AuthTeam, len(teams)),
 		all:    append([]AuthTeam(nil), teams...),
 	}
+	index.exact = make(map[string][]AuthTeam, 2*len(teams))
+	index.normalized = make(map[string][]AuthTeam, 2*len(teams))
 	for _, team := range teams {
 		index.byID[team.ID] = team
 		lower := strings.ToLower(team.Name)
 		if _, taken := index.byName[lower]; !taken {
 			index.byName[lower] = team
+		}
+		index.exact[team.ID] = append(index.exact[team.ID], team)
+		if team.Name != team.ID {
+			index.exact[team.Name] = append(index.exact[team.Name], team)
+		}
+		nameKey, idKey := NormalizeDepartmentName(team.Name), NormalizeDepartmentName(team.ID)
+		index.normalized[nameKey] = append(index.normalized[nameKey], team)
+		if idKey != nameKey {
+			index.normalized[idKey] = append(index.normalized[idKey], team)
 		}
 	}
 	return index, nil

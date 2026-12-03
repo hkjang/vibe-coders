@@ -28,6 +28,8 @@ interface LimitFormProps {
   /** Bulk mode: only the checked sections are changed, and each has a checkbox. */
   sections?: ReadonlySet<LimitSection>;
   onToggleSection?: (section: LimitSection, on: boolean) => void;
+  /** A team admin may only tighten: "제한 없음" is not offered (unless it is the current value). */
+  tightenOnly?: boolean;
 }
 
 const rateModes: readonly RateMode[] = ["inherit", "unlimited", "value"];
@@ -43,6 +45,7 @@ export function LimitForm({
   onToggleSection,
   scope,
   sections,
+  tightenOnly = false,
 }: LimitFormProps): React.JSX.Element {
   const bulk = sections !== undefined;
   const on = (section: LimitSection): boolean => !bulk || sections.has(section);
@@ -115,13 +118,15 @@ export function LimitForm({
           <SegmentedControl
             label={`${dimension.toUpperCase()} 설정 방식`}
             value={value.mode}
-            options={rateModes.map((mode) => ({
-              value: mode,
-              label:
-                mode === "inherit"
-                  ? `${rateModeLabels.inherit} (${inherited[dimension]})`
-                  : rateModeLabels[mode],
-            }))}
+            options={rateModes
+              .filter((mode) => !tightenOnly || mode !== "unlimited" || value.mode === "unlimited")
+              .map((mode) => ({
+                value: mode,
+                label:
+                  mode === "inherit"
+                    ? `${rateModeLabels.inherit} (${inherited[dimension]})`
+                    : rateModeLabels[mode],
+              }))}
             onChange={(mode) => set({ [dimension]: { ...value, mode } })}
           />
           {value.mode === "value" ? (

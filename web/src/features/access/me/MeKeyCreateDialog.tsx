@@ -7,6 +7,9 @@ import { FormField } from "@/shared/components/form/FormField";
 import { useZodForm } from "@/shared/components/form/use-zod-form";
 import { Input } from "@/shared/components/ui/Input";
 import { Checkbox } from "@/shared/components/ui/Checkbox";
+import { InlineNotice } from "@/shared/components/ui/InlineNotice";
+import { useAuth } from "@/app/auth/AuthProvider";
+import { useViewMode } from "@/app/view-mode/view-mode";
 import { keyExpiryISO, keyExpirySchema } from "../key-expiry";
 
 const keyFormSchema = z.object({
@@ -30,7 +33,16 @@ export function MeKeyCreateDialog({
   onClose,
   onSubmit,
 }: Props): React.JSX.Element {
-  const form = useZodForm<KeyForm, KeyForm>(keyFormSchema, { name: "", expires_at: "", scopes: [] });
+  // In user mode the screens see the previewed role, but the key is still issued to the
+  // administrator's own account: say so, and start from the previewed role's scopes.
+  const view = useViewMode();
+  const previewScopes = useAuth().user?.scopes ?? [];
+  const initialScopes = view.active ? grantable.filter((scope) => previewScopes.includes(scope)) : [];
+  const form = useZodForm<KeyForm, KeyForm>(keyFormSchema, {
+    name: "",
+    expires_at: "",
+    scopes: initialScopes,
+  });
   const createScopes = form.watch("scopes");
   return (
     <FormDialog
@@ -52,6 +64,13 @@ export function MeKeyCreateDialog({
         });
       }}
     >
+      {view.active ? (
+        <InlineNotice tone="info" title="사용자 모드에서 발급합니다.">
+          이 키는 보고 있는 역할의 사용자가 아니라 관리자 본인 계정
+          {view.realUser?.email ? `(${view.realUser.email})` : ""}으로 발급되고, 아래에서 고른 권한을
+          갖습니다. 미리 보는 역할이 가진 권한을 골라 두었습니다.
+        </InlineNotice>
+      ) : null}
       <FormField label="키 이름" required error={form.formState.errors.name?.message}>
         {(control) => <Input {...control} {...form.register("name")} />}
       </FormField>

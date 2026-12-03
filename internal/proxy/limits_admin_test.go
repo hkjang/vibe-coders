@@ -269,7 +269,7 @@ func TestRateOverridesReloadWithoutARequestPathRead(t *testing.T) {
 		Scope: "api_key", ScopeValue: bobKeyID, RPM: &store.LimitRateValue{Value: 7},
 	}}, "other-pod", false, func() string { return "unused" }, func([]store.LimitChangeResult) store.AdminAuditLog {
 		return store.AdminAuditLog{ID: "audit-other-pod", AdminID: "other-pod", Action: "limits.api_key.update"}
-	}); err != nil {
+	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, 3*time.Second, func() bool {

@@ -154,3 +154,63 @@ func TestAPIKeyIssuerRotation(t *testing.T) {
 		t.Fatal("rotated_from missing")
 	}
 }
+
+// The backfill finds a key's evidence however many unrelated audit rows precede it: it
+// looks evidence up by the ids of the keys still missing an issuer instead of reading the
+// oldest rows up to a cap.
+func TestAPIKeyIssuerBackfillFindsEvidenceBeyondTheScanLimit(t *testing.T) {
+	db := openStoreForTest(t)
+	defer db.Close()
+	ctx := context.Background()
+	old := formatTime(time.Now().UTC().Add(-48 * time.Hour))
+	now := formatTime(time.Now().UTC())
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := db.db.ExecContext(ctx, db.bind(query), args...); err != nil {
+			t.Fatalf("%s: %v", query, err)
+		}
+	}
+	// More rows than the 200,000-row cap of the earlier oldest-first scan, and more than
+	// one chunk of pending keys.
+	noise := 200_500
+	series := `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) `
+	from := ` FROM n`
+	args := []any{noise, old}
+	if db.dialect == "postgres" {
+		series, from, args = ``, ` FROM generate_series(1, ?::int) AS n(i)`, []any{old, noise}
+	}
+	// Older api_key_created events and admin creations of keys that are not pending.
+	exec(series+`INSERT INTO audit_events (id, event_type, actor_user_id, api_key_id, team_id, ip, user_agent, detail, created_at)
+		SELECT 'noise_ae_' || i, 'api_key_created', 'u_noise', 'k_noise_' || i, '', '', '', 'noise', ?`+from, args...)
+	exec(series+`INSERT INTO admin_audit_logs (id, admin_id, action, before_value, after_value, created_at)
+		SELECT 'noise_audit_' || i, 'admin_noise', 'api_key.upsert', '', '{"id":"k_noise_' || i || '"}', ?`+from, args...)
+	// Pending keys without evidence, sorting before the two that have some.
+	pendingArgs := []any{apiKeyIssuerBackfillChunk + 50, now}
+	if db.dialect == "postgres" {
+		pendingArgs = []any{now, apiKeyIssuerBackfillChunk + 50}
+	}
+	exec(series+`INSERT INTO api_keys (id, name, key_hash, owner, team, status, created_at, user_id, service_account_id)
+		SELECT 'k_pending_' || i, 'pending', 'hash-pending-' || i, '', '', 'active', ?, '', ''`+from, pendingArgs...)
+	exec(`INSERT INTO users (id, email, password_hash, name, role, status, created_at, updated_at) VALUES ('u_lee', 'lee@example.com', '', '이영희', 'developer', 'active', ?, ?)`, now, now)
+	for _, id := range []string{"k_zz_self", "k_zz_admin"} {
+		exec(`INSERT INTO api_keys (id, name, key_hash, owner, team, status, created_at, user_id, service_account_id) VALUES (?, ?, ?, '', '', 'active', ?, 'u_lee', '')`,
+			id, id, "hash-"+id, now)
+	}
+	exec(`INSERT INTO audit_events (id, event_type, actor_user_id, api_key_id, team_id, ip, user_agent, detail, created_at)
+		VALUES ('ae_late', 'api_key_created', 'u_lee', 'k_zz_self', '', '', '', 'self-service: late', ?)`, now)
+	exec(`INSERT INTO admin_audit_logs (id, admin_id, action, before_value, after_value, created_at)
+		VALUES ('audit_late', 'admin_abc', 'api_key.upsert', '', '{"generated":true,"id":"k_zz_admin","name":"svc"}', ?)`, now)
+
+	if err := db.backfillAPIKeyIssuers(ctx); err != nil {
+		t.Fatal(err)
+	}
+	keys := issuerByID(t, db)
+	wantIssuer(t, keys["k_zz_self"], "u_lee", "이영희 (lee@example.com)", APIKeyIssuedSelfService)
+	wantIssuer(t, keys["k_zz_admin"], "", APIKeyIssuerAdminUnknownLabel, APIKeyIssuedAdminConsole)
+	wantIssuer(t, keys["k_pending_1"], "", "", APIKeyIssuedUnknown)
+	// Idempotent: a second pass changes nothing.
+	if err := db.backfillAPIKeyIssuers(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantIssuer(t, issuerByID(t, db)["k_zz_self"], "u_lee", "이영희 (lee@example.com)", APIKeyIssuedSelfService)
+}

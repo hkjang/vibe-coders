@@ -209,6 +209,8 @@ export const limitBulkResultSchema = looseObject({
   scope: text,
   affected: count,
   changed: count,
+  /** Targets a team admin may not change (preview only); the apply is then refused whole. */
+  refused: count,
   targets: orDefault(
     z.array(
       looseObject({
@@ -217,6 +219,7 @@ export const limitBulkResultSchema = looseObject({
         changed: flag,
         before: limitOwnSchema,
         after: limitOwnSchema,
+        refusal: orDefault(looseObject({ code: text, field: text, message: text }).nullable(), null),
       }),
     ),
     [],

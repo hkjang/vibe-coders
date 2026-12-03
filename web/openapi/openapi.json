@@ -8691,12 +8691,8 @@
           "created_at": {
             "type": "string"
           },
-          "created_by": {
-            "description": "Issuer recorded at creation from the authenticated caller, never the request body: a user ID, or a marker (environment, anonymous, admin_token:<hash>). Empty when unknown.",
-            "type": "string"
-          },
           "created_by_label": {
-            "description": "Issuer display label captured at creation (name and email for users); not updated on later renames.",
+            "description": "Issuer display label captured at creation (name and email for users; 관리자 토큰 for the legacy admin token); not updated on later renames. The issuer's account ID is shown only by the admin API.",
             "type": "string"
           },
           "created_via": {
@@ -27705,7 +27701,7 @@
     },
     "/admin/limits/bulk": {
       "post": {
-        "description": "Apply the same change to up to 500 users or keys in one transaction recorded as one audit row with the target list. With dry_run true nothing is written: the response lists every target's settings before and after, and how many would change. Then send the same body with dry_run false. A team_admin sees only users and keys of its own team.",
+        "description": "Apply the same change to up to 500 users or keys in one transaction recorded as one audit row with the target list. With dry_run true nothing is written: the response lists every target's settings before and after, and how many would change; for a team_admin each target it may not change carries refusal {code, field, message} (null otherwise) and refused counts them, while the apply is refused whole with 403. Targets are locked in id order, so overlapping bulk changes queue instead of deadlocking. Then send the same body with dry_run false. A team_admin sees only users and keys of its own team. A team_admin may only tighten: no unlimited rate, no rate above what applies now, no inherit that raises it (nor, for a user, one that drops the user's cap on all their keys), no quota raised, removed or set to 0, no per-request ceiling raised or cleared. Such a change is refused with 403 limit_loosen_forbidden, whose param names the field and whose message names it in Korean; checked per target inside the write transaction.",
         "operationId": "post__admin_limits_bulk",
         "requestBody": {
           "content": {
@@ -27756,7 +27752,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "404": {
             "content": {
@@ -27833,7 +27829,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "default": {
             "content": {
@@ -27857,7 +27853,7 @@
         ]
       },
       "put": {
-        "description": "Change the global daily/monthly quotas and the default per-key rate limit. The rate limit is written through the runtime settings, with their history and audit. A team_admin cannot change the defaults.",
+        "description": "Change the global daily/monthly quotas and the default per-key rate limit in one transaction: the revision is checked under a lock, the quotas and the runtime settings (with their history) commit together or not at all, and of two saves of one revision exactly one succeeds. A team_admin cannot change the defaults.",
         "operationId": "put__admin_limits_defaults",
         "requestBody": {
           "content": {
@@ -27908,7 +27904,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "409": {
             "content": {
@@ -28058,7 +28054,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "default": {
             "content": {
@@ -28135,7 +28131,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "404": {
             "content": {
@@ -28169,7 +28165,7 @@
         ]
       },
       "put": {
-        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team.",
+        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team. A team_admin may only tighten: no unlimited rate, no rate above what applies now, no inherit that raises it (nor, for a user, one that drops the user's cap on all their keys), no quota raised, removed or set to 0, no per-request ceiling raised or cleared. Such a change is refused with 403 limit_loosen_forbidden, whose param names the field and whose message names it in Korean; checked per target inside the write transaction.",
         "operationId": "put__admin_limits_keys_id",
         "parameters": [
           {
@@ -28230,7 +28226,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "404": {
             "content": {
@@ -28380,7 +28376,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "default": {
             "content": {
@@ -28457,7 +28453,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "404": {
             "content": {
@@ -28491,7 +28487,7 @@
         ]
       },
       "put": {
-        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team.",
+        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team. A team_admin may only tighten: no unlimited rate, no rate above what applies now, no inherit that raises it (nor, for a user, one that drops the user's cap on all their keys), no quota raised, removed or set to 0, no per-request ceiling raised or cleared. Such a change is refused with 403 limit_loosen_forbidden, whose param names the field and whose message names it in Korean; checked per target inside the write transaction.",
         "operationId": "put__admin_limits_users_id",
         "parameters": [
           {
@@ -28552,7 +28548,7 @@
                 }
               }
             },
-            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
           },
           "404": {
             "content": {
