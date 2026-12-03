@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { createDataTableColumnHelper, type DataTableColumn } from "@/shared/data-table/columns";
 import { formatDateTime, formatKRW, formatNumber, shortId } from "@/shared/utils/format";
 import { AccountDetailLink } from "./AccountDetailLink";
+import { TeamSourceBadge } from "./team-source";
 
 export function accountColumns(
   teamNames: Readonly<Record<string, string>>,
@@ -44,7 +45,12 @@ export function accountColumns(
     column.accessor((row) => row.team_id, {
       id: "team",
       header: "팀",
-      cell: ({ getValue }) => teamNames[getValue()] ?? (getValue() || "—"),
+      cell: ({ getValue, row }) => (
+        <>
+          {teamNames[getValue()] ?? (getValue() || "—")}{" "}
+          <TeamSourceBadge source={getValue() ? row.original.team_source : undefined} />
+        </>
+      ),
     }),
     column.accessor((row) => row.created_at, {
       id: "created_at",

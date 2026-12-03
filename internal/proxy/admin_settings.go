@@ -278,6 +278,8 @@ func buildSettingRegistry() []settingDef {
 		{Key: "env.sso_keycloak_group_claim", Category: "env.sso", Type: stString, ReadOnly: true, envValue: func(c config.Config) string { return c.Keycloak.GroupClaim }},
 		{Key: "env.sso_keycloak_allow_local_login", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.AllowLocalLogin) }},
 		{Key: "env.sso_keycloak_auto_login", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.AutoLogin) }},
+		{Key: "env.sso_keycloak_department_claim", Category: "env.sso", Type: stString, ReadOnly: true, envValue: func(c config.Config) string { return c.Keycloak.DepartmentClaim }},
+		{Key: "env.sso_keycloak_department_create_teams", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.DepartmentCreateTeams) }},
 	}
 	registry = append(registry, trackingSettingDefs()...)
 	registry = append(registry, mcpOAuthSettingDefs()...)
@@ -441,6 +443,10 @@ var settingDescriptions = map[string]string{
 	"env.sso_keycloak_group_claim":       "그룹/팀을 읽어올 토큰 클레임 이름(KEYCLOAK_GROUP_CLAIM).",
 	"env.sso_keycloak_allow_local_login": "SSO와 함께 로컬 ID/PW 로그인도 허용할지(KEYCLOAK_ALLOW_LOCAL_LOGIN). 끄면 SSO 장애 시 관리자도 로그인할 수 없습니다.",
 	"env.sso_keycloak_auto_login":        "Keycloak 세션이 살아 있으면 /app 콘솔이 로그인 화면 없이 조용히 로그인할지(SSO_KEYCLOAK_AUTO_LOGIN, prompt=none). 기본 꺼짐. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
+
+	// Env · SSO department sync (read-only)
+	"env.sso_keycloak_department_claim":        "사용자의 부서를 읽을 토큰 클레임(SSO_KEYCLOAK_DEPARTMENT_CLAIM, 기본 department). attributes.department 처럼 점으로 중첩 경로도 지정할 수 있고, 비워 두면 부서 동기화를 끕니다. 값이 있으면 로그인할 때마다 그 부서와 같은 이름의 팀으로 사용자의 팀을 덮어씁니다(그룹 클레임·관리자 지정보다 우선). Keycloak 클라이언트에 User Attribute 매퍼가 있어야 토큰에 들어갑니다. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
+	"env.sso_keycloak_department_create_teams": "부서와 일치하는 팀이 없을 때 그 이름으로 팀을 만들지(SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS, 기본 켜짐). 끄면 팀을 바꾸지 않고 sso_department_unmatched 감사 이벤트만 남깁니다. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
 }
 
 // t2sConf returns the effective Text2SQL config (admin-settings overlay over env/default).

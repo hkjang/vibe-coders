@@ -90,6 +90,8 @@ curl -fsS http://127.0.0.1:8080/ready
 | `SSO_KEYCLOAK_ALLOW_LOCAL_LOGIN` | `true` | 아니오 | SSO 와 로컬 로그인 병행 |
 | `SSO_KEYCLOAK_AUTO_LOGIN` | `false` | 아니오 | Keycloak 세션이 살아 있으면 `/app` 콘솔이 로그인 화면 없이 조용히 로그인(`prompt=none`). 3.2.1 절 |
 | `SSO_KEYCLOAK_DEFAULT_ROLE` / `_ROLE_CLAIM` / `_GROUP_CLAIM` | `developer` / `realm_access.roles` / `groups` | 아니오 | 클레임 → 역할·팀 매핑 |
+| `SSO_KEYCLOAK_DEPARTMENT_CLAIM` | `department` | 아니오 | 사용자 부서를 담은 클레임(점 경로 가능, 예 `attributes.department`). 값이 있으면 로그인마다 팀을 그 부서로 덮어씀. **빈 값으로 지정하면 끔**. 3.2.3 절 |
+| `SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS` | `true` | 아니오 | 부서와 일치하는 팀이 없으면 그 이름으로 팀 생성. `false` 면 팀을 바꾸지 않고 감사 이벤트 `sso_department_unmatched` 만 남김 |
 
 콘솔 **시스템 → 시스템 설정 → SSO** 탭에 저장한 값(DB)이 있으면 위 `SSO_KEYCLOAK_*` 보다 우선합니다. 같은 화면에 **자동 로그인** 스위치가 있습니다.
 
@@ -169,6 +171,32 @@ curl -s https://<공개 주소>/admin/mcp/oauth -H "Authorization: Bearer <admin
 | 도구 결과 `chat failed: HTTP 401` (`gateway_chat` 등) | SSO 주체에게 `chat:completion` 범위가 없어 `/v1` 파이프라인이 거부 | `mcp.oauth.scopes` 에 `chat:completion` 추가(계정 역할에도 있어야 함) |
 | `Keycloak 발급자 정보를 읽지 못해 …` (`issuer_unavailable`) | discovery/JWKS 를 못 읽음 | 게이트웨이에서 Keycloak 로의 네트워크·CA 확인(SSO 탭 **연결 테스트**) |
 | `invalid proxy API key` | JWT 모양이 아니거나 `mcp.oauth.enabled` 가 꺼져 있음 | 키 경로의 기존 응답. 켜져 있지 않은 설치는 새로운 말을 흘리지 않음 |
+
+#### 3.2.3 부서 속성으로 팀 자동 배정 (`department`)
+
+Keycloak 사용자 속성 `department` 에 부서가 들어 있으면, SSO 로그인할 때마다 사용자의 **팀을 그 부서로 덮어씁니다.** 콘솔 **시스템 → 시스템 설정 → SSO** 탭의 **부서 클레임** 칸과 **부서와 같은 팀이 없으면 새로 만들기** 스위치(DB 저장, 환경변수보다 우선) 또는 `SSO_KEYCLOAK_DEPARTMENT_CLAIM`·`SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS` 로 정합니다. 기본 클레임 이름은 `department` 이고, 토큰에 그 클레임이 없으면 이전과 똑같이 동작합니다.
+
+**우선순위.** 부서 속성 → 그룹 클레임(`/teams/<이름>`) → 관리자가 콘솔에서 지정한 팀. 부서 값이 팀으로 정해지면 그룹 클레임과 관리자 지정 팀을 모두 이깁니다. 사용자는 한 팀(주 소속 팀)에만 남고, 바뀔 때마다 감사 이력에 `sso_team_synced`(이전 팀 → 새 팀, `source=department|groups|withdrawn`)가 남습니다. 액세스 토큰으로 API·MCP 를 부르는 경우에도 같은 클레임이 팀을 정합니다.
+
+**팀 찾기.** ① 팀 ID 또는 팀 이름과 정확히 같은 팀 → ② 대소문자·앞뒤 공백·연속 공백을 무시하고 유니코드 NFC 로 맞춘 이름(한글 자모가 분리된 NFD 값도 같은 팀으로 찾음). 한 단계에서 두 팀 이상이 걸리면 **어느 쪽에도 붙이지 않고** 팀을 그대로 둔 채 `sso_department_ambiguous` 를 남깁니다. 아무 팀도 없으면 기본값(`CREATE_TEAMS=true`)은 부서 이름 그대로(앞뒤 공백만 제거) 새 팀을 만들고, `false` 면 팀을 그대로 두고 `sso_department_unmatched` 를 남깁니다. 제어 문자가 들어 있거나 256바이트를 넘는 값은 쓰지 않고 `sso_department_invalid` 를 남깁니다(그룹 클레임이 있으면 그것으로 정함).
+
+**회수.** 부서로 받은 팀은 IdP 가 준 팀으로 기록됩니다. 나중에 Keycloak 에서 속성을 지우면 다음 로그인 때 그 팀이 회수되고, 그룹 클레임이 있으면 그 팀으로, 없으면 미소속이 됩니다(그룹 회수와 같은 규칙). 값이 있지만 위처럼 쓸 수 없을 때(모호·불일치·잘못된 값)는 회수하지 않고 현재 팀을 유지합니다.
+
+**콘솔 표시.** 사용자 → 로그인 계정 목록과 상세의 팀 옆에 출처 배지(**부서 속성(SSO)** / **그룹(SSO)** / **관리자 지정**)가 붙습니다. 부서 속성으로 정해진 사용자의 팀을 편집 화면에서 바꾸면, 다음 로그인 때 다시 덮어쓴다는 경고가 뜹니다 — 팀을 옮기려면 Keycloak 의 부서 값을 고치세요.
+
+**Keycloak 쪽 할 일.** 사용자 속성은 **User Attribute 프로토콜 매퍼**가 있어야 토큰에 들어갑니다(Keycloak 24 이상 기준).
+
+1. **Realm settings → User profile → Create attribute**: Attribute name `department`, Display name `부서`. **Permission 의 Who can edit 는 Admin 만** 체크합니다. 사용자가 스스로 고칠 수 있으면 원하는 팀으로 자기를 옮길 수 있습니다. (LDAP/AD 연동이면 User federation → 해당 공급자 → Mappers 에 `user-attribute-ldap-mapper` 로 LDAP `department` → 사용자 속성 `department` 를 연결하고, Read only 를 켭니다.)
+2. **Users → 사용자 → Details** 에서 `부서` 값을 입력합니다(예: `AI 플랫폼팀`).
+3. **Clients → 게이트웨이 클라이언트(SSO 설정의 클라이언트 ID) → Client scopes → `<클라이언트>-dedicated` → Add mapper → By configuration → User Attribute**:
+   - Name `department`, User Attribute `department`, **Token Claim Name `department`**, **Claim JSON type `String`**
+   - **Add to ID token: On**, **Add to access token: On**, **Add to userinfo: On**
+   - Multivalued 는 Off 권장(On 이면 배열로 오며 첫 번째 값이 쓰입니다). Aggregate attribute values Off.
+   - Token Claim Name 에 점을 넣으면(예 `attributes.department`) 중첩 객체가 되므로 부서 클레임도 같은 점 경로로 적습니다.
+4. 확인: 같은 클라이언트의 **Client scopes → Evaluate** 에서 사용자를 고르고 **Generated ID token** 에 `"department": "AI 플랫폼팀"` 이 보이는지 봅니다. 게이트웨이는 ID 토큰에 없으면 같은 로그인의 액세스 토큰에서 찾습니다(추가 네트워크 호출 없음). userinfo 엔드포인트는 부르지 않습니다.
+5. 해당 사용자로 다시 로그인하면 사용자 목록에 팀과 **부서 속성(SSO)** 배지가 보이고, 감사 이력에 `sso_team_synced` 가 남습니다.
+
+끄려면 SSO 탭의 부서 클레임 칸을 비우고 저장하거나 `SSO_KEYCLOAK_DEPARTMENT_CLAIM=`(빈 값)으로 둡니다. 끈 뒤에는 이미 배정된 팀이 그대로 남고, 이후 로그인은 그룹 클레임 규칙만 따릅니다(부서로 받은 팀은 그룹 클레임이 없으면 다음 로그인 때 회수됩니다).
 
 ### 3.3 업스트림·라우팅
 

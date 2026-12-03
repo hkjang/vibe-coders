@@ -350,7 +350,7 @@ func (s *Server) handleKeycloakCallback(w http.ResponseWriter, r *http.Request) 
 		fail(keycloakCallbackErrorIDToken)
 		return
 	}
-	user, team, err := s.provisionKeycloakUser(r.Context(), claims)
+	user, team, err := s.provisionKeycloakUserWith(r.Context(), claims, s.keycloakDepartmentFallbackClaims(r.Context(), disc, claims, tok.AccessToken))
 	if err != nil {
 		provisioningStage = stableKeycloakProvisioningStage(err)
 		// The cause can include SQL driver text or claim-derived PII, so only the bounded
@@ -523,6 +523,13 @@ func stableKeycloakProvisioningStage(err error) string {
 // provisionKeycloakUser resolves (or creates) the internal user for a verified ID token,
 // syncing role and team from claims. Returns the user and resolved team id.
 func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]any) (store.AuthUser, string, error) {
+	return s.provisionKeycloakUserWith(ctx, claims, nil)
+}
+
+// provisionKeycloakUserWith is provisionKeycloakUser with a second, already verified claim
+// set (the access token of the same login) consulted only for a department claim the ID
+// token does not carry.
+func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departmentFallback map[string]any) (store.AuthUser, string, error) {
 	kc := s.keycloakConfig()
 	sub := strClaim(claims, "sub")
 	claimedEmail := strClaim(claims, "email")
@@ -554,12 +561,28 @@ func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]an
 	if err != nil {
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageIdentityLookup, err)
 	}
-	claimedTeam := keycloakTeamFromGroups(claimStrings(claims, kc.GroupClaim))
-	team, err := s.resolveKeycloakTeam(ctx, claimedTeam)
+	userID := "usr_" + audit.HashText("keycloak|" + kc.IssuerURL + "|" + sub)[:16]
+	auditUserID := userID
+	if linked {
+		auditUserID = id.UserID
+	}
+	// A department claim that resolves to a team outranks the groups claim and any local
+	// assignment. One that is present but cannot be resolved holds the current team.
+	departmentTeam, departmentHold, err := s.resolveKeycloakDepartment(ctx, kc, auditUserID, sub, claims, departmentFallback)
 	if err != nil {
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageTeamResolution, err)
 	}
-	grant := keycloakGrant{role: role, roleExplicit: roleExplicit, team: team, teamClaimed: claimedTeam != ""}
+	grant := keycloakGrant{role: role, roleExplicit: roleExplicit, team: departmentTeam, teamClaimed: departmentTeam != "", teamSource: keycloakTeamSourceDepartment}
+	if departmentTeam == "" {
+		claimedTeam := keycloakTeamFromGroups(claimStrings(claims, kc.GroupClaim))
+		team, err := s.resolveKeycloakTeam(ctx, claimedTeam)
+		if err != nil {
+			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageTeamResolution, err)
+		}
+		grant.team, grant.teamClaimed, grant.teamSource = team, claimedTeam != "", keycloakTeamSourceGroups
+		grant.teamHold = departmentHold && !grant.teamClaimed
+	}
+	team := grant.team
 	if linked {
 		user, found, err := s.db.AuthUserByID(ctx, id.UserID)
 		if err != nil {
@@ -575,13 +598,19 @@ func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]an
 		user.Role, user.Status = grant.roleForLinkedUser(user.Role, id.IdPRole), "active"
 		link := grant.link(sub, firstNonEmpty(verifiedEmail, id.Email), username)
 		link.team, link.syncTeam = grant.teamForLinkedUser(currentTeam, id.IdPTeam)
+		if grant.teamHold {
+			// Keep what the IdP granted before so a later withdrawal still recognises it.
+			link.idpTeam, link.idpTeamSource = id.IdPTeam, id.IdPTeamSource
+		}
 		if err := s.finishKeycloakLink(ctx, user, false, link); err != nil {
 			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
+		}
+		if link.syncTeam {
+			s.auditKeycloakTeamSync(ctx, user.ID, currentTeam, link.team, grant.teamSyncSource())
 		}
 		return user, link.team, nil
 	}
 
-	userID := "usr_" + audit.HashText("keycloak|" + kc.IssuerURL + "|" + sub)[:16]
 	// Recover accounts left by older non-atomic provisioning. The deterministic ID proves
 	// which issuer+subject attempted the creation; only an active SSO-only account is safe
 	// to finish linking automatically.
@@ -592,9 +621,11 @@ func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]an
 			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, &keycloakError{"deterministic SSO user id is unavailable"})
 		}
 		user.Role, user.Status = role, "active"
+		previousTeam, _ := s.db.PrimaryTeamForUser(ctx, user.ID)
 		if err := s.finishKeycloakLink(ctx, user, false, grant.link(sub, verifiedEmail, username)); err != nil {
 			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 		}
+		s.auditKeycloakTeamSync(ctx, user.ID, previousTeam, team, grant.teamSyncSource())
 		return user, team, nil
 	}
 
@@ -613,9 +644,11 @@ func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]an
 				emailConflict = true
 			} else {
 				user.Role, user.Status = role, "active"
+				previousTeam, _ := s.db.PrimaryTeamForUser(ctx, user.ID)
 				if err := s.finishKeycloakLink(ctx, user, false, grant.link(sub, verifiedEmail, username)); err != nil {
 					return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 				}
+				s.auditKeycloakTeamSync(ctx, user.ID, previousTeam, team, grant.teamSyncSource())
 				return user, team, nil
 			}
 		}
@@ -649,6 +682,7 @@ func (s *Server) provisionKeycloakUser(ctx context.Context, claims map[string]an
 		}
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 	}
+	s.auditKeycloakTeamSync(ctx, user.ID, "", team, grant.teamSyncSource())
 	return user, team, nil
 }
 
@@ -682,7 +716,7 @@ func (s *Server) finishKeycloakLink(ctx context.Context, user store.AuthUser, cr
 	return s.db.ProvisionAuthIdentity(ctx, user, createUser, store.AuthIdentity{
 		ID: newID("authid"), UserID: user.ID, Provider: "keycloak", Issuer: s.keycloakConfig().IssuerURL,
 		Subject: link.sub, Email: link.email, PreferredUsername: link.username,
-		IdPRole: link.idpRole, IdPTeam: link.idpTeam,
+		IdPRole: link.idpRole, IdPTeam: link.idpTeam, IdPTeamSource: link.idpTeamSource,
 	}, link.team, link.syncTeam)
 }
 
@@ -694,6 +728,11 @@ type keycloakGrant struct {
 	roleExplicit bool
 	team         string
 	teamClaimed  bool
+	// teamSource is the claim that named team (department or groups); teamHold means a
+	// department claim was present but could not be resolved and no groups claim named a
+	// team, so the current team and the recorded IdP grant are both kept as they are.
+	teamSource string
+	teamHold   bool
 }
 
 // keycloakLink is everything finishKeycloakLink persists about one login.
@@ -702,17 +741,18 @@ type keycloakLink struct {
 	team                 string
 	syncTeam             bool
 	idpRole, idpTeam     string
+	idpTeamSource        string
 }
 
 // link records on the identity only what the IdP explicitly granted, so the next login
 // can tell a withdrawn grant from a claim that was never there.
 func (g keycloakGrant) link(sub, email, username string) keycloakLink {
-	l := keycloakLink{sub: sub, email: email, username: username, team: g.team, syncTeam: true}
+	l := keycloakLink{sub: sub, email: email, username: username, team: g.team, syncTeam: !g.teamHold}
 	if g.roleExplicit {
 		l.idpRole = g.role
 	}
 	if g.teamClaimed {
-		l.idpTeam = g.team
+		l.idpTeam, l.idpTeamSource = g.team, g.teamSource
 	}
 	return l
 }
@@ -737,6 +777,9 @@ func (g keycloakGrant) roleForLinkedUser(current, idpRole string) string {
 func (g keycloakGrant) teamForLinkedUser(currentTeam, idpTeam string) (team string, syncTeam bool) {
 	if g.teamClaimed {
 		return g.team, true
+	}
+	if g.teamHold {
+		return currentTeam, false
 	}
 	if idpTeam != "" && idpTeam == currentTeam {
 		return "", true
@@ -1002,6 +1045,10 @@ func (s *Server) handleKeycloakConfig(w http.ResponseWriter, r *http.Request) {
 		"updated_by":        updatedBy,
 		"version":           rec.Version,
 		"note":              "source=db이면 관리자 화면 설정이 우선 적용되며 client secret은 AES-GCM으로 암호화 저장됩니다. db 설정이 없으면 환경변수(SSO_KEYCLOAK_*)가 사용됩니다.",
+
+		// Department attribute → team override ("" = off).
+		"department_claim":        kc.DepartmentClaim,
+		"department_create_teams": kc.DepartmentCreateTeams,
 	})
 }
 
@@ -1033,6 +1080,9 @@ func (s *Server) handleKeycloakConfigSave(w http.ResponseWriter, r *http.Request
 		AutoLogin       bool              `json:"auto_login"`
 		RoleMap         map[string]string `json:"role_map"` // nil/omitted = keep existing; {} = reset to defaults
 		ExpectedVersion *int              `json:"expected_version"`
+		// nil/omitted = keep the stored value (or the effective one on the first save).
+		DepartmentClaim       *string `json:"department_claim"`
+		DepartmentCreateTeams *bool   `json:"department_create_teams"`
 	}
 	if err := decodeKeycloakJSONBody(w, r, &p, false); err != nil {
 		writeKeycloakJSONBodyError(w, err, "SSO config request")
@@ -1091,6 +1141,22 @@ func (s *Server) handleKeycloakConfigSave(w http.ResponseWriter, r *http.Request
 		ClientSecretEnc: prev.ClientSecretEnc, // default: keep the existing encrypted secret
 		RoleMap:         prev.RoleMap,         // default: keep existing custom map
 		Version:         prev.Version,
+	}
+	rec.DepartmentClaim, rec.DepartmentCreateTeams = prev.DepartmentClaim, prev.DepartmentCreateTeams
+	if !found {
+		current := s.keycloakConfig()
+		rec.DepartmentClaim, rec.DepartmentCreateTeams = current.DepartmentClaim, current.DepartmentCreateTeams
+	}
+	if p.DepartmentClaim != nil {
+		claim := strings.TrimSpace(*p.DepartmentClaim)
+		if !validKeycloakClaimPath(claim) {
+			writeOpenAIError(w, http.StatusBadRequest, "department_claim must be a claim name or dotted path without spaces or control characters", "invalid_request_error", "bad_department_claim")
+			return
+		}
+		rec.DepartmentClaim = claim
+	}
+	if p.DepartmentCreateTeams != nil {
+		rec.DepartmentCreateTeams = *p.DepartmentCreateTeams
 	}
 	// role_map: nil/omitted → keep existing; non-nil (incl. {}) → replace (empty resets to defaults).
 	if p.RoleMap != nil {

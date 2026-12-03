@@ -42,6 +42,7 @@ export const authUserSchema = looseObject({
   status: text,
   team_id: text,
   created_at: text,
+  team_source: z.string().optional(),
 });
 export type AuthUserRow = z.output<typeof authUserSchema>;
 

@@ -24,6 +24,7 @@ import { containsPotentialSecret } from "@/shared/security/secrets";
 import { formatDateTime } from "@/shared/utils/format";
 import { validAccountId } from "./account-detail-model";
 import { accessKeys } from "./use-access-admin";
+import { TeamSourceBadge } from "./team-source";
 
 export function AccountDetail({
   values,
@@ -154,7 +155,10 @@ export function AccountDetail({
           </div>
           <div>
             <dt>주 소속 팀</dt>
-            <dd>{row.team_id ? safe(row.team_name || row.team_id) : "미소속"}</dd>
+            <dd>
+              {row.team_id ? safe(row.team_name || row.team_id) : "미소속"}{" "}
+              <TeamSourceBadge source={row.team_id ? row.team_source : undefined} />
+            </dd>
           </div>
           {row.team_id ? (
             <div>

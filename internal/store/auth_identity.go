@@ -27,15 +27,18 @@ type AuthIdentity struct {
 	// "the IdP never said anything and an administrator assigned it locally".
 	IdPRole string `json:"idp_role"`
 	IdPTeam string `json:"idp_team"`
+	// IdPTeamSource names the claim that granted IdPTeam: "department" or "groups"
+	// ("" for identities last written before the source was recorded, which were groups).
+	IdPTeamSource string `json:"idp_team_source"`
 }
 
 // AuthIdentityBySubject finds the internal linkage for an external (provider,issuer,subject).
 func (s *SQLStore) AuthIdentityBySubject(ctx context.Context, provider, issuer, subject string) (AuthIdentity, bool, error) {
 	var a AuthIdentity
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT id, user_id, provider, issuer, subject, email, preferred_username, created_at, COALESCE(last_login_at,''),
-			COALESCE(idp_role,''), COALESCE(idp_team,'')
+			COALESCE(idp_role,''), COALESCE(idp_team,''), COALESCE(idp_team_source,'')
 		FROM auth_identities WHERE provider = ? AND issuer = ? AND subject = ?`), provider, issuer, subject).
-		Scan(&a.ID, &a.UserID, &a.Provider, &a.Issuer, &a.Subject, &a.Email, &a.PreferredUsername, &a.CreatedAt, &a.LastLoginAt, &a.IdPRole, &a.IdPTeam)
+		Scan(&a.ID, &a.UserID, &a.Provider, &a.Issuer, &a.Subject, &a.Email, &a.PreferredUsername, &a.CreatedAt, &a.LastLoginAt, &a.IdPRole, &a.IdPTeam, &a.IdPTeamSource)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AuthIdentity{}, false, nil
 	}
@@ -123,18 +126,19 @@ func (s *SQLStore) ProvisionAuthIdentity(ctx context.Context, user AuthUser, cre
 		identity.LastLoginAt = now.Format(time.RFC3339Nano)
 	}
 	result, err := tx.ExecContext(ctx, s.bind(`INSERT INTO auth_identities
-		(id, user_id, provider, issuer, subject, email, preferred_username, created_at, last_login_at, idp_role, idp_team)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		(id, user_id, provider, issuer, subject, email, preferred_username, created_at, last_login_at, idp_role, idp_team, idp_team_source)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(provider, issuer, subject) DO UPDATE SET
 			email = excluded.email,
 			preferred_username = excluded.preferred_username,
 			last_login_at = excluded.last_login_at,
 			idp_role = excluded.idp_role,
-			idp_team = excluded.idp_team
+			idp_team = excluded.idp_team,
+			idp_team_source = excluded.idp_team_source
 		WHERE auth_identities.user_id = excluded.user_id`),
 		identity.ID, identity.UserID, identity.Provider, identity.Issuer, identity.Subject,
 		identity.Email, identity.PreferredUsername, identity.CreatedAt, identity.LastLoginAt,
-		identity.IdPRole, identity.IdPTeam)
+		identity.IdPRole, identity.IdPTeam, identity.IdPTeamSource)
 	if err != nil {
 		return err
 	}

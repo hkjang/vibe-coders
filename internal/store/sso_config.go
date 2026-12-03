@@ -33,6 +33,10 @@ type SSOProviderConfig struct {
 	UpdatedAt string            `json:"updated_at"`
 	UpdatedBy string            `json:"updated_by"`
 	Version   int               `json:"version"`
+	// DepartmentClaim names the claim whose department value overrides the user's team
+	// ("" disables it); DepartmentCreateTeams creates a team for an unmatched department.
+	DepartmentClaim       string `json:"department_claim"`
+	DepartmentCreateTeams bool   `json:"department_create_teams"`
 }
 
 // GetSSOProviderConfig returns the stored override for a provider, if any.
@@ -42,14 +46,17 @@ func (s *SQLStore) GetSSOProviderConfig(ctx context.Context, provider string) (S
 		enabled   int
 		allow     int
 		autoLogin int
+		deptNew   int
 		scopes    string
 		roleMapJ  string
 	)
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT provider, enabled, issuer_url, client_id, client_secret_enc,
-		redirect_uri, scopes, default_role, role_claim, group_claim, allow_local_login, COALESCE(role_map,''), updated_at, updated_by, version, auto_login
+		redirect_uri, scopes, default_role, role_claim, group_claim, allow_local_login, COALESCE(role_map,''), updated_at, updated_by, version, auto_login,
+		department_claim, department_create_teams
 		FROM sso_provider_config WHERE provider = ?`), provider).
 		Scan(&c.Provider, &enabled, &c.IssuerURL, &c.ClientID, &c.ClientSecretEnc, &c.RedirectURI,
-			&scopes, &c.DefaultRole, &c.RoleClaim, &c.GroupClaim, &allow, &roleMapJ, &c.UpdatedAt, &c.UpdatedBy, &c.Version, &autoLogin)
+			&scopes, &c.DefaultRole, &c.RoleClaim, &c.GroupClaim, &allow, &roleMapJ, &c.UpdatedAt, &c.UpdatedBy, &c.Version, &autoLogin,
+			&c.DepartmentClaim, &deptNew)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SSOProviderConfig{}, false, nil
 	}
@@ -59,6 +66,7 @@ func (s *SQLStore) GetSSOProviderConfig(ctx context.Context, provider string) (S
 	c.Enabled = enabled != 0
 	c.AllowLocalLogin = allow != 0
 	c.AutoLogin = autoLogin != 0
+	c.DepartmentCreateTeams = deptNew != 0
 	if strings.TrimSpace(scopes) != "" {
 		c.Scopes = strings.Fields(scopes)
 	}
@@ -77,7 +85,7 @@ func (s *SQLStore) SaveSSOProviderConfig(ctx context.Context, c SSOProviderConfi
 		return errors.New("provider is required")
 	}
 	c.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	enabled, allow, autoLogin := 0, 0, 0
+	enabled, allow, autoLogin, deptNew := 0, 0, 0, 0
 	if c.Enabled {
 		enabled = 1
 	}
@@ -86,6 +94,9 @@ func (s *SQLStore) SaveSSOProviderConfig(ctx context.Context, c SSOProviderConfi
 	}
 	if c.AutoLogin {
 		autoLogin = 1
+	}
+	if c.DepartmentCreateTeams {
+		deptNew = 1
 	}
 	roleMapJ := ""
 	if len(c.RoleMap) > 0 {
@@ -116,19 +127,23 @@ func (s *SQLStore) SaveSSOProviderConfig(ctx context.Context, c SSOProviderConfi
 	if !found {
 		result, err = tx.ExecContext(ctx, s.bind(`INSERT INTO sso_provider_config
 		(provider, enabled, issuer_url, client_id, client_secret_enc, redirect_uri, scopes,
-		 default_role, role_claim, group_claim, allow_local_login, role_map, updated_at, updated_by, version, auto_login)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider) DO NOTHING`),
+		 default_role, role_claim, group_claim, allow_local_login, role_map, updated_at, updated_by, version, auto_login,
+		 department_claim, department_create_teams)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider) DO NOTHING`),
 			c.Provider, enabled, c.IssuerURL, c.ClientID, c.ClientSecretEnc, c.RedirectURI,
-			strings.Join(c.Scopes, " "), c.DefaultRole, c.RoleClaim, c.GroupClaim, allow, roleMapJ, c.UpdatedAt, c.UpdatedBy, c.Version, autoLogin)
+			strings.Join(c.Scopes, " "), c.DefaultRole, c.RoleClaim, c.GroupClaim, allow, roleMapJ, c.UpdatedAt, c.UpdatedBy, c.Version, autoLogin,
+			c.DepartmentClaim, deptNew)
 	} else {
 		result, err = tx.ExecContext(ctx, s.bind(`UPDATE sso_provider_config SET
 			enabled = ?, issuer_url = ?, client_id = ?, client_secret_enc = ?, redirect_uri = ?,
 			scopes = ?, default_role = ?, role_claim = ?, group_claim = ?, allow_local_login = ?,
-			role_map = ?, updated_at = ?, updated_by = ?, version = ?, auto_login = ?
+			role_map = ?, updated_at = ?, updated_by = ?, version = ?, auto_login = ?,
+			department_claim = ?, department_create_teams = ?
 			WHERE provider = ? AND version = ?`),
 			enabled, c.IssuerURL, c.ClientID, c.ClientSecretEnc, c.RedirectURI,
 			strings.Join(c.Scopes, " "), c.DefaultRole, c.RoleClaim, c.GroupClaim, allow,
-			roleMapJ, c.UpdatedAt, c.UpdatedBy, c.Version, autoLogin, c.Provider, oldVersion)
+			roleMapJ, c.UpdatedAt, c.UpdatedBy, c.Version, autoLogin,
+			c.DepartmentClaim, deptNew, c.Provider, oldVersion)
 	}
 	if err != nil {
 		return err

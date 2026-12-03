@@ -77,5 +77,9 @@ func (s *Server) handleAuthAccountPage(w http.ResponseWriter, r *http.Request) {
 		writeOpenAIError(w, http.StatusInternalServerError, "failed to load login accounts", "server_error", "accounts_failed")
 		return
 	}
+	if err := s.annotateAccountTeamSources(r.Context(), page.Accounts); err != nil {
+		writeOpenAIError(w, http.StatusInternalServerError, "failed to load login accounts", "server_error", "accounts_failed")
+		return
+	}
 	writeJSON(w, http.StatusOK, page)
 }

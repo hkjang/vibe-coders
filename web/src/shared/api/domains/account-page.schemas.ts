@@ -12,6 +12,8 @@ export const accountPageRowSchema = z.object({
   status: text,
   team_id: text,
   team_name: text,
+  // Unknown or missing (older server) values fall back to "" (no badge).
+  team_source: z.enum(["", "sso_department", "sso_groups", "manual"]).catch(""),
   created_at: z.iso.datetime({ offset: true }),
 });
 export const accountPageSchema = z.object({

@@ -46,6 +46,7 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
     ["scopes", "권한 범위 (Scopes)"],
     ["roleClaim", "역할 클레임 (Role Claim)"],
     ["groupClaim", "그룹 클레임 (Group Claim)"],
+    ["departmentClaim", "부서 클레임 (Department Claim)"],
   ] as const;
   return (
     <>
@@ -115,7 +116,9 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
                   ? "쉼표로 구분합니다. 예: openid,profile,email"
                   : key === "issuerUrl"
                     ? "예: https://keycloak.example.com/realms/main"
-                    : undefined
+                    : key === "departmentClaim"
+                      ? "Keycloak 사용자 속성(예: department)을 User Attribute 매퍼로 토큰에 넣은 클레임 이름입니다. attributes.department 처럼 점으로 중첩 경로도 됩니다. 비우면 부서로 팀을 맞추지 않습니다."
+                      : undefined
               }
             >
               {(control) => (
@@ -127,6 +130,26 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
               )}
             </FormField>
           ))}
+          {draft.departmentClaim.trim() ? (
+            <>
+              <Switch
+                checked={draft.departmentCreateTeams}
+                label="부서와 같은 팀이 없으면 새로 만들기"
+                onCheckedChange={(value) => update("departmentCreateTeams", value)}
+              />
+              <InlineNotice
+                tone="info"
+                title="부서 값이 있으면 로그인할 때마다 사용자의 팀을 그 부서로 덮어씁니다."
+              >
+                우선순위는 부서 속성 → 그룹 클레임 → 관리자 지정 팀입니다. 팀은 ID, 이름, 대소문자·공백을
+                무시한 이름 순으로 찾고, 두 팀에 걸치면 바꾸지 않습니다. 나중에 속성이 사라지면 부서로 받은
+                팀은 회수됩니다.
+                {draft.departmentCreateTeams
+                  ? ""
+                  : " 일치하는 팀이 없으면 팀을 바꾸지 않고 감사 기록만 남깁니다."}
+              </InlineNotice>
+            </>
+          ) : null}
           <FormField
             label="클라이언트 비밀키"
             description="입력 전용입니다. 비워 두면 저장된 값을 유지합니다."

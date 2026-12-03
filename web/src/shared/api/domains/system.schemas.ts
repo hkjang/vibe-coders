@@ -198,6 +198,8 @@ export const keycloakConfigSchema = looseObject({
   updated_at: z.string().optional(),
   updated_by: z.string().optional(),
   version: numberish.optional(),
+  department_claim: z.string().optional(),
+  department_create_teams: z.boolean().optional(),
 });
 
 export const trackingStatusSchema = looseObject({

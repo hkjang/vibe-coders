@@ -22,6 +22,9 @@ type AuthAccount struct {
 	TeamID    string    `json:"team_id"`
 	TeamName  string    `json:"team_name"`
 	CreatedAt time.Time `json:"created_at"`
+	// TeamSource says where the primary team came from: sso_department, sso_groups,
+	// manual, or "" when the account has no team. Filled in by the admin handler.
+	TeamSource string `json:"team_source"`
 }
 
 type AuthAccountSort struct {

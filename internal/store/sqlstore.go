@@ -2419,6 +2419,11 @@ func migrationStatements() []string {
 		`ALTER TABLE sso_provider_config ADD COLUMN role_map TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE sso_provider_config ADD COLUMN version INTEGER NOT NULL DEFAULT 1`,
 		`ALTER TABLE sso_provider_config ADD COLUMN auto_login INTEGER NOT NULL DEFAULT 0`,
+		// Keycloak department attribute → team sync. Existing rows keep the default claim.
+		`ALTER TABLE sso_provider_config ADD COLUMN department_claim TEXT NOT NULL DEFAULT 'department'`,
+		`ALTER TABLE sso_provider_config ADD COLUMN department_create_teams INTEGER NOT NULL DEFAULT 1`,
+		// Which claim granted idp_team ("department" or "groups"; "" on rows written before).
+		`ALTER TABLE auth_identities ADD COLUMN idp_team_source TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE oidc_flow_states ADD COLUMN return_to TEXT NOT NULL DEFAULT '/admin'`,
 		// silent marks a prompt=none attempt so the callback can tell a provider's
 		// "no session" answer apart from a real login failure.

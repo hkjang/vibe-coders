@@ -858,6 +858,38 @@ describe("SystemSettingsPage — SSO", () => {
     expect(body).not.toHaveProperty("client_secret");
   });
 
+  it("edits the department claim and team creation, and explains the override", async () => {
+    const api = mockApi({
+      "GET /admin/sso/keycloak/config": () => ({
+        ...ssoConfig,
+        department_claim: "attributes.department",
+        department_create_teams: true,
+      }),
+      "GET /admin/mcp/oauth": () => mcpOAuthStatus,
+      "GET /admin/roles": () => ({ roles: [] }),
+      "PUT /admin/sso/keycloak/config": () => undefined,
+    });
+    const user = userEvent.setup();
+    renderPage("/system/settings?tab=sso");
+
+    expect(await screen.findByLabelText("부서 클레임 (Department Claim)")).toHaveValue(
+      "attributes.department",
+    );
+    expect(
+      screen.getByText("부서 값이 있으면 로그인할 때마다 사용자의 팀을 그 부서로 덮어씁니다."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("switch", { name: "부서와 같은 팀이 없으면 새로 만들기" }));
+    await user.click(screen.getByRole("button", { name: "SSO 설정 저장" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(api.bodies("PUT /admin/sso/keycloak/config")).toHaveLength(1));
+    expect(api.bodies("PUT /admin/sso/keycloak/config")[0]).toMatchObject({
+      department_claim: "attributes.department",
+      department_create_teams: false,
+    });
+  });
+
   it("shows the MCP SSO card with the values a person copies, and why it is off", async () => {
     mockApi({
       "GET /admin/sso/keycloak/config": () => ssoConfig,
