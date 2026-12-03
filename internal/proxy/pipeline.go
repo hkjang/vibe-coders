@@ -118,6 +118,10 @@ type requestPipeline struct {
 	rateAdmitted bool
 	rateSecond   int64
 	rateEstimate int64
+	// rateKeyCounted and rateUserBucket name the buckets the admission was counted in:
+	// the key's own, and its user's shared one when a user override caps it.
+	rateKeyCounted bool
+	rateUserBucket string
 }
 
 // pipelineSteps returns the ordered request pipeline. The order is the contract:
@@ -190,18 +194,18 @@ func (rc *requestPipeline) stepQuota() bool {
 	s, r, w := rc.s, rc.r, rc.w
 
 	clientAddr := clientIP(r)
-	// Authentication already read this key's row, so its team is in hand. Looking it up
+	// Authentication already read this key's row, so its team and user are in hand. Looking it up
 	// again is a round trip for a value the request is holding.
 	//
 	// The id comparison is a guard, not a case that arises today: every branch of stepAuth
 	// sets apiKeyID and authCtx from the same lookup. It is here because the cost of being
 	// wrong is charging a request to another team's quota, and a future auth path that
 	// sets one without the other would do exactly that in silence.
-	var knownTeam *string
+	var known *quotaKeyOwner
 	if rc.authCtx != nil && rc.authCtx.APIKeyID == rc.apiKeyID {
-		knownTeam = &rc.authCtx.KeyTeam
+		known = &quotaKeyOwner{Team: rc.authCtx.KeyTeam, UserID: rc.authCtx.UserID}
 	}
-	if decision, err := s.checkQuotas(r.Context(), rc.apiKeyID, clientAddr, knownTeam); err != nil {
+	if decision, err := s.checkQuotas(r.Context(), rc.apiKeyID, clientAddr, known); err != nil {
 		slog.Warn("quota check failed", "error", err)
 	} else if !decision.Allowed {
 		w.Header().Set("Retry-After", strconv.Itoa(quotaRetryAfterSeconds(decision.PeriodEnd)))

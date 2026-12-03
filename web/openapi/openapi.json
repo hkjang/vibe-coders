@@ -6187,6 +6187,283 @@
         ],
         "type": "object"
       },
+      "LimitsAdminObject": {
+        "additionalProperties": true,
+        "description": "A limit administration response. Deliberately open: the members are described per operation.",
+        "type": "object"
+      },
+      "LimitsBulkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "additionalProperties": false,
+            "properties": {
+              "budget_limit_krw": {
+                "description": "Keys only: the per-request cost ceiling; 0 removes it.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "daily": {
+                "additionalProperties": false,
+                "description": "One period's limits; null, or both 0, removes the quota.",
+                "nullable": true,
+                "properties": {
+                  "limit_krw": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "limit_tokens": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "monthly": {
+                "additionalProperties": false,
+                "description": "One period's limits; null, or both 0, removes the quota.",
+                "nullable": true,
+                "properties": {
+                  "limit_krw": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "limit_tokens": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "note": {
+                "maxLength": 500,
+                "type": "string"
+              },
+              "rpm": {
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "inherit",
+                      "unlimited",
+                      "value"
+                    ],
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Per minute; required when mode is value.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "mode"
+                ],
+                "type": "object"
+              },
+              "tpm": {
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "inherit",
+                      "unlimited",
+                      "value"
+                    ],
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Per minute; required when mode is value.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "mode"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "user",
+              "api_key"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "ids",
+          "change",
+          "dry_run"
+        ],
+        "type": "object"
+      },
+      "LimitsDefaultsWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "daily": {
+            "additionalProperties": false,
+            "description": "One period's limits; null, or both 0, removes the quota.",
+            "nullable": true,
+            "properties": {
+              "limit_krw": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "limit_tokens": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "key_rpm": {
+            "description": "Default requests per minute of one key; 0 is off.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "key_tpm": {
+            "description": "Default tokens per minute of one key; 0 is off.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "monthly": {
+            "additionalProperties": false,
+            "description": "One period's limits; null, or both 0, removes the quota.",
+            "nullable": true,
+            "properties": {
+              "limit_krw": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "limit_tokens": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
+      "LimitsTargetWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_limit_krw": {
+            "description": "Keys only: the per-request cost ceiling; 0 removes it.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "daily": {
+            "additionalProperties": false,
+            "description": "One period's limits; null, or both 0, removes the quota.",
+            "nullable": true,
+            "properties": {
+              "limit_krw": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "limit_tokens": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "monthly": {
+            "additionalProperties": false,
+            "description": "One period's limits; null, or both 0, removes the quota.",
+            "nullable": true,
+            "properties": {
+              "limit_krw": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "limit_tokens": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "rpm": {
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "enum": [
+                  "inherit",
+                  "unlimited",
+                  "value"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "description": "Per minute; required when mode is value.",
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          "tpm": {
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "enum": [
+                  "inherit",
+                  "unlimited",
+                  "value"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "description": "Per minute; required when mode is value.",
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
       "MCPOAuthStatusResponse": {
         "properties": {
           "active": {
@@ -18744,7 +19021,8 @@
               "system.health",
               "system.secrets",
               "system.settings",
-              "system.support"
+              "system.support",
+              "finops.limits"
             ],
             "type": "string"
           },
@@ -18829,7 +19107,8 @@
               "system.health",
               "system.secrets",
               "system.settings",
-              "system.support"
+              "system.support",
+              "finops.limits"
             ],
             "type": "string"
           },
@@ -18883,7 +19162,7 @@
             "items": {
               "$ref": "#/components/schemas/UITelemetryFeatureCount"
             },
-            "maxItems": 57,
+            "maxItems": 58,
             "type": "array"
           },
           "from": {
@@ -27294,6 +27573,899 @@
           }
         ],
         "summary": "Knowledge entry by id: edit fields (PATCH) or remove it",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/bulk": {
+      "post": {
+        "description": "Apply the same change to up to 500 users or keys in one transaction recorded as one audit row with the target list. With dry_run true nothing is written: the response lists every target's settings before and after, and how many would change. Then send the same body with dry_run false. A team_admin sees only users and keys of its own team.",
+        "operationId": "post__admin_limits_bulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitsBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field is unknown, missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Preview or apply one limit change to many users or keys",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/defaults": {
+      "get": {
+        "description": "The defaults every user and key inherits: the default per-key rate limit (the limits.key_rpm and limits.key_tpm settings, with their source), the global quotas with usage, how many users have no rate override of their own, and the revision a change must send back.",
+        "operationId": "get__admin_limits_defaults",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Global default limits every user and key inherits",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Change the global daily/monthly quotas and the default per-key rate limit. The rate limit is written through the runtime settings, with their history and audit. A team_admin cannot change the defaults.",
+        "operationId": "put__admin_limits_defaults",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitsDefaultsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field is unknown, missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_conflict: the defaults changed since their revision was read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Global default limits every user and key inherits",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/keys": {
+      "get": {
+        "description": "One page of API keys (revoked keys left out) with their limits, the per-request ceiling (budget_limit_krw), model restrictions, expiry and owner. Each row carries the quotas that apply (own ones marked own: true, inherited global, team and — for a key — user quotas) measured exactly as enforcement measures them (committed usage plus in-flight reservations), the month-to-date spend, spend_ratio (the highest quota ratio, null when none applies), and rate_limit: the effective per-key rpm/tpm (0 = unlimited) with their source (default, user or api_key), the user's cap on all their keys together (user_rpm/user_tpm), the row's own override, the current rate on this instance and the requests throttled in the last 24 hours. A team_admin sees only users and keys of its own team.",
+        "operationId": "get__admin_limits_keys",
+        "parameters": [
+          {
+            "description": "Text to search for.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Team id (or, for keys, the team value the key stores).",
+            "in": "query",
+            "name": "team",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Column to order by; a leading - orders descending.",
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "enum": [
+                "name",
+                "-name",
+                "owner",
+                "-owner",
+                "team",
+                "-team",
+                "created_at",
+                "-created_at",
+                "spend",
+                "-spend",
+                "throttled",
+                "-throttled",
+                "spend_ratio",
+                "-spend_ratio",
+                "budget",
+                "-budget"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the keys of this user id.",
+            "in": "query",
+            "name": "user",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Spend and rate limits per API key, with usage",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/keys/{id}": {
+      "get": {
+        "description": "One target: its row, its own editable settings (own: daily, monthly, rate_override and for a key budget_limit_krw) and the revision a change must send back. A user also lists its keys. A team_admin sees only users and keys of its own team.",
+        "operationId": "get__admin_limits_keys_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One API key's limits: read / change",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team.",
+        "operationId": "put__admin_limits_keys_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitsTargetWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field is unknown, missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_conflict: the target changed since its revision was read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One API key's limits: read / change",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/users": {
+      "get": {
+        "description": "One page of users with their limits; usage is measured for the page's rows only. Each row carries the quotas that apply (own ones marked own: true, inherited global, team and — for a key — user quotas) measured exactly as enforcement measures them (committed usage plus in-flight reservations), the month-to-date spend, spend_ratio (the highest quota ratio, null when none applies), and rate_limit: the effective per-key rpm/tpm (0 = unlimited) with their source (default, user or api_key), the user's cap on all their keys together (user_rpm/user_tpm), the row's own override, the current rate on this instance and the requests throttled in the last 24 hours. A team_admin sees only users and keys of its own team. spend, throttled and spend_ratio order by month-to-date spend from the day totals, 429s in the last 24 hours, and spend over the user's own monthly KRW quota.",
+        "operationId": "get__admin_limits_users",
+        "parameters": [
+          {
+            "description": "Text to search for.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Team id (or, for keys, the team value the key stores).",
+            "in": "query",
+            "name": "team",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Column to order by; a leading - orders descending.",
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "enum": [
+                "email",
+                "-email",
+                "name",
+                "-name",
+                "team",
+                "-team",
+                "keys",
+                "-keys",
+                "spend",
+                "-spend",
+                "throttled",
+                "-throttled",
+                "spend_ratio",
+                "-spend_ratio"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Spend and rate limits per user, with usage",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/limits/users/{id}": {
+      "get": {
+        "description": "One target: its row, its own editable settings (own: daily, monthly, rate_override and for a key budget_limit_krw) and the revision a change must send back. A user also lists its keys. A team_admin sees only users and keys of its own team.",
+        "operationId": "get__admin_limits_users_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One user's limits: read / change",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Change one target's own daily and monthly quotas, rate override and (for a key) per-request ceiling in one atomic, audited write, and return the target as GET does. Fields left out are unchanged. The revision must be the one last read: a target changed in between is refused with 409 limit_conflict. A team_admin sees only users and keys of its own team.",
+        "operationId": "put__admin_limits_users_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitsTargetWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "The body is not valid JSON, or a field is unknown, missing or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "limit_conflict: the target changed since its revision was read."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One user's limits: read / change",
         "tags": [
           "admin"
         ]
@@ -51270,7 +52442,7 @@
     },
     "/me/limits": {
       "get": {
-        "description": "The quotas that actually apply to the caller (global, their team, their keys, and the address their keys last sent a request from) with usage and reset time, per-key budgets and model restrictions, their team's budgets, month-to-date and projected spend, and recent blocked requests. Empty lists mean no limit is configured.",
+        "description": "The quotas that actually apply to the caller (global, their team, their keys, their own user quota across all their keys, and the address their keys last sent a request from) with usage and reset time, per-key budgets and model restrictions, their team's budgets, month-to-date and projected spend, and recent blocked requests. Empty lists mean no limit is configured.",
         "operationId": "get__me_limits",
         "responses": {
           "200": {
@@ -52146,7 +53318,7 @@
     },
     "/me/rate-limits": {
       "get": {
-        "description": "The per-key requests-per-minute and tokens-per-minute limits (0 = unlimited), request size limits, the current rate of each of the caller's keys, the peaks observed over the last 24 hours by hour, and how often the caller was throttled.",
+        "description": "The caller's effective per-key requests-per-minute and tokens-per-minute limits (0 = unlimited) with their source (default, user or api_key), each key's own effective limit, the cap on all of the caller's keys together when an administrator set one (user_cap), request size limits, the current rate of each of the caller's keys, the peaks observed over the last 24 hours by hour, and how often the caller was throttled.",
         "operationId": "get__me_rate_limits",
         "responses": {
           "200": {

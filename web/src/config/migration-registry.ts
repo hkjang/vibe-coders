@@ -1052,6 +1052,23 @@ export const migrationRegistry = [
     fallbackEnabled: false,
     minimumApiVersion: "v0.86.187",
   },
+  {
+    featureId: "finops.limits",
+    title: "한도 관리",
+    description: "사용자별·키별 지출 한도와 속도 제한을 관리합니다.",
+    group: "비용 및 보안",
+    keywords: ["limits", "quota", "rate limit", "rpm", "tpm", "한도", "지출 한도", "속도 제한"],
+    appPath: "/app/finops/limits",
+    legacyPath: legacyRoutes.billing,
+    status: "preview",
+    riskLevel: "high",
+    requiredPermission: "admin:read",
+    readOnly: false,
+    enabledRoles: [],
+    rolloutPercent: 100,
+    fallbackEnabled: false,
+    minimumApiVersion: "v0.86.188",
+  },
 ] as const satisfies readonly MigrationFeature[];
 
 export type FeatureId = (typeof migrationRegistry)[number]["featureId"];

@@ -135,6 +135,7 @@ var appUIFeatures = []appUIFeature{
 	{FeatureID: "system.secrets", Title: "비밀키 교체", AppPath: "/app/system/secrets", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "critical", RequiredPermission: "admin:write", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.62"},
 	{FeatureID: "system.settings", Title: "시스템 설정", AppPath: "/app/system/settings", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "critical", RequiredPermission: "admin:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: true, MinimumAPIVersion: "v0.84.0"},
 	{FeatureID: "system.support", Title: "공지·문의 관리", AppPath: "/app/system/support", LegacyPath: "/admin#/settings", Status: "preview", RiskLevel: "medium", RequiredPermission: "admin:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.187"},
+	{FeatureID: "finops.limits", Title: "한도 관리", AppPath: "/app/finops/limits", LegacyPath: "/admin#/billing", Status: "preview", RiskLevel: "high", RequiredPermission: "admin:read", ReadOnly: false, RolloutPercent: 100, FallbackEnabled: false, MinimumAPIVersion: "v0.86.188"},
 }
 
 // appUIImplementedFeatureIDs lists the features this build ships a React screen for.
@@ -198,6 +199,7 @@ var appUIImplementedFeatureIDs = map[string]struct{}{
 	"system.secrets":          {},
 	"system.settings":         {},
 	"system.support":          {},
+	"finops.limits":           {},
 }
 
 func appUIEnv(name, fallback string) string {

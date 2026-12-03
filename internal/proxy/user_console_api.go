@@ -289,8 +289,15 @@ func consoleErrorCode(raw string) string {
 }
 
 // consoleRateLimits is the {rpm, tpm, enabled} object of the rate limit screens.
-func (s *Server) consoleRateLimits() map[string]any {
-	lim := s.limitsConf()
-	rpm, tpm := max(lim.KeyRPM, 0), max(lim.KeyTPM, 0)
-	return map[string]any{"rpm": rpm, "tpm": tpm, "enabled": rpm > 0 || tpm > 0}
+func (s *Server) consoleRateLimits(userID string) map[string]any {
+	// What a key of this user that has no override of its own is limited to: the user's
+	// override where there is one, else the global default (rate_limit_overrides.go).
+	eff := s.effectiveRateLimit("", userID)
+	rpm, tpm := eff.KeyRPM, eff.KeyTPM
+	return map[string]any{
+		"rpm": rpm, "tpm": tpm, "enabled": rpm > 0 || tpm > 0,
+		"rpm_source": eff.KeyRPMSource, "tpm_source": eff.KeyTPMSource,
+		// The cap on all of the user's keys together; 0 when there is none.
+		"user_rpm": eff.UserRPM, "user_tpm": eff.UserTPM,
+	}
 }

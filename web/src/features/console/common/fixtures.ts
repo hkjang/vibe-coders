@@ -335,13 +335,32 @@ const hours = Array.from({ length: 24 }, (_, index) => {
   return `2026-12-01T${hour}:00:00+09:00`;
 });
 
+/** A key without an override of its own: it follows the caller's limits. */
+const inheritedKeyLimit = { rpm: null, tpm: null, rpm_source: "", tpm_source: "" };
+
 export const rateLimitsFixture: ConsoleRateLimits = {
-  limits: { rpm: 60, tpm: 200_000, enabled: true },
+  limits: {
+    rpm: 60,
+    tpm: 200_000,
+    enabled: true,
+    rpm_source: "default",
+    tpm_source: "default",
+    user_rpm: 0,
+    user_tpm: 0,
+  },
   request: { max_request_bytes: 10_485_760, max_messages: 100, max_output_tokens: 8_192 },
   keys: [
-    { key_id: "key_laptop", name: "노트북", prefix: "vk_ab12", current_rpm: 12, current_tpm: 48_000 },
-    { key_id: "key_ci", name: "CI", prefix: "vk_cd34", current_rpm: 0, current_tpm: 0 },
+    {
+      key_id: "key_laptop",
+      name: "노트북",
+      prefix: "vk_ab12",
+      current_rpm: 12,
+      current_tpm: 48_000,
+      ...inheritedKeyLimit,
+    },
+    { key_id: "key_ci", name: "CI", prefix: "vk_cd34", current_rpm: 0, current_tpm: 0, ...inheritedKeyLimit },
   ],
+  user_cap: null,
   observed: {
     window_hours: 24,
     peak_rpm: 41,
@@ -360,7 +379,15 @@ export const rateLimitsFixture: ConsoleRateLimits = {
 
 export const unlimitedRateLimitsFixture: ConsoleRateLimits = {
   ...rateLimitsFixture,
-  limits: { rpm: 0, tpm: 0, enabled: false },
+  limits: {
+    rpm: 0,
+    tpm: 0,
+    enabled: false,
+    rpm_source: "default",
+    tpm_source: "default",
+    user_rpm: 0,
+    user_tpm: 0,
+  },
   request: { max_request_bytes: 0, max_messages: 0, max_output_tokens: 0 },
   throttled: { last_24h: 0, last_7d: 0 },
 };
@@ -399,6 +426,14 @@ export const capacityFixture: ConsoleCapacity = {
     peak_rpm: 3 + index,
     peak_tpm: 9_000 + index * 2_500,
   })),
-  limits: { rpm: 60, tpm: 200_000, enabled: true },
+  limits: {
+    rpm: 60,
+    tpm: 200_000,
+    enabled: true,
+    rpm_source: "default",
+    tpm_source: "default",
+    user_rpm: 0,
+    user_tpm: 0,
+  },
   headroom: { rpm_ratio: 0.43, tpm_ratio: 0.33 },
 };

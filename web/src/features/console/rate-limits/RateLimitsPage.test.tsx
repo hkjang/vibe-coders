@@ -51,6 +51,25 @@ describe("RateLimitsPage", () => {
     expect(result.violations).toEqual([]);
   });
 
+  it("shows a limit an administrator set for the caller and a key's own override", async () => {
+    const [laptop, ci] = rateLimitsFixture.keys;
+    mockApi({
+      "GET /me/rate-limits": () => ({
+        ...rateLimitsFixture,
+        limits: { ...rateLimitsFixture.limits, rpm: 20, rpm_source: "user", user_rpm: 20 },
+        keys: [
+          { ...laptop, rpm: 20, tpm: 200_000, rpm_source: "user", tpm_source: "default" },
+          { ...ci, rpm: 5, tpm: 200_000, rpm_source: "api_key", tpm_source: "default" },
+        ],
+        user_cap: { rpm: 20, tpm: 0, current_rpm: 12, current_tpm: 48_000 },
+      }),
+    });
+    render();
+    expect(await screen.findByText("관리자가 내 계정에 정한 한도가 있습니다.")).toBeVisible();
+    expect(screen.getByText(/내 모든 키를 합쳐 분당 20 요청/u)).toBeVisible();
+    expect(screen.getByRole("meter", { name: "CI 분당 요청" })).toHaveAttribute("aria-valuetext", "0 / 5");
+  });
+
   it("explains the 429 response and offers a copyable retry example", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });

@@ -405,7 +405,7 @@ $env:PROXY_API_KEYS="dev:dev-proxy-key:alice:platform,team:team-proxy-key:bob:ba
 | `REDTEAM_POST_CHANGE_ENABLED` | `true` | Provider, MCP, Governance, Text2SQL, AI App/Workflow의 보안 관련 관리자 변경 뒤 자동 Red Team 시뮬레이션 실행. 실제 upstream은 호출하지 않음 |
 | `REDTEAM_POST_CHANGE_COOLDOWN` | `10m` | 동일 변경 상태의 자동 회귀 캠페인을 다시 만들지 않는 중복 억제 시간 |
 | `REDTEAM_POST_CHANGE_MAX_TARGETS` | `20` | 변경 1건당 자동 회귀 점검 대상 상한. 전체 범위는 대상 유형을 순환 선택 |
-| `LIMITS_KEY_RPM` | `0` | API 키 하나가 1분 동안 보낼 수 있는 요청 수. 넘으면 429 `rate_limit_exceeded` + `Retry-After`, 응답에 `x-ratelimit-*` 헤더. `0` 이면 제한 없음(요청 경로에 비용 없음). 인스턴스마다 따로 셉니다. 런타임 설정 `limits.key_rpm` |
+| `LIMITS_KEY_RPM` | `0` | API 키 하나가 1분 동안 보낼 수 있는 요청 수. 넘으면 429 `rate_limit_exceeded` + `Retry-After`, 응답에 `x-ratelimit-*` 헤더. `0` 이면 제한 없음(요청 경로에 비용 없음). 인스턴스마다 따로 셉니다. 런타임 설정 `limits.key_rpm`. 사용자별·키별로 다른 값은 콘솔 **한도 관리**(`/app/finops/limits`)에서 정합니다(키 → 사용자 → 이 기본값 순) |
 | `LIMITS_KEY_TPM` | `0` | API 키 하나가 1분 동안 쓸 수 있는 토큰 수(요청 시 추정, 응답 뒤 실제 값으로 보정). `0` 이면 제한 없음. 런타임 설정 `limits.key_tpm` |
 | `LIMITS_MAX_REQUEST_BYTES` | `67108864` | 요청 본문 크기 상한(바이트). 넘으면 413. 본문은 읽는 즉시 메모리에 올라가므로 상한이 없으면 요청 하나가 게이트웨이 메모리를 다 쓸 수 있습니다. `0` 이면 무제한 |
 | `RETENTION_REQUEST_DAYS` | `90` | 요청 로그 보존 일수 (0 이면 보존 안 함) |

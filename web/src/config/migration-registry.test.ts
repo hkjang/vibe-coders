@@ -195,6 +195,7 @@ describe("migration registry", () => {
     ["system.secrets", "/app/system/secrets"],
     ["system.settings", "/app/system/settings"],
     ["system.support", "/app/system/support"],
+    ["finops.limits", "/app/finops/limits"],
   ] as const;
 
   it("compares release versions numerically", () => {

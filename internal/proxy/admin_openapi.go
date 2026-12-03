@@ -216,6 +216,12 @@ var apiEndpoints = []apiEndpoint{
 	// ---- admin: quotas / retention / fallback ----
 	{"/admin/quotas", []string{"get", "post"}, "admin", "List / create quotas", false},
 	{"/admin/quotas/{id}", []string{"patch", "delete"}, "admin", "Update / delete a quota", false},
+	{"/admin/limits/users", []string{"get"}, "admin", "Spend and rate limits per user, with usage", false},
+	{"/admin/limits/users/{id}", []string{"get", "put"}, "admin", "One user's limits: read / change", false},
+	{"/admin/limits/keys", []string{"get"}, "admin", "Spend and rate limits per API key, with usage", false},
+	{"/admin/limits/keys/{id}", []string{"get", "put"}, "admin", "One API key's limits: read / change", false},
+	{"/admin/limits/bulk", []string{"post"}, "admin", "Preview or apply one limit change to many users or keys", false},
+	{"/admin/limits/defaults", []string{"get", "put"}, "admin", "Global default limits every user and key inherits", false},
 	{"/admin/retention", []string{"get", "post"}, "admin", "Retention policy", false},
 	{"/admin/fallback", []string{"get", "post"}, "admin", "Fallback config", false},
 	{"/admin/kill-switch", []string{"get", "post"}, "admin", "Global kill switch", false},
@@ -713,7 +719,7 @@ func successResponse(schema string) map[string]any {
 func enrichOpenAPIOperation(route, method string, op map[string]any) {
 	key := strings.ToLower(method) + " " + route
 	responses := map[string]any{"default": map[string]any{"description": "Error", "content": jsonContent(schemaRef("AppError"))}}
-	if enrichDynamicRoutesOpenAPI(key, op, responses) || enrichDLPOpenAPI(key, op, responses) || enrichWorkIntelOpenAPI(key, op, responses) || enrichUserConsoleOpenAPI(key, op, responses) {
+	if enrichDynamicRoutesOpenAPI(key, op, responses) || enrichDLPOpenAPI(key, op, responses) || enrichWorkIntelOpenAPI(key, op, responses) || enrichUserConsoleOpenAPI(key, op, responses) || enrichLimitsAdminOpenAPI(key, op, responses) {
 		op["responses"] = responses
 		return
 	}
@@ -1435,6 +1441,9 @@ func appUIOpenAPISchemas() map[string]any {
 		schemas[name] = schema
 	}
 	for name, schema := range userConsoleOpenAPISchemas() {
+		schemas[name] = schema
+	}
+	for name, schema := range limitsAdminOpenAPISchemas() {
 		schemas[name] = schema
 	}
 	for name, schema := range routingLearningOpenAPISchemas() {

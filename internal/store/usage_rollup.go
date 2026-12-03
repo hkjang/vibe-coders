@@ -182,6 +182,9 @@ func (s *SQLStore) UsageForPeriod(ctx context.Context, filter UsageFilter) (int6
 		query = apiKeyQuotaFamilyCTE + `SELECT COALESCE(SUM(requests), 0), COALESCE(SUM(cost), 0), COALESCE(SUM(tokens), 0)
 			FROM usage_rollup WHERE scope = 'api_key' AND scope_value IN (SELECT id FROM key_family) AND day >= ?`
 		args = []any{filter.ScopeValue, day}
+	case "user":
+		query = userUsageRollupQuery
+		args = []any{filter.ScopeValue, day}
 	case "ip":
 		query = `SELECT COALESCE(SUM(requests), 0), COALESCE(SUM(cost), 0), COALESCE(SUM(tokens), 0)
 			FROM usage_rollup WHERE scope = ? AND scope_value = ? AND day >= ?`
@@ -208,6 +211,19 @@ func (s *SQLStore) UsageForPeriod(ctx context.Context, filter UsageFilter) (int6
 		return 0, 0, 0, err
 	}
 	return requests, cost, tokens, nil
+}
+
+// userUsageRollupQuery sums the day totals of every key a user owns. Both halves are
+// index lookups: idx_api_keys_user_id finds the keys and the usage_rollup primary key
+// (scope, scope_value, day) reads each key's days, so the cost grows with the user's key
+// count and the days in the period, never with the traffic of anybody else
+// (TestUserQuotaUsageIsIndexed).
+const userUsageRollupQuery = `SELECT COALESCE(SUM(requests), 0), COALESCE(SUM(cost), 0), COALESCE(SUM(tokens), 0)
+	FROM usage_rollup WHERE scope = 'api_key' AND scope_value IN (SELECT id FROM api_keys WHERE user_id = ?) AND day >= ?`
+
+// userKeysFilter restricts an api key id column to the keys of the user bound next.
+func userKeysFilter(column string) string {
+	return column + " IN (SELECT id FROM api_keys WHERE user_id = ?)"
 }
 
 // rollupCovers reports whether the day totals can answer for a period starting at since.

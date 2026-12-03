@@ -687,7 +687,7 @@ func (s *Server) reloadRuntimeConfig(ctx context.Context) error {
 	s.limitsRuntime.Store(&limits)
 	// A limiter that was just switched off keeps no counters: the request path stops
 	// touching it, so nothing else would ever evict them.
-	if limits.KeyRPM <= 0 && limits.KeyTPM <= 0 {
+	if limits.KeyRPM <= 0 && limits.KeyTPM <= 0 && s.rateOverrides.Load() == nil {
 		s.keyLimiter.reset()
 	}
 	s.loggingRuntime.Store(&logging)

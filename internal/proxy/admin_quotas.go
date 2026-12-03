@@ -9,7 +9,7 @@ import (
 	"vibe-coders/internal/store"
 )
 
-var validQuotaScopes = map[string]bool{"api_key": true, "team": true, "ip": true, "global": true}
+var validQuotaScopes = map[string]bool{"api_key": true, "team": true, "ip": true, "global": true, "user": true}
 var validQuotaPeriods = map[string]bool{"daily": true, "monthly": true}
 
 func (s *Server) handleQuotas(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +87,7 @@ func (s *Server) handleQuotas(w http.ResponseWriter, r *http.Request) {
 		payload.ScopeValue = strings.TrimSpace(payload.ScopeValue)
 		payload.Period = strings.TrimSpace(payload.Period)
 		if !validQuotaScopes[payload.Scope] {
-			writeOpenAIError(w, http.StatusBadRequest, "scope must be one of api_key/team/ip/global", "invalid_request_error", "invalid_scope")
+			writeOpenAIError(w, http.StatusBadRequest, "scope must be one of api_key/team/ip/global/user", "invalid_request_error", "invalid_scope")
 			return
 		}
 		if payload.Scope == "global" {
