@@ -475,6 +475,12 @@ test("390px 다크 개인 권한 편집과 폐기 확인은 키보드·접근성
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.addInitScript({ path: "node_modules/axe-core/axe.min.js" });
   await login(page);
+  await expect(
+    keyItem(page).getByText("발급: 관리자 공개 테스트 관리자 (public-admin@example.invalid)", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("발급: 직접 발급", { exact: true }).first()).toBeVisible();
   // Long readonly permission badges must not widen the underlying personal list.
   expect(
     await page.evaluate(

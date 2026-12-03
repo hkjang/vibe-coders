@@ -116,6 +116,48 @@ describe("API 키 화면", () => {
     );
   });
 
+  it("키마다 누가 발급했는지 보여 주고, 이전 서버의 키는 기록 없음으로 읽는다", async () => {
+    open({
+      "GET /me/keys": () => ({
+        ...keys,
+        api_keys: [
+          ...keys.api_keys,
+          {
+            id: "key_2",
+            name: "관리자 발급 키",
+            status: "active",
+            scopes: [],
+            expires_at: "",
+            user_id: "usr_1",
+            created_at: "2026-11-02T00:00:00Z",
+            created_by: "usr_admin",
+            created_by_label: "홍길동 (admin@example.com)",
+            created_via: "admin_console",
+          },
+          {
+            id: "key_3",
+            name: "교체 키",
+            status: "active",
+            scopes: [],
+            expires_at: "",
+            user_id: "usr_1",
+            created_at: "2026-11-03T00:00:00Z",
+            created_by: "usr_1",
+            created_via: "rotation",
+            rotated_from: "key_1",
+          },
+        ],
+      }),
+    });
+    const item = (name: string) => screen.getByText(name).closest("li") as HTMLElement;
+    expect(await screen.findByText("관리자 발급 키")).toBeInTheDocument();
+    expect(
+      within(item("관리자 발급 키")).getByText(/발급: 관리자 홍길동 \(admin@example.com\)/u),
+    ).toBeVisible();
+    expect(within(item("노트북")).getByText("발급: 기록 없음")).toBeVisible();
+    expect(within(item("교체 키")).getByText(/발급: 직접 교체/u)).toHaveTextContent("교체 전 키: key_1");
+  });
+
   it("영어로 전환하면 이 화면이 더한 부분이 영어로 나온다", async () => {
     useEnglish();
     open();

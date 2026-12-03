@@ -180,9 +180,12 @@ func (s *SQLStore) GetUserDetail(ctx context.Context, apiKeyID string, recent in
 
 	key := APIKeyPublic{}
 	err := s.db.QueryRowContext(ctx, s.bind(`
-		SELECT id, name, COALESCE(owner, ''), COALESCE(team, ''), status, created_at
+		SELECT id, name, COALESCE(owner, ''), COALESCE(team, ''), status, created_at,
+			COALESCE(created_by, ''), COALESCE(created_by_label, ''), COALESCE(NULLIF(created_via, ''), 'unknown'),
+			COALESCE((SELECT old_key_id FROM api_key_rotations WHERE new_key_id = api_keys.id), '')
 		FROM api_keys WHERE id = ?
-	`), apiKeyID).Scan(&key.ID, &key.Name, &key.Owner, &key.Team, &key.Status, &key.CreatedAt)
+	`), apiKeyID).Scan(&key.ID, &key.Name, &key.Owner, &key.Team, &key.Status, &key.CreatedAt,
+		&key.CreatedBy, &key.CreatedByLabel, &key.CreatedVia, &key.RotatedFrom)
 	if err == sql.ErrNoRows {
 		// passthrough / anonymous / legacy callers have no api_keys row. Only treat as
 		// a synthetic user if they actually produced traffic; otherwise it's a 404.

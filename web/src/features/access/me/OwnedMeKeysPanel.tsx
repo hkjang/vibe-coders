@@ -8,6 +8,7 @@ import { MeKeyCreateDialog } from "./MeKeyCreateDialog";
 import { meMutationOwners } from "./me-console-model";
 import { meKeyErrorMessage } from "./me-key-errors";
 import { meKeyLifecycle } from "./me-key-lifecycle";
+import { issuedAtTitle, ownerIssuerText } from "@/features/access/key-issuer";
 import { useKeyExpiryClock } from "./use-key-expiry-clock";
 import { roleLabel } from "@/config/ui-labels";
 
@@ -233,6 +234,15 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
                         ) : null}
                       </span>
                       <span className="access-list-detail mono">{row.id}</span>
+                      <span className="access-note" title={issuedAtTitle(row)}>
+                        발급: {ownerIssuerText(row)}
+                        {row.rotated_from ? (
+                          <>
+                            {" "}
+                            · 교체 전 키: <span className="mono">{row.rotated_from}</span>
+                          </>
+                        ) : null}
+                      </span>
                       {row.replaced_by ? (
                         <span className="access-note">
                           대체 키: <span className="mono">{row.replaced_by}</span> · 이전 키 유예 종료:{" "}

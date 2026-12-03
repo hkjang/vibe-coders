@@ -89,13 +89,17 @@ func (s *SQLStore) RotateAPIKey(ctx context.Context, expected APIKeyRecord, newI
 	}
 	// Copy the locked row in SQL, including all restrictions. Only credential
 	// identity, status and lifecycle timestamps change; raw secrets never persist.
+	// The replacement's issuer is the authenticated rotating actor, labelled from
+	// the users table as it reads now; the predecessor stays in api_key_rotations.
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO api_keys
 		(id, name, key_hash, owner, team, user_id, service_account_id, role, status,
 		 scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers,
-		 budget_limit_krw, expires_at, revoked_at, created_at)
+		 budget_limit_krw, expires_at, revoked_at, created_at, created_by, created_by_label, created_via)
 		SELECT ?, name, ?, owner, team, user_id, service_account_id, role, 'active',
 		 scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers,
-		 budget_limit_krw, ?, '', ? FROM api_keys WHERE id = ?`), newID, newHash, formatOptionalTime(expected.ExpiresAt), formatTime(now), expected.ID)
+		 budget_limit_krw, ?, '', ?, ?, COALESCE((SELECT `+apiKeyIssuerUserLabelSQL+` FROM users WHERE users.id = ?), ?), ?
+		 FROM api_keys WHERE id = ?`), newID, newHash, formatOptionalTime(expected.ExpiresAt), formatTime(now),
+		created.ActorUserID, created.ActorUserID, created.ActorUserID, APIKeyIssuedRotation, expected.ID)
 	if err != nil {
 		return APIKeyRotationResult{}, err
 	}

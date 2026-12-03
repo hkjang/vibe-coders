@@ -150,3 +150,13 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* Issuer label and route badge; keeps an email from breaking at every character. */
+.access-key-issuer {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 11rem;
+  overflow-wrap: break-word;
+}

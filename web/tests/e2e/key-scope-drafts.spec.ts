@@ -464,7 +464,15 @@ for (const width of [390, 1440]) {
         json: {
           revoke_review_supported: true,
           api_keys: [
-            { ...alpha, revision: "a".repeat(64) },
+            {
+              ...alpha,
+              revision: "a".repeat(64),
+              created_at: "2026-12-01T03:04:05Z",
+              created_by: "usr_public_admin",
+              created_by_label: "공개 테스트 관리자 (public-admin@example.invalid)",
+              created_via: "admin_console",
+            },
+            // An older server sends no issuer fields.
             { ...beta, expires_at: "2020-01-01T00:00:00Z" },
           ],
         },
@@ -473,6 +481,18 @@ for (const width of [390, 1440]) {
     await login(page);
     const row = page.getByRole("row", { name: new RegExp(alpha.name) });
     await expect(row.getByText("개발자", { exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "발급자", exact: true })).toBeAttached();
+    await expect(row.getByRole("link", { name: /발급자 공개 테스트 관리자/u })).toHaveAttribute(
+      "href",
+      "/app/access/users/accounts?account_id=usr_public_admin",
+    );
+    await expect(row.getByText("관리자 콘솔", { exact: true })).toBeAttached();
+    await expect(
+      page
+        .getByRole("row", { name: new RegExp(beta.name) })
+        .getByText("기록 없음")
+        .first(),
+    ).toBeAttached();
     await expect(
       page.getByRole("row", { name: new RegExp(beta.name) }).getByText("만료", { exact: true }),
     ).toBeVisible();

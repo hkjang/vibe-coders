@@ -222,6 +222,9 @@ func (s *SQLStore) Migrate(ctx context.Context) error {
 	if err := s.ensureAPIKeyRevisionSecret(ctx); err != nil {
 		return err
 	}
+	if err := s.backfillAPIKeyIssuers(ctx); err != nil {
+		return fmt.Errorf("backfill api key issuers: %w", err)
+	}
 	// Recorded after the schema exists and only on the first run, so an existing database
 	// does not claim its day totals cover traffic from before they were being kept.
 	return s.markUsageRollupStarted(ctx)
@@ -464,6 +467,11 @@ func migrationStatements() []string {
 		`ALTER TABLE api_keys ADD COLUMN budget_limit_krw REAL NOT NULL DEFAULT 0`,
 		`ALTER TABLE api_keys ADD COLUMN expires_at TEXT`,
 		`ALTER TABLE api_keys ADD COLUMN revoked_at TEXT`,
+		// Issuer columns stay NULL on rows from older versions until the one-time
+		// backfill in Migrate classifies them; every new insert sets them.
+		`ALTER TABLE api_keys ADD COLUMN created_by TEXT`,
+		`ALTER TABLE api_keys ADD COLUMN created_by_label TEXT`,
+		`ALTER TABLE api_keys ADD COLUMN created_via TEXT`,
 		`CREATE TABLE IF NOT EXISTS api_key_revision_secret (
 			id INTEGER PRIMARY KEY CHECK (id = 1),
 			secret TEXT NOT NULL
@@ -3101,7 +3109,9 @@ func (s *SQLStore) listAPIKeys(ctx context.Context, where string, args []any) ([
 		COALESCE(allowed_providers, '[]'), COALESCE(denied_providers, '[]'), COALESCE(budget_limit_krw, 0),
 		COALESCE(expires_at, ''), COALESCE(revoked_at, ''), created_at, key_hash,
 		COALESCE((SELECT new_key_id FROM api_key_rotations WHERE old_key_id = api_keys.id), ''),
-		COALESCE((SELECT grace_ends_at FROM api_key_rotations WHERE old_key_id = api_keys.id), '')
+		COALESCE((SELECT grace_ends_at FROM api_key_rotations WHERE old_key_id = api_keys.id), ''),
+		COALESCE(created_by, ''), COALESCE(created_by_label, ''), COALESCE(created_via, ''),
+		COALESCE((SELECT old_key_id FROM api_key_rotations WHERE new_key_id = api_keys.id), '')
 		FROM api_keys`+where+` ORDER BY created_at DESC`), args...)
 	if err != nil {
 		return nil, err
@@ -3115,8 +3125,12 @@ func (s *SQLStore) listAPIKeys(ctx context.Context, where string, args []any) ([
 		var scopes, allowedIPs, allowedModels, deniedModels, allowedProviders, deniedProviders string
 		if err := rows.Scan(&key.ID, &key.Name, &key.Owner, &key.Team, &key.UserID, &key.ServiceAccountID, &key.Role, &key.Status,
 			&scopes, &allowedIPs, &allowedModels, &deniedModels, &allowedProviders, &deniedProviders, &key.BudgetLimitKRW,
-			&key.ExpiresAt, &key.RevokedAt, &key.CreatedAt, &hash, &key.ReplacedBy, &key.GraceEndsAt); err != nil {
+			&key.ExpiresAt, &key.RevokedAt, &key.CreatedAt, &hash, &key.ReplacedBy, &key.GraceEndsAt,
+			&key.CreatedBy, &key.CreatedByLabel, &key.CreatedVia, &key.RotatedFrom); err != nil {
 			return nil, err
+		}
+		if key.CreatedVia == "" {
+			key.CreatedVia = APIKeyIssuedUnknown
 		}
 		key.Scopes = decodeStringList(scopes)
 		key.AllowedIPs = decodeStringList(allowedIPs)
@@ -3149,10 +3163,12 @@ func (s *SQLStore) UpsertAPIKey(ctx context.Context, key APIKeyRecord) error {
 	if key.Status == "" {
 		key.Status = "active"
 	}
+	// The issuer is insert-only: the conflict branch below never touches it.
+	issuer := normalizeAPIKeyIssuer(key.Issuer)
 	query := s.bind(`INSERT INTO api_keys (id, name, key_hash, owner, team, user_id, service_account_id, role, status,
 			scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers, budget_limit_krw,
-			expires_at, revoked_at, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			expires_at, revoked_at, created_at, created_by, created_by_label, created_via)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			key_hash = excluded.key_hash,
@@ -3174,7 +3190,8 @@ func (s *SQLStore) UpsertAPIKey(ctx context.Context, key APIKeyRecord) error {
 	_, err := s.db.ExecContext(ctx, query, key.ID, key.Name, key.KeyHash, key.Owner, key.Team, key.UserID, key.ServiceAccountID, key.Role, key.Status,
 		encodeStringList(key.Scopes), encodeStringList(key.AllowedIPs), encodeStringList(key.AllowedModels), encodeStringList(key.DeniedModels),
 		encodeStringList(key.AllowedProviders), encodeStringList(key.DeniedProviders), key.BudgetLimitKRW,
-		formatOptionalTime(key.ExpiresAt), formatOptionalTime(key.RevokedAt), formatTime(key.CreatedAt))
+		formatOptionalTime(key.ExpiresAt), formatOptionalTime(key.RevokedAt), formatTime(key.CreatedAt),
+		issuer.By, issuer.Label, issuer.Via)
 	return err
 }
 
@@ -3189,15 +3206,17 @@ func (s *SQLStore) EnsureExternalAPIKey(ctx context.Context, key APIKeyRecord) e
 	if key.Status == "" {
 		key.Status = "external"
 	}
+	issuer := normalizeAPIKeyIssuer(key.Issuer)
 	query := s.bind(`INSERT INTO api_keys (id, name, key_hash, owner, team, user_id, service_account_id, role, status,
 			scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers, budget_limit_krw,
-			expires_at, revoked_at, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			expires_at, revoked_at, created_at, created_by, created_by_label, created_via)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO NOTHING`)
 	_, err := s.db.ExecContext(ctx, query, key.ID, key.Name, key.KeyHash, key.Owner, key.Team, key.UserID, key.ServiceAccountID, key.Role, key.Status,
 		encodeStringList(key.Scopes), encodeStringList(key.AllowedIPs), encodeStringList(key.AllowedModels), encodeStringList(key.DeniedModels),
 		encodeStringList(key.AllowedProviders), encodeStringList(key.DeniedProviders), key.BudgetLimitKRW,
-		formatOptionalTime(key.ExpiresAt), formatOptionalTime(key.RevokedAt), formatTime(key.CreatedAt))
+		formatOptionalTime(key.ExpiresAt), formatOptionalTime(key.RevokedAt), formatTime(key.CreatedAt),
+		issuer.By, issuer.Label, issuer.Via)
 	return err
 }
 

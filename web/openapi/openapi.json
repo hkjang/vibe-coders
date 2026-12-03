@@ -8384,6 +8384,28 @@
           "created_at": {
             "type": "string"
           },
+          "created_by": {
+            "description": "Issuer recorded at creation from the authenticated caller, never the request body: a user ID, or a marker (environment, anonymous, admin_token:<hash>). Empty when unknown.",
+            "type": "string"
+          },
+          "created_by_label": {
+            "description": "Issuer display label captured at creation (name and email for users); not updated on later renames.",
+            "type": "string"
+          },
+          "created_via": {
+            "description": "Issue route. Keys created before issuer recording are classified once from retained audit records, otherwise unknown.",
+            "enum": [
+              "admin_console",
+              "self_service",
+              "rotation",
+              "service_account",
+              "environment",
+              "api",
+              "external",
+              "unknown"
+            ],
+            "type": "string"
+          },
           "denied_models": {
             "items": {
               "type": "string"
@@ -8426,6 +8448,10 @@
             "type": "string"
           },
           "role": {
+            "type": "string"
+          },
+          "rotated_from": {
+            "description": "Predecessor key ID when this key replaced another through rotation.",
             "type": "string"
           },
           "scopes": {

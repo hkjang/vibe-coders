@@ -46,6 +46,9 @@ type APIKeyRecord struct {
 	ExpiresAt        time.Time
 	RevokedAt        time.Time
 	CreatedAt        time.Time
+	// Issuer is written once when the row is first inserted and never updated.
+	// It is not part of the reviewed revision snapshot.
+	Issuer APIKeyIssuer
 }
 
 type APIKeyPublic struct {
@@ -70,6 +73,10 @@ type APIKeyPublic struct {
 	ExpiresAt        string   `json:"expires_at"`
 	RevokedAt        string   `json:"revoked_at"`
 	CreatedAt        string   `json:"created_at"`
+	CreatedBy        string   `json:"created_by"`
+	CreatedByLabel   string   `json:"created_by_label"`
+	CreatedVia       string   `json:"created_via"`
+	RotatedFrom      string   `json:"rotated_from,omitempty"`
 }
 
 type AuthUser struct {
