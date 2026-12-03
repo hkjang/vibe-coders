@@ -1642,6 +1642,117 @@ export type LegacyAuthAccount = {
     team_id: string;
 };
 
+/**
+ * A limit administration response. Deliberately open: the members are described per operation.
+ */
+export type LimitsAdminObject = {
+    [key: string]: unknown;
+};
+
+export type LimitsBulkRequest = {
+    change: {
+        /**
+         * Keys only: the per-request cost ceiling; 0 removes it.
+         */
+        budget_limit_krw?: number;
+        /**
+         * One period's limits; null, or both 0, removes the quota.
+         */
+        daily?: {
+            limit_krw?: number;
+            limit_tokens?: number;
+        } | null;
+        /**
+         * One period's limits; null, or both 0, removes the quota.
+         */
+        monthly?: {
+            limit_krw?: number;
+            limit_tokens?: number;
+        } | null;
+        note?: string;
+        rpm?: {
+            mode: 'inherit' | 'unlimited' | 'value';
+            /**
+             * Per minute; required when mode is value.
+             */
+            value?: number;
+        };
+        tpm?: {
+            mode: 'inherit' | 'unlimited' | 'value';
+            /**
+             * Per minute; required when mode is value.
+             */
+            value?: number;
+        };
+    };
+    dry_run: boolean;
+    ids: Array<string>;
+    scope: 'user' | 'api_key';
+};
+
+export type LimitsDefaultsWrite = {
+    /**
+     * One period's limits; null, or both 0, removes the quota.
+     */
+    daily?: {
+        limit_krw?: number;
+        limit_tokens?: number;
+    } | null;
+    /**
+     * Default requests per minute of one key; 0 is off.
+     */
+    key_rpm?: number;
+    /**
+     * Default tokens per minute of one key; 0 is off.
+     */
+    key_tpm?: number;
+    /**
+     * One period's limits; null, or both 0, removes the quota.
+     */
+    monthly?: {
+        limit_krw?: number;
+        limit_tokens?: number;
+    } | null;
+    revision: string;
+};
+
+export type LimitsTargetWrite = {
+    /**
+     * Keys only: the per-request cost ceiling; 0 removes it.
+     */
+    budget_limit_krw?: number;
+    /**
+     * One period's limits; null, or both 0, removes the quota.
+     */
+    daily?: {
+        limit_krw?: number;
+        limit_tokens?: number;
+    } | null;
+    /**
+     * One period's limits; null, or both 0, removes the quota.
+     */
+    monthly?: {
+        limit_krw?: number;
+        limit_tokens?: number;
+    } | null;
+    note?: string;
+    revision: string;
+    rpm?: {
+        mode: 'inherit' | 'unlimited' | 'value';
+        /**
+         * Per minute; required when mode is value.
+         */
+        value?: number;
+    };
+    tpm?: {
+        mode: 'inherit' | 'unlimited' | 'value';
+        /**
+         * Per minute; required when mode is value.
+         */
+        value?: number;
+    };
+};
+
 export type McpoAuthStatusResponse = {
     /**
      * True when /mcp actually accepts Keycloak access tokens.
@@ -5385,7 +5496,7 @@ export type UiTelemetryEventRequest = ({
     event?: 'page_load';
 }) & {
     event: 'visit' | 'legacy_fallback' | 'page_load';
-    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
     load_ms?: number;
     /**
      * 128-bit cryptographically random per-feature visit nonce. Never derive from identity or persist in browser storage. Server retains only its SHA-256 hash.
@@ -5394,7 +5505,7 @@ export type UiTelemetryEventRequest = ({
 };
 
 export type UiTelemetryFeatureCount = {
-    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
     legacy_opens: number;
     load_max_ms?: number;
     load_samples?: number;
@@ -9580,6 +9691,425 @@ export type PatchAdminKnowledgeIdResponses = {
      */
     200: unknown;
 };
+
+export type PostAdminLimitsBulkData = {
+    body: LimitsBulkRequest;
+    path?: never;
+    query?: never;
+    url: '/admin/limits/bulk';
+};
+
+export type PostAdminLimitsBulkErrors = {
+    /**
+     * The body is not valid JSON, or a field is unknown, missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminLimitsBulkError = PostAdminLimitsBulkErrors[keyof PostAdminLimitsBulkErrors];
+
+export type PostAdminLimitsBulkResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type PostAdminLimitsBulkResponse = PostAdminLimitsBulkResponses[keyof PostAdminLimitsBulkResponses];
+
+export type GetAdminLimitsDefaultsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/limits/defaults';
+};
+
+export type GetAdminLimitsDefaultsErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsDefaultsError = GetAdminLimitsDefaultsErrors[keyof GetAdminLimitsDefaultsErrors];
+
+export type GetAdminLimitsDefaultsResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsDefaultsResponse = GetAdminLimitsDefaultsResponses[keyof GetAdminLimitsDefaultsResponses];
+
+export type PutAdminLimitsDefaultsData = {
+    body: LimitsDefaultsWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/limits/defaults';
+};
+
+export type PutAdminLimitsDefaultsErrors = {
+    /**
+     * The body is not valid JSON, or a field is unknown, missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_conflict: the defaults changed since their revision was read.
+     */
+    409: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PutAdminLimitsDefaultsError = PutAdminLimitsDefaultsErrors[keyof PutAdminLimitsDefaultsErrors];
+
+export type PutAdminLimitsDefaultsResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type PutAdminLimitsDefaultsResponse = PutAdminLimitsDefaultsResponses[keyof PutAdminLimitsDefaultsResponses];
+
+export type GetAdminLimitsKeysData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Text to search for.
+         */
+        q?: string;
+        /**
+         * Team id (or, for keys, the team value the key stores).
+         */
+        team?: string;
+        /**
+         * Column to order by; a leading - orders descending.
+         */
+        sort?: 'name' | '-name' | 'owner' | '-owner' | 'team' | '-team' | 'created_at' | '-created_at' | 'spend' | '-spend' | 'throttled' | '-throttled' | 'spend_ratio' | '-spend_ratio' | 'budget' | '-budget';
+        /**
+         * Page size.
+         */
+        limit?: number;
+        /**
+         * Rows to skip.
+         */
+        offset?: number;
+        /**
+         * Only the keys of this user id.
+         */
+        user?: string;
+    };
+    url: '/admin/limits/keys';
+};
+
+export type GetAdminLimitsKeysErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsKeysError = GetAdminLimitsKeysErrors[keyof GetAdminLimitsKeysErrors];
+
+export type GetAdminLimitsKeysResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsKeysResponse = GetAdminLimitsKeysResponses[keyof GetAdminLimitsKeysResponses];
+
+export type GetAdminLimitsKeysIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/limits/keys/{id}';
+};
+
+export type GetAdminLimitsKeysIdErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsKeysIdError = GetAdminLimitsKeysIdErrors[keyof GetAdminLimitsKeysIdErrors];
+
+export type GetAdminLimitsKeysIdResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsKeysIdResponse = GetAdminLimitsKeysIdResponses[keyof GetAdminLimitsKeysIdResponses];
+
+export type PutAdminLimitsKeysIdData = {
+    body: LimitsTargetWrite;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/limits/keys/{id}';
+};
+
+export type PutAdminLimitsKeysIdErrors = {
+    /**
+     * The body is not valid JSON, or a field is unknown, missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * limit_conflict: the target changed since its revision was read.
+     */
+    409: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PutAdminLimitsKeysIdError = PutAdminLimitsKeysIdErrors[keyof PutAdminLimitsKeysIdErrors];
+
+export type PutAdminLimitsKeysIdResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type PutAdminLimitsKeysIdResponse = PutAdminLimitsKeysIdResponses[keyof PutAdminLimitsKeysIdResponses];
+
+export type GetAdminLimitsUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Text to search for.
+         */
+        q?: string;
+        /**
+         * Team id (or, for keys, the team value the key stores).
+         */
+        team?: string;
+        /**
+         * Column to order by; a leading - orders descending.
+         */
+        sort?: 'email' | '-email' | 'name' | '-name' | 'team' | '-team' | 'keys' | '-keys' | 'spend' | '-spend' | 'throttled' | '-throttled' | 'spend_ratio' | '-spend_ratio';
+        /**
+         * Page size.
+         */
+        limit?: number;
+        /**
+         * Rows to skip.
+         */
+        offset?: number;
+    };
+    url: '/admin/limits/users';
+};
+
+export type GetAdminLimitsUsersErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsUsersError = GetAdminLimitsUsersErrors[keyof GetAdminLimitsUsersErrors];
+
+export type GetAdminLimitsUsersResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsUsersResponse = GetAdminLimitsUsersResponses[keyof GetAdminLimitsUsersResponses];
+
+export type GetAdminLimitsUsersIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/limits/users/{id}';
+};
+
+export type GetAdminLimitsUsersIdErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsUsersIdError = GetAdminLimitsUsersIdErrors[keyof GetAdminLimitsUsersIdErrors];
+
+export type GetAdminLimitsUsersIdResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsUsersIdResponse = GetAdminLimitsUsersIdResponses[keyof GetAdminLimitsUsersIdResponses];
+
+export type PutAdminLimitsUsersIdData = {
+    body: LimitsTargetWrite;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/limits/users/{id}';
+};
+
+export type PutAdminLimitsUsersIdErrors = {
+    /**
+     * The body is not valid JSON, or a field is unknown, missing or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:write; team_scope_denied: a team_admin changing the defaults.
+     */
+    403: AppError;
+    /**
+     * limit_target_not_found: the user or key does not exist, is revoked, or is outside the team of a team_admin.
+     */
+    404: AppError;
+    /**
+     * limit_conflict: the target changed since its revision was read.
+     */
+    409: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PutAdminLimitsUsersIdError = PutAdminLimitsUsersIdErrors[keyof PutAdminLimitsUsersIdErrors];
+
+export type PutAdminLimitsUsersIdResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type PutAdminLimitsUsersIdResponse = PutAdminLimitsUsersIdResponses[keyof PutAdminLimitsUsersIdResponses];
 
 export type GetAdminLlmEvaluationsData = {
     body?: never;

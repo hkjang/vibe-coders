@@ -390,11 +390,11 @@ func (s *Server) runGatewayTool(ctx context.Context, r *http.Request, apiKeyID s
 		// Same guard as the request pipeline: the team is known when the auth
 		// context belongs to this identity. An SSO subject has no api_keys row to
 		// look it up from, so this is the only way its team quota is consulted.
-		var knownTeam *string
+		var known *quotaKeyOwner
 		if authCtx != nil && authCtx.APIKeyID == apiKeyID {
-			knownTeam = &authCtx.KeyTeam
+			known = &quotaKeyOwner{Team: authCtx.KeyTeam, UserID: authCtx.UserID}
 		}
-		dec, err := s.checkQuotas(ctx, apiKeyID, "", knownTeam)
+		dec, err := s.checkQuotas(ctx, apiKeyID, "", known)
 		if err != nil {
 			return nil, err
 		}

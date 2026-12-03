@@ -240,6 +240,26 @@ func (l *keyRateLimiter) settle(key string, second, delta int64) {
 	w.tokTotal += delta
 }
 
+// revert takes back an admission: one request and its tokens counted at second. It is
+// used when a request admitted into its key's bucket is then refused by its user's.
+func (l *keyRateLimiter) revert(key string, second, tokens int64) {
+	sh := l.shard(key)
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+	w := sh.keys[key]
+	if w == nil || second <= w.head-rateWindowSeconds || second > w.head {
+		return
+	}
+	i := second % rateWindowSeconds
+	if w.reqs[i] > 0 {
+		w.reqs[i]--
+		w.reqTotal--
+	}
+	tokens = min(max(tokens, 0), w.toks[i])
+	w.toks[i] -= tokens
+	w.tokTotal -= tokens
+}
+
 // current returns the requests and tokens key has in the window at second now, without
 // creating state for a key that has none.
 func (l *keyRateLimiter) current(key string, now int64) (requests, tokens int64) {
@@ -295,15 +315,16 @@ func rateLimitedIdentity(apiKeyID string) bool {
 	return true
 }
 
-// stepRateLimit enforces limits.key_rpm and limits.key_tpm for the request's API key.
+// stepRateLimit enforces the request's effective rate limit: limits.key_rpm and
+// limits.key_tpm, or the overrides of its key and user (rate_limit_overrides.go).
 //
 // It runs right after the quota step, before any step that can answer the request
 // itself: agent routes and MCP discovery models run their own loop and return before
 // the upstream step, and a limit admitted after them would not apply to them at all.
 // For the token estimate it reads the body (every later step reads it anyway); a
 // refusal is logged under its key through blockError like the quota's. With both limits
-// at 0 (the default) it returns on the first branch: limitsConf is one atomic load, and
-// no lock, map or allocation is involved.
+// at 0 (the default) and no override it returns on the first branch: two atomic loads,
+// and no lock, map or allocation is involved.
 //
 // The admitted estimate is corrected with the usage the request reports: by the upstream
 // step for a proxied request, and by the agent route and MCP discovery steps with the
@@ -311,13 +332,29 @@ func rateLimitedIdentity(apiKeyID string) bool {
 // A response served from the cache keeps its estimate.
 func (rc *requestPipeline) stepRateLimit() bool {
 	lim := rc.s.limitsConf()
-	if lim.KeyRPM <= 0 && lim.KeyTPM <= 0 {
+	overrides := rc.s.rateOverrides.Load()
+	if lim.KeyRPM <= 0 && lim.KeyTPM <= 0 && overrides == nil {
 		return true
 	}
-	return rc.enforceKeyRateLimit(lim.KeyRPM, lim.KeyTPM)
+	userID := ""
+	if rc.authCtx != nil && rc.authCtx.APIKeyID == rc.apiKeyID {
+		userID = rc.authCtx.UserID
+	}
+	eff := resolveRateLimit(lim, overrides, rc.apiKeyID, userID)
+	if !eff.keyOn() && !eff.userOn() {
+		return true
+	}
+	return rc.enforceKeyRateLimit(eff)
 }
 
-func (rc *requestPipeline) enforceKeyRateLimit(rpm, tpm int) bool {
+// rateHeaderBucket is one bucket's view for the x-ratelimit headers.
+type rateHeaderBucket struct {
+	limit     int
+	remaining int64
+	reset     int
+}
+
+func (rc *requestPipeline) enforceKeyRateLimit(eff effectiveRateLimit) bool {
 	s, r, w := rc.s, rc.r, rc.w
 	if r.Method != http.MethodPost || !rateLimitedIdentity(rc.apiKeyID) {
 		return true
@@ -332,41 +369,92 @@ func (rc *requestPipeline) enforceKeyRateLimit(rpm, tpm int) bool {
 		rc.body = body
 	}
 	var estimate int64
-	if tpm > 0 {
+	if eff.KeyTPM > 0 || (eff.userOn() && eff.UserTPM > 0) {
 		// The estimate the cost step predicts with, over the same prompts but before
 		// redaction (redacting is the expensive half and changes the count only where a
 		// secret was masked). The response's real usage replaces it when the request
 		// completes (settleRateLimit).
 		estimate = requestPromptTokenEstimate(rc.body, r.URL.Path)
 	}
-	d := s.keyLimiter.admit(rc.apiKeyID, time.Now().Unix(), rpm, tpm, estimate)
+	now := time.Now().Unix()
 
+	// The key's bucket first, then the user's: a request refused by its key is not
+	// counted against its user, and one refused by its user is taken back from its key.
+	d := rateDecision{Allowed: true}
+	if eff.keyOn() {
+		d = s.keyLimiter.admit(rc.apiKeyID, now, eff.KeyRPM, eff.KeyTPM, estimate)
+	}
+	var ud rateDecision
+	refusedBy := ""
+	if !d.Allowed {
+		refusedBy = rateSourceKey
+	} else if eff.userOn() {
+		ud = s.keyLimiter.admit(userRateBucket(eff.UserID), now, eff.UserRPM, eff.UserTPM, estimate)
+		if !ud.Allowed {
+			refusedBy = rateSourceUser
+			if eff.keyOn() {
+				s.keyLimiter.revert(rc.apiKeyID, d.Second, estimate)
+			}
+		}
+	}
+
+	// Each dimension reports the bucket closest to refusing: the one with less left.
+	userCounted := eff.userOn() && refusedBy != rateSourceKey
+	pick := func(keyLimit int, keyRemaining int64, keyReset int, userLimit int, userRemaining int64, userReset int) (rateHeaderBucket, bool) {
+		k := rateHeaderBucket{keyLimit, keyRemaining, keyReset}
+		u := rateHeaderBucket{userLimit, userRemaining, userReset}
+		switch {
+		case keyLimit > 0 && userCounted && userLimit > 0:
+			if u.remaining < k.remaining {
+				return u, true
+			}
+			return k, true
+		case keyLimit > 0:
+			return k, true
+		case userCounted && userLimit > 0:
+			return u, true
+		}
+		return rateHeaderBucket{}, false
+	}
 	h := w.Header()
-	if rpm > 0 {
-		h.Set("x-ratelimit-limit-requests", strconv.Itoa(rpm))
-		h.Set("x-ratelimit-remaining-requests", strconv.FormatInt(d.RequestsRemaining, 10))
-		h.Set("x-ratelimit-reset-requests", strconv.Itoa(d.RequestsReset)+"s")
+	if b, ok := pick(eff.KeyRPM, d.RequestsRemaining, d.RequestsReset, eff.UserRPM, ud.RequestsRemaining, ud.RequestsReset); ok {
+		h.Set("x-ratelimit-limit-requests", strconv.Itoa(b.limit))
+		h.Set("x-ratelimit-remaining-requests", strconv.FormatInt(b.remaining, 10))
+		h.Set("x-ratelimit-reset-requests", strconv.Itoa(b.reset)+"s")
 	}
-	if tpm > 0 {
-		h.Set("x-ratelimit-limit-tokens", strconv.Itoa(tpm))
-		h.Set("x-ratelimit-remaining-tokens", strconv.FormatInt(d.TokensRemaining, 10))
-		h.Set("x-ratelimit-reset-tokens", strconv.Itoa(d.TokensReset)+"s")
+	if b, ok := pick(eff.KeyTPM, d.TokensRemaining, d.TokensReset, eff.UserTPM, ud.TokensRemaining, ud.TokensReset); ok {
+		h.Set("x-ratelimit-limit-tokens", strconv.Itoa(b.limit))
+		h.Set("x-ratelimit-remaining-tokens", strconv.FormatInt(b.remaining, 10))
+		h.Set("x-ratelimit-reset-tokens", strconv.Itoa(b.reset)+"s")
 	}
-	if d.Allowed {
-		rc.rateAdmitted, rc.rateSecond, rc.rateEstimate = true, d.Second, estimate
+	if refusedBy == "" {
+		second := d.Second
+		if !eff.keyOn() {
+			second = ud.Second
+		}
+		rc.rateAdmitted, rc.rateSecond, rc.rateEstimate = true, second, estimate
+		rc.rateKeyCounted = eff.keyOn()
+		rc.rateUserBucket = ""
+		if eff.userOn() {
+			rc.rateUserBucket = userRateBucket(eff.UserID)
+		}
 		return true
 	}
 	s.metrics.IncRateLimited()
-	h.Set("Retry-After", strconv.Itoa(d.RetryAfter))
+	refusal, rpm, tpm, who := d, eff.KeyRPM, eff.KeyTPM, "this API key"
+	if refusedBy == rateSourceUser {
+		refusal, rpm, tpm, who = ud, eff.UserRPM, eff.UserTPM, "this user (all of the user's API keys together)"
+	}
+	h.Set("Retry-After", strconv.Itoa(refusal.RetryAfter))
 	// No audit record exists yet; the deferred logger writes the refusal with this
 	// error, which is what makes it countable per key afterwards.
 	rc.blockError = rateLimitErrorCode
 	limit, unit := rpm, "requests"
-	if d.Reason == "tokens" {
+	if refusal.Reason == "tokens" {
 		limit, unit = tpm, "tokens"
 	}
 	writeOpenAIError(w, http.StatusTooManyRequests,
-		"rate limit exceeded for this API key: "+strconv.Itoa(limit)+" "+unit+" per minute; retry after "+strconv.Itoa(d.RetryAfter)+"s",
+		"rate limit exceeded for "+who+": "+strconv.Itoa(limit)+" "+unit+" per minute; retry after "+strconv.Itoa(refusal.RetryAfter)+"s",
 		"rate_limit_error", rateLimitErrorCode)
 	return false
 }
@@ -396,5 +484,11 @@ func (rc *requestPipeline) settleRateLimit(usage *store.TokenUsage) {
 	if usage == nil {
 		return
 	}
-	rc.s.keyLimiter.settle(rc.apiKeyID, rc.rateSecond, int64(usage.TotalTokens)-rc.rateEstimate)
+	delta := int64(usage.TotalTokens) - rc.rateEstimate
+	if rc.rateKeyCounted {
+		rc.s.keyLimiter.settle(rc.apiKeyID, rc.rateSecond, delta)
+	}
+	if rc.rateUserBucket != "" {
+		rc.s.keyLimiter.settle(rc.rateUserBucket, rc.rateSecond, delta)
+	}
 }

@@ -18,6 +18,8 @@ export function quotaScopeLabel(quota: Pick<ConsoleQuota, "scope" | "scope_label
       return t(`API 키${name}`, `API key${name}`);
     case "ip":
       return `IP${name}`;
+    case "user":
+      return t("내 계정 · 모든 키 합계", "My account · all keys together");
     default:
       return quota.scope_label || quota.scope || t("한도", "Limit");
   }

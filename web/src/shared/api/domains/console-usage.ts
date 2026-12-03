@@ -292,10 +292,30 @@ export type ConsoleLimits = z.output<typeof consoleLimitsSchema>;
 
 // ── Rate limits ─────────────────────────────────────────────────────────────
 
-/** Per-key limits per minute; 0 means unlimited and `enabled` is false when both are 0. */
-export const consoleRateLimitValuesSchema = looseObject({ rpm: count, tpm: count, enabled: flag });
+/**
+ * The caller's per-key limits per minute; 0 means unlimited and `enabled` is false when
+ * both are 0. `*_source` says where they come from (`default`, `user`), and
+ * `user_rpm`/`user_tpm` cap all of the caller's keys together (0 = no such cap).
+ */
+export const consoleRateLimitValuesSchema = looseObject({
+  rpm: count,
+  tpm: count,
+  enabled: flag,
+  rpm_source: orDefault(z.string(), "default"),
+  tpm_source: orDefault(z.string(), "default"),
+  user_rpm: count,
+  user_tpm: count,
+});
 export type ConsoleRateLimitValues = z.output<typeof consoleRateLimitValuesSchema>;
-const rateLimitValues = orDefault(consoleRateLimitValuesSchema, { rpm: 0, tpm: 0, enabled: false });
+const rateLimitValues = orDefault(consoleRateLimitValuesSchema, {
+  rpm: 0,
+  tpm: 0,
+  enabled: false,
+  rpm_source: "default",
+  tpm_source: "default",
+  user_rpm: 0,
+  user_tpm: 0,
+});
 
 export const consoleRateHourSchema = looseObject({
   hour: z.string(),
@@ -318,9 +338,25 @@ export const consoleRateLimitsSchema = looseObject({
   ),
   keys: orDefault(
     z.array(
-      looseObject({ key_id: z.string(), name: text, prefix: text, current_rpm: count, current_tpm: count }),
+      looseObject({
+        key_id: z.string(),
+        name: text,
+        prefix: text,
+        current_rpm: count,
+        current_tpm: count,
+        /** The key's own effective limits; `null` from a server that reports only `limits`. */
+        rpm: nullableNumber,
+        tpm: nullableNumber,
+        rpm_source: text,
+        tpm_source: text,
+      }),
     ),
     [],
+  ),
+  /** The cap on all of the caller's keys together, when an administrator set one. */
+  user_cap: orDefault(
+    looseObject({ rpm: count, tpm: count, current_rpm: count, current_tpm: count }).nullable(),
+    null,
   ),
   observed: orDefault(
     looseObject({

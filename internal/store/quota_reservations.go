@@ -81,6 +81,9 @@ func (s *SQLStore) ReservedUsage(ctx context.Context, scope, scopeValue string, 
 		// means would silently mis-count one side.
 		where = append(where, reservationTeamFilter)
 		args = append(args, scopeValue)
+	case "user":
+		where = append(where, userKeysFilter("api_key_id"))
+		args = append(args, scopeValue)
 	case "ip":
 		where = append(where, "COALESCE(NULLIF(client_ip, ''), 'unknown') = ?")
 		args = append(args, scopeValue)
@@ -126,6 +129,7 @@ const liveReservationsQuery = `WITH RECURSIVE live AS (
 		SELECT COALESCE(api_key_id, '') AS api_key_id,
 			COALESCE(NULLIF(client_ip, ''), 'unknown') AS client_ip,
 			COALESCE(NULLIF((SELECT k.team FROM api_keys k WHERE k.id = quota_reservations.api_key_id), ''), 'unassigned') AS team,
+			COALESCE((SELECT k.user_id FROM api_keys k WHERE k.id = quota_reservations.api_key_id), '') AS user_id,
 			COALESCE(tokens, 0) AS tokens, COALESCE(cost_krw, 0) AS cost_krw
 		FROM quota_reservations
 		WHERE expires_at > ?
@@ -140,7 +144,8 @@ const liveReservationsQuery = `WITH RECURSIVE live AS (
 		WHERE old_key_id IN (SELECT id FROM key_family)
 	UNION ALL SELECT 'global', '*', '', SUM(tokens), SUM(cost_krw) FROM live HAVING COUNT(*) > 0
 	UNION ALL SELECT 'ip', client_ip, '', SUM(tokens), SUM(cost_krw) FROM live GROUP BY client_ip
-	UNION ALL SELECT 'team', team, '', SUM(tokens), SUM(cost_krw) FROM live GROUP BY team`
+	UNION ALL SELECT 'team', team, '', SUM(tokens), SUM(cost_krw) FROM live GROUP BY team
+	UNION ALL SELECT 'user', user_id, '', SUM(tokens), SUM(cost_krw) FROM live WHERE user_id <> '' GROUP BY user_id`
 
 // LiveReservations sums the outstanding reservations for every scope at once.
 //
@@ -164,7 +169,7 @@ func (s *SQLStore) LiveReservations(ctx context.Context, now time.Time) (map[str
 	defer rows.Close()
 
 	totals := map[string]map[string]ReservedTotals{
-		"global": {}, "api_key": {}, "ip": {}, "team": {},
+		"global": {}, "api_key": {}, "ip": {}, "team": {}, "user": {},
 	}
 	neighbors := map[string][]string{}
 	for rows.Next() {

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -307,4 +308,41 @@ func TestUserConsoleReadsHaveAKeyTimeIndex(t *testing.T) {
 		}
 	}
 	t.Fatal("no index on request_logs(api_key_id, created_at, ingested_at, id): the user console reads would scan request_logs")
+}
+
+// A user quota is measured on the request path, so its usage query must be two index
+// lookups: idx_api_keys_user_id for the user's keys, then the usage_rollup primary key
+// for each key's days. A scan of either table would make every request of a user with
+// a quota cost as much as the gateway's whole history. The exact fallback (a period the
+// day totals do not cover) narrows request_logs by api_key_id the same way.
+func TestUserQuotaUsageIsIndexed(t *testing.T) {
+	db := openSQLiteStoreForTest(t)
+	defer db.Close()
+	plan := func(query string, args ...any) string {
+		t.Helper()
+		rows, err := db.db.QueryContext(context.Background(), "EXPLAIN QUERY PLAN "+query, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var details []string
+		for rows.Next() {
+			var id, parent, unused int
+			var detail string
+			if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+				t.Fatal(err)
+			}
+			details = append(details, detail)
+		}
+		return strings.Join(details, "\n")
+	}
+	rollup := plan(userUsageRollupQuery, "u", "2026-12-01")
+	if !strings.Contains(rollup, "idx_api_keys_user_id") || strings.Contains(rollup, "SCAN usage_rollup") || strings.Contains(rollup, "SCAN api_keys") {
+		t.Fatalf("user quota usage is not two index lookups:\n%s", rollup)
+	}
+	exact := plan(`SELECT COUNT(r.id) FROM request_logs r WHERE r.created_at >= ? AND `+userKeysFilter("r.api_key_id"), "2026-12-01", "u")
+	if strings.Contains(exact, "SCAN r") || strings.Contains(exact, "SCAN request_logs") || strings.Contains(exact, "SCAN api_keys") {
+		t.Fatalf("the exact user usage scans a table:\n%s", exact)
+	}
+	t.Logf("rollup plan:\n%s\nexact plan:\n%s", rollup, exact)
 }

@@ -2941,6 +2941,11 @@ func (s *SQLStore) usageSince(ctx context.Context, filter UsageFilter, quotaFami
 	case "team":
 		where = append(where, requestTeamFilter)
 		args = append(args, filter.ScopeValue)
+	case "user":
+		// Every key the user owns, resolved at read time like the team scope: a key
+		// moved to another user takes its history with it.
+		where = append(where, userKeysFilter("r.api_key_id"))
+		args = append(args, filter.ScopeValue)
 	case "ip":
 		where = append(where, "COALESCE(NULLIF(r.client_ip, ''), 'unknown') = ?")
 		args = append(args, filter.ScopeValue)
@@ -2962,6 +2967,20 @@ func (s *SQLStore) usageSince(ctx context.Context, filter UsageFilter, quotaFami
 		return 0, 0, 0, err
 	}
 	return requests, cost, tokens, nil
+}
+
+// QuotaOwnerForAPIKey returns the raw team and the owning user of a key, the two
+// identities besides the key itself that quotas are scoped by.
+func (s *SQLStore) QuotaOwnerForAPIKey(ctx context.Context, apiKeyID string) (string, string, error) {
+	if apiKeyID == "" || apiKeyID == "anonymous" {
+		return "", "", nil
+	}
+	var team, user string
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT COALESCE(team, ''), COALESCE(user_id, '') FROM api_keys WHERE id = ?`), apiKeyID).Scan(&team, &user)
+	if err == sql.ErrNoRows {
+		return "", "", nil
+	}
+	return team, user, err
 }
 
 func (s *SQLStore) GetTeamForAPIKey(ctx context.Context, apiKeyID string) (string, error) {

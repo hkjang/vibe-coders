@@ -39,13 +39,33 @@ export function RateLimitsPage(): React.JSX.Element {
 
 function RateLimitsContent(): React.JSX.Element {
   const t = useT();
+  const format = useLocaleFormat();
   const rateLimits = useConsoleRateLimitsQuery();
   return (
     <ConsoleQuery query={rateLimits} label={t("속도 제한", "rate limits")}>
       {(data) => (
         <div className="console-stack">
           <LimitStats data={data} />
-          {!data.limits.enabled ? (
+          {data.limits.rpm_source !== "default" || data.limits.tpm_source !== "default" || data.user_cap ? (
+            <InlineNotice
+              tone="info"
+              title={t(
+                "관리자가 내 계정에 정한 한도가 있습니다.",
+                "An administrator set limits for your account.",
+              )}
+            >
+              {data.user_cap
+                ? t(
+                    `내 모든 키를 합쳐 분당 ${formatLimit(data.user_cap.rpm, format, t)} 요청 · ${formatLimit(data.user_cap.tpm, format, t)} 토큰까지 보낼 수 있습니다. 지금 ${format.number(data.user_cap.current_rpm)} 요청 · ${format.number(data.user_cap.current_tpm)} 토큰.`,
+                    `All of your keys together may send ${formatLimit(data.user_cap.rpm, format, t)} requests and ${formatLimit(data.user_cap.tpm, format, t)} tokens per minute. Now ${format.number(data.user_cap.current_rpm)} requests and ${format.number(data.user_cap.current_tpm)} tokens.`,
+                  )
+                : t(
+                    "아래 한도는 기본값 대신 내 계정에 정해진 값입니다.",
+                    "The limits below are set for your account instead of the default.",
+                  )}
+            </InlineNotice>
+          ) : null}
+          {!data.limits.enabled && !data.keys.some((key) => (key.rpm ?? 0) > 0 || (key.tpm ?? 0) > 0) ? (
             <InlineNotice tone="info" title={t("속도 제한이 꺼져 있습니다.", "Rate limits are off.")}>
               {t(
                 "지금은 분당 요청·토큰 한도가 없습니다. 관리자가 켜면 한도와 남은 양이 여기에 나타납니다.",
@@ -135,8 +155,10 @@ function KeyUsage({ data }: { data: ConsoleRateLimits }) {
   const t = useT();
   const format = useLocaleFormat();
   const { limits } = data;
+  // A key's own limit when the server reports one (an override), else the caller's.
+  const keyLimit = (own: number | null, fallback: number): number => own ?? fallback;
   const usage = (current: number, limit: number, label: string) =>
-    limits.enabled && limit > 0 ? (
+    limit > 0 ? (
       <Meter
         label={label}
         ratio={current / limit}
@@ -155,22 +177,22 @@ function KeyUsage({ data }: { data: ConsoleRateLimits }) {
     {
       id: "rpm",
       header: t("지금 분당 요청", "Requests this minute"),
-      numeric: !(limits.enabled && limits.rpm > 0),
+      numeric: !data.keys.some((row) => keyLimit(row.rpm, limits.rpm) > 0),
       cell: (row) =>
         usage(
           row.current_rpm,
-          limits.rpm,
+          keyLimit(row.rpm, limits.rpm),
           t(`${row.name || row.key_id} 분당 요청`, `${row.name || row.key_id} requests per minute`),
         ),
     },
     {
       id: "tpm",
       header: t("지금 분당 토큰", "Tokens this minute"),
-      numeric: !(limits.enabled && limits.tpm > 0),
+      numeric: !data.keys.some((row) => keyLimit(row.tpm, limits.tpm) > 0),
       cell: (row) =>
         usage(
           row.current_tpm,
-          limits.tpm,
+          keyLimit(row.tpm, limits.tpm),
           t(`${row.name || row.key_id} 분당 토큰`, `${row.name || row.key_id} tokens per minute`),
         ),
     },

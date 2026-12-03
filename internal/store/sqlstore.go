@@ -2950,6 +2950,18 @@ func migrationStatements() []string {
 		`CREATE INDEX IF NOT EXISTS idx_user_feedback_kind_status ON user_feedback(kind, status, created_at)`,
 		// The user console lists a caller's own keys on every read.
 		`CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys(user_id)`,
+		// Per-user and per-key rate-limit overrides (store/limits_admin.go). A NULL
+		// dimension inherits; 0 is unlimited. Read whole into memory, never per request.
+		`CREATE TABLE IF NOT EXISTS rate_limit_overrides (
+			scope TEXT NOT NULL,
+			scope_value TEXT NOT NULL,
+			rpm INTEGER,
+			tpm INTEGER,
+			note TEXT NOT NULL DEFAULT '',
+			updated_by TEXT NOT NULL DEFAULT '',
+			updated_at TEXT NOT NULL,
+			PRIMARY KEY (scope, scope_value)
+		)`,
 	}
 }
 

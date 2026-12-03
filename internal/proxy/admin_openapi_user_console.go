@@ -75,9 +75,9 @@ func enrichUserConsoleOpenAPI(key string, op map[string]any, responses map[strin
 		responses["404"] = errorResponse("key_not_found: key_id is not one of the caller's keys.")
 		responses["429"] = errorResponse(busy)
 	case "get /me/limits":
-		op["description"] = "The quotas that actually apply to the caller (global, their team, their keys, and the address their keys last sent a request from) with usage and reset time, per-key budgets and model restrictions, their team's budgets, month-to-date and projected spend, and recent blocked requests. Empty lists mean no limit is configured."
+		op["description"] = "The quotas that actually apply to the caller (global, their team, their keys, their own user quota across all their keys, and the address their keys last sent a request from) with usage and reset time, per-key budgets and model restrictions, their team's budgets, month-to-date and projected spend, and recent blocked requests. Empty lists mean no limit is configured."
 	case "get /me/rate-limits":
-		op["description"] = "The per-key requests-per-minute and tokens-per-minute limits (0 = unlimited), request size limits, the current rate of each of the caller's keys, the peaks observed over the last 24 hours by hour, and how often the caller was throttled."
+		op["description"] = "The caller's effective per-key requests-per-minute and tokens-per-minute limits (0 = unlimited) with their source (default, user or api_key), each key's own effective limit, the cap on all of the caller's keys together when an administrator set one (user_cap), request size limits, the current rate of each of the caller's keys, the peaks observed over the last 24 hours by hour, and how often the caller was throttled."
 	case "get /me/capacity":
 		op["description"] = "For the models the caller used in the window: status, error rate, latency percentiles, time to first chunk and output tokens per second, with requests, tokens and peak rates by hour and the headroom against the rate limits."
 		parameters = []any{query("hours", "Length of the window in hours.", map[string]any{"type": "integer", "minimum": 1, "maximum": 168, "default": 24})}

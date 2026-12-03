@@ -87,6 +87,7 @@ type Server struct {
 	skillsRuntime   atomic.Pointer[config.SkillsConfig]     // admin-settings overlay over cfg.Skills
 	limitsRuntime   atomic.Pointer[config.LimitsConfig]     // admin-settings overlay over cfg.Limits
 	keyLimiter      keyRateLimiter                          // per-key requests/tokens per minute (rate_limiter.go)
+	rateOverrides   atomic.Pointer[rateOverrideSet]         // per-user/per-key rate-limit overrides; nil when none (rate_limit_overrides.go)
 	consoleCatalog  atomic.Pointer[consoleModelCatalog]     // model list of the user console playground (user_console_playground.go)
 	consoleHeavy    consoleInflight                         // per-user cap on concurrent heavy console reads (user_console_api.go)
 	loggingRuntime  atomic.Pointer[config.LoggingConfig]    // admin-settings overlay over cfg.Logging
@@ -184,6 +185,7 @@ func NewServer(cfg config.Config, db *store.SQLStore, logger *store.AsyncLogger,
 	server.applyClickHouseSinkWorker()
 	server.startBreakerSync()
 	server.startQuotaReservationSweeper()
+	server.startRateOverrideReloader(cfg.RuntimeReloadInterval)
 	go server.appUITelemetryRetentionLoop(db.LifecycleContext(), time.Hour)
 
 	// Async per-request fact ingest queue + batch worker (ships ai_request_fact rows off
@@ -377,6 +379,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/admin/prompts", s.handlePromptSearch)
 	mux.HandleFunc("/admin/quotas", s.handleQuotas)
 	mux.HandleFunc("/admin/quotas/", s.handleQuotaByID)
+	mux.HandleFunc("/admin/limits/", s.handleAdminLimits)
+	mux.HandleFunc("/admin/limits/users", s.handleAdminLimits)
+	mux.HandleFunc("/admin/limits/users/", s.handleAdminLimits)
+	mux.HandleFunc("/admin/limits/keys", s.handleAdminLimits)
+	mux.HandleFunc("/admin/limits/keys/", s.handleAdminLimits)
 	mux.HandleFunc("/admin/retention", s.handleRetention)
 	mux.HandleFunc("/admin/system-errors", s.handleSystemErrors)
 	mux.HandleFunc("/admin/system-errors/clear", s.handleSystemErrors)
@@ -2543,7 +2550,7 @@ func (s *Server) authorizeAdmin(r *http.Request) bool {
 		required := adminRequiredScope(r)
 		if !hasScope(claims.Scopes, required) {
 			if required == "admin:write" && claims.Role == "team_admin" &&
-				(strings.HasPrefix(r.URL.Path, "/admin/users") || strings.HasPrefix(r.URL.Path, "/admin/teams") || strings.HasPrefix(r.URL.Path, "/admin/api-keys")) {
+				(strings.HasPrefix(r.URL.Path, "/admin/users") || strings.HasPrefix(r.URL.Path, "/admin/teams") || strings.HasPrefix(r.URL.Path, "/admin/api-keys") || teamAdminLimitsPath(r.URL.Path)) {
 				return true
 			}
 			// A team_admin answers the feedback and inquiries of its own team's users;

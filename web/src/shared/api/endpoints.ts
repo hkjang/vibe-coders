@@ -76,6 +76,7 @@ import { governanceEndpoints } from "@/shared/api/domains/governance";
 import { governanceReportsEndpoints } from "@/shared/api/domains/governance-reports";
 import { insightsClassificationEndpoints } from "@/shared/api/domains/insights-classification";
 import { insightsUsageEndpoints } from "@/shared/api/domains/insights-usage";
+import { limitsAdminEndpoints } from "@/shared/api/domains/limits-admin";
 import { mcpEndpoints } from "@/shared/api/domains/mcp";
 import { observabilityEndpoints } from "@/shared/api/domains/observability";
 import { promptsEndpoints } from "@/shared/api/domains/prompts";
@@ -312,6 +313,7 @@ export const endpoints = {
     security: securityEndpoints,
     system: systemEndpoints,
     text2sql: text2sqlEndpoints,
+    limitsAdmin: limitsAdminEndpoints,
   },
 } as const;
 

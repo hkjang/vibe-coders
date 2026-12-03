@@ -76,6 +76,10 @@ func (s *Server) handleMeConsoleLimits(w http.ResponseWriter, r *http.Request) {
 	if lastIP != "" {
 		targets = append(targets, quotaTarget{"ip", lastIP, lastIP})
 	}
+	// A user quota counts all of the caller's keys together.
+	if caller.UserID != "" {
+		targets = append(targets, quotaTarget{"user", caller.UserID, s.consoleUserLabel(ctx, caller.UserID)})
+	}
 	reserved := s.liveQuotaReservations(ctx, now)
 	quotaRows := []map[string]any{}
 	seen := map[string]bool{}
@@ -182,6 +186,14 @@ func nonNilStrings(values []string) []string {
 	return values
 }
 
+// consoleUserLabel names the caller in their own user quota row: their email.
+func (s *Server) consoleUserLabel(ctx context.Context, userID string) string {
+	if user, found, err := s.db.AuthUserByID(ctx, userID); err == nil && found && user.Email != "" {
+		return user.Email
+	}
+	return userID
+}
+
 // consoleTeamLabel names a key's team for display: the team's name when the key stores
 // its id, otherwise the stored value.
 func (s *Server) consoleTeamLabel(ctx context.Context, team string) string {
@@ -261,7 +273,7 @@ func (s *Server) handleMeConsoleRateLimits(w http.ResponseWriter, r *http.Reques
 	now := time.Now()
 	scope, _ := caller.scope("")
 	lim := s.limitsConf()
-	enabled := lim.KeyRPM > 0 || lim.KeyTPM > 0
+	enabled := s.rateLimiterInUse()
 
 	keyRows := []map[string]any{}
 	for _, k := range caller.keys {
@@ -274,9 +286,18 @@ func (s *Server) handleMeConsoleRateLimits(w http.ResponseWriter, r *http.Reques
 		if enabled {
 			requests, tokens = s.keyLimiter.current(k.ID, now.Unix())
 		}
+		// The key's effective limit: its own override, else the user's, else the default.
+		eff := s.effectiveRateLimit(k.ID, caller.UserID)
 		keyRows = append(keyRows, map[string]any{
 			"key_id": k.ID, "name": k.Name, "prefix": consoleKeyPrefix(k.ID), "current_rpm": requests, "current_tpm": tokens,
+			"rpm": eff.KeyRPM, "tpm": eff.KeyTPM, "rpm_source": eff.KeyRPMSource, "tpm_source": eff.KeyTPMSource,
 		})
+	}
+	// The cap on all of the caller's keys together, when an administrator set one.
+	var userCap map[string]any
+	if eff := s.effectiveRateLimit("", caller.UserID); eff.userOn() {
+		requests, tokens := s.keyLimiter.current(userRateBucket(caller.UserID), now.Unix())
+		userCap = map[string]any{"rpm": eff.UserRPM, "tpm": eff.UserTPM, "current_rpm": requests, "current_tpm": tokens}
 	}
 
 	hourly, err := s.consoleHourlyTraffic(ctx, scope, now, consoleDefaultHours, false)
@@ -293,7 +314,8 @@ func (s *Server) handleMeConsoleRateLimits(w http.ResponseWriter, r *http.Reques
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"limits": s.consoleRateLimits(),
+		"limits":   s.consoleRateLimits(caller.UserID),
+		"user_cap": userCap,
 		"request": map[string]any{
 			"max_request_bytes": max(lim.MaxRequestBytes, 0), "max_messages": max(lim.MaxMessages, 0), "max_output_tokens": max(lim.MaxOutputTokens, 0),
 		},
@@ -393,7 +415,7 @@ func (s *Server) handleMeConsoleCapacity(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Headroom is the busiest observed minute over the limit; unknown while a limit is off.
-	lim := s.limitsConf()
+	lim := s.effectiveRateLimit("", caller.UserID)
 	var rpmRatio, tpmRatio any
 	if lim.KeyRPM > 0 {
 		rpmRatio = consoleRatio(float64(hourly.peakRPM) / float64(lim.KeyRPM))
@@ -405,7 +427,7 @@ func (s *Server) handleMeConsoleCapacity(w http.ResponseWriter, r *http.Request)
 		"window_hours": hours,
 		"models":       modelRows,
 		"by_hour":      hourly.rows,
-		"limits":       s.consoleRateLimits(),
+		"limits":       s.consoleRateLimits(caller.UserID),
 		"headroom":     map[string]any{"rpm_ratio": rpmRatio, "tpm_ratio": tpmRatio},
 	})
 }

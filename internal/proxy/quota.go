@@ -43,21 +43,28 @@ func periodBounds(period string, now time.Time) (time.Time, time.Time) {
 	}
 }
 
+// quotaKeyOwner is what authentication already knows about a request's key: the raw
+// api_keys.team value, which is what team quota rows are scoped by (not the canonical
+// team id authentication resolves for display), and the owning user.
+type quotaKeyOwner struct {
+	Team   string
+	UserID string
+}
+
 // checkQuotas decides whether a request may proceed.
 //
-// knownTeam is the api key's team when the caller already has it — authentication reads the
-// whole key row, so the request path does — and nil when it does not, in which case it is
-// looked up. It is the raw api_keys.team value, which is what quota rows are scoped by, and
-// not the canonical team id authentication resolves for display.
-func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP string, knownTeam *string) (quotaDecision, error) {
+// known is the api key's team and user when the caller already has them — authentication
+// reads the whole key row, so the request path does — and nil when it does not, in which
+// case both are read in one lookup.
+func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP string, known *quotaKeyOwner) (quotaDecision, error) {
 	now := time.Now()
 
-	var team string
-	if knownTeam != nil {
-		team = *knownTeam
+	var team, user string
+	if known != nil {
+		team, user = known.Team, known.UserID
 	} else {
 		var err error
-		team, err = s.db.GetTeamForAPIKey(ctx, apiKeyID)
+		team, user, err = s.db.QuotaOwnerForAPIKey(ctx, apiKeyID)
 		if err != nil {
 			return quotaDecision{Allowed: true}, err
 		}
@@ -70,6 +77,11 @@ func (s *Server) checkQuotas(ctx context.Context, apiKeyID string, clientIP stri
 	}
 	if team != "" {
 		scopes = append(scopes, struct{ scope, value string }{"team", team})
+	}
+	// A user quota counts every key the user owns. Its definitions come from the same
+	// cached set as the others, so a user without one costs no query here.
+	if user != "" {
+		scopes = append(scopes, struct{ scope, value string }{"user", user})
 	}
 
 	// Every quota's in-flight total comes from the same handful of rows, so they are read

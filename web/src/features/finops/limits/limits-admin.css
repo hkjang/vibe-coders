@@ -1,0 +1,278 @@
+/* Limit administration (finops.limits): tables of users and keys with spend meters,
+   the detail sheet's form and the bulk dialog's preview. Shared tokens only. */
+
+.limits-page {
+  min-width: 0;
+}
+
+.limits-muted {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.limits-help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+/* Filters */
+.limits-filter {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 8rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.limits-search {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.limits-search .limits-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.limits-defaults-line {
+  margin: var(--space-2) 0 0;
+}
+.limits-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.limits-selection-bar > span {
+  margin-right: auto;
+}
+
+/* Table */
+.limits-table th,
+.limits-table td {
+  vertical-align: top;
+}
+.limits-check-cell {
+  width: 2.5rem;
+}
+.limits-check-cell input {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.2rem;
+  accent-color: var(--color-primary);
+}
+.limits-who {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 13rem;
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+}
+.limits-table td:last-child {
+  white-space: nowrap;
+}
+.limits-row-open {
+  background: var(--color-primary-soft);
+}
+.limits-spend {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 11rem;
+}
+.limits-rate {
+  display: grid;
+  justify-items: start;
+  gap: 0.125rem;
+  min-width: 8rem;
+  font-variant-numeric: tabular-nums;
+}
+.limits-rate .limits-muted {
+  white-space: nowrap;
+}
+.limits-current {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.limits-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.limits-pagination span {
+  margin-right: auto;
+}
+.limits-footnote {
+  margin: 0;
+}
+
+/* Meter */
+.limits-meter {
+  --meter-color: var(--color-primary);
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.limits-meter[data-tone="warning"] {
+  --meter-color: var(--color-warning);
+}
+.limits-meter[data-tone="danger"] {
+  --meter-color: var(--color-danger);
+}
+.limits-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+}
+.limits-meter-head strong {
+  color: var(--meter-color);
+  font-variant-numeric: tabular-nums;
+}
+.limits-meter-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-muted-soft);
+}
+.limits-meter-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: var(--meter-color);
+}
+.limits-meter-text {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Detail sheet */
+.limits-detail {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.limits-detail-section {
+  display: grid;
+  gap: var(--space-2);
+}
+.limits-detail-section h3,
+.limits-form-group h3,
+.limits-preview h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.limits-quota-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.limits-quota-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+.limits-detail-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.limits-detail-rate > div {
+  display: grid;
+  gap: 0.125rem;
+}
+
+/* Form */
+.limits-form {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.limits-form-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.limits-form-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.limits-block {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.limits-fieldset {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+.limits-fieldset:disabled {
+  opacity: 0.65;
+}
+.limits-fieldset legend {
+  padding: 0 var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.limits-form-grid-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.limits-field-pair {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.limits-fieldset .segmented {
+  flex-wrap: wrap;
+}
+
+/* Bulk */
+.limits-bulk {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.limits-preview {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.limits-preview p {
+  margin: 0;
+}
+.limits-diff del {
+  color: var(--color-muted);
+}
+.limits-diff ins {
+  color: var(--color-foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Defaults */
+.limits-defaults-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
