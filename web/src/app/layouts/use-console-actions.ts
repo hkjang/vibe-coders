@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useViewMode, useViewModeToggle } from "@/app/view-mode/view-mode";
 import { preferenceLabels } from "@/config/ui-labels";
 import { usePreferences } from "@/shared/stores/preferences";
 import type { CommandItem } from "./command-items";
@@ -16,6 +17,8 @@ export function useConsoleActions(
   const setDensity = usePreferences((state) => state.setDensity);
   const setRefreshInterval = usePreferences((state) => state.setRefreshInterval);
   const toggleSidebar = usePreferences((state) => state.toggleSidebar);
+  const { available: viewModeAvailable, active: userMode } = useViewMode();
+  const toggleViewMode = useViewModeToggle();
   /** The settings and one-off operations that otherwise live in the header menus. */
   const actions = useMemo((): CommandItem[] => {
     const list: CommandItem[] = [
@@ -65,6 +68,16 @@ export function useConsoleActions(
         run: () => run(toggleSidebar),
       },
     ];
+    if (viewModeAvailable) {
+      list.push({
+        id: "action:view-mode",
+        kind: "action",
+        title: userMode ? "관리자 모드로 돌아가기" : "사용자 모드로 보기",
+        hint: userMode ? "사용자 모드로 보는 중" : "내 계정의 데이터로 사용자 화면을 봅니다",
+        keywords: ["user mode", "admin mode", "view as", "사용자 모드", "관리자 모드", "미리보기", "역할"],
+        run: () => run(toggleViewMode),
+      });
+    }
     if (onShowShortcuts) {
       list.push({
         id: "action:shortcuts",
@@ -87,6 +100,9 @@ export function useConsoleActions(
     setTheme,
     theme,
     toggleSidebar,
+    toggleViewMode,
+    userMode,
+    viewModeAvailable,
   ]);
 
   return actions;

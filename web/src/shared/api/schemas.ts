@@ -192,6 +192,18 @@ export const uiBootstrapSchema = z.object({
   migration_registry: z.array(migrationFeatureSchema),
   system_status: z.object({ status: z.enum(["healthy", "degraded"]) }),
   legacy_route_map: z.record(z.string(), z.string()),
+  // Sent only when an administrator asks for `view_as_role` (v0.86.188 and later).
+  preview: z
+    .object({
+      role: z.string(),
+      role_label: z.string(),
+      scopes: z.array(z.string()),
+      allowed_features: z.array(z.string()),
+      migration_registry: z.array(migrationFeatureSchema),
+      default_entry: z.string(),
+      roles: z.array(z.object({ id: z.string(), label: z.string() })),
+    })
+    .optional(),
 }) satisfies z.ZodType<GeneratedUiBootstrapResponse>;
 
 const countSchema = z.number().int().nonnegative();
@@ -808,4 +820,15 @@ export type SsoStatus = z.output<typeof ssoStatusSchema>;
 export type TokenPair = z.output<typeof tokenPairSchema>;
 export type UIBootstrap = z.output<typeof uiBootstrapSchema>;
 export type UICapabilities = UIBootstrap["capabilities"];
+export type UIViewPreview = NonNullable<UIBootstrap["preview"]>;
+
+/** `view_as_role` asks an administrator's bootstrap for a role preview (docs/USER_CONSOLE_DESIGN.md §6). */
+export const uiBootstrapQuerySchema = z
+  .object({
+    view_as_role: z
+      .string()
+      .regex(/^[a-z0-9_.-]{1,64}$/u)
+      .optional(),
+  })
+  .strict();
 export type UIBootstrapFeature = z.output<typeof migrationFeatureSchema>;

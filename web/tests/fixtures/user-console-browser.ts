@@ -326,39 +326,109 @@ const consoleCapacity = {
 interface InstallOptions {
   /** Screens outside the console the user may also open; they go under "더 보기". */
   withHome?: boolean;
+  /**
+   * An administrator (admin:read) who can view the console as a user
+   * (admin-user-mode.spec.ts). `previewSupported: false` is a server older than
+   * v0.86.188, which ignores `view_as_role`.
+   */
+  admin?: { previewSupported?: boolean };
 }
 
+/** The roles the synthetic server lets an administrator preview. */
+export const previewRoles = [
+  { id: "developer", label: "개발자" },
+  { id: "team_manager", label: "팀 매니저" },
+  { id: "auditor", label: "감사 담당" },
+];
+
 export async function installUserConsole(page: Page, options: InstallOptions = {}) {
-  const user = {
-    id: "public-person",
-    name: "공개 사용자",
-    email: "person@example.invalid",
-    role: "developer",
-    roles: ["developer"],
-    team_id: "public-team",
-    scopes: ["chat:completion"],
-  };
-  const feature = (id: string, title: string, path: string, minimum = consoleVersion) => ({
+  const admin = options.admin;
+  const user = admin
+    ? {
+        id: "public-admin",
+        name: "공개 관리자",
+        email: "admin@example.invalid",
+        role: "admin",
+        roles: ["admin"],
+        team_id: "public-team",
+        scopes: [
+          "admin:read",
+          "admin:write",
+          "routing:read",
+          "observability:read",
+          "costs:read",
+          "chat:completion",
+        ],
+      }
+    : {
+        id: "public-person",
+        name: "공개 사용자",
+        email: "person@example.invalid",
+        role: "developer",
+        roles: ["developer"],
+        team_id: "public-team",
+        scopes: ["chat:completion"],
+      };
+  const feature = (
+    id: string,
+    title: string,
+    path: string,
+    minimum = consoleVersion,
+    permission = "",
+    available = true,
+  ) => ({
     feature_id: id,
     title,
     app_path: path,
     legacy_path: "/admin#/me",
     status: "preview" as const,
     risk_level: "low" as const,
-    required_permission: "",
+    required_permission: permission,
     read_only: false,
     enabled_roles: [],
     rollout_percent: 100,
     fallback_enabled: false,
     minimum_api_version: minimum,
-    available: true,
+    available,
   });
-  const registry = [
+  // An administrator also has two administrator screens; a previewed role has neither.
+  const registryFor = (adminScreens: boolean, hidden: readonly string[] = []) => [
+    ...(admin
+      ? [feature("overview", "통합 현황", "/app/overview", "v0.80.0", "admin:read", adminScreens)]
+      : []),
     ...(options.withHome === false ? [] : [feature("me.home", "내 홈", "/app/me", "v0.82.0")]),
-    ...consoleFeatures.map(([id, title, path]) => feature(id, title, path)),
+    ...consoleFeatures.map(([id, title, path]) =>
+      feature(id, title, path, consoleVersion, "", !hidden.includes(id)),
+    ),
+    ...(admin
+      ? [
+          feature(
+            "system.settings",
+            "시스템 설정",
+            "/app/system/settings",
+            "v0.84.0",
+            "admin:read",
+            adminScreens,
+          ),
+        ]
+      : []),
   ];
+  const registry = registryFor(true);
+  // A team manager here has no playground or API keys, so a role switch visibly changes the menu.
+  const previewFor = (role: string) => {
+    const previewRegistry = registryFor(false, role === "team_manager" ? ["my.playground", "my.keys"] : []);
+    return {
+      role,
+      role_label: previewRoles.find(({ id }) => id === role)?.label ?? role,
+      scopes: ["chat:completion"],
+      allowed_features: previewRegistry.filter((entry) => entry.available).map((entry) => entry.feature_id),
+      migration_registry: previewRegistry,
+      default_entry: "/app/console",
+      roles: previewRoles,
+    };
+  };
   const bootstrap: UiBootstrapResponse = {
-    backend_version: consoleVersion,
+    backend_version: admin ? "v0.86.188" : consoleVersion,
     ui_version: "public-user-console-fixture",
     api_version: "v1",
     ui: {
@@ -381,7 +451,7 @@ export async function installUserConsole(page: Page, options: InstallOptions = {
     roles: user.roles,
     permissions: user.scopes,
     capabilities: { raw_prompt_view: false },
-    allowed_features: registry.map((entry) => entry.feature_id),
+    allowed_features: registry.filter((entry) => entry.available).map((entry) => entry.feature_id),
     migration_registry: registry,
     system_status: { status: "healthy" },
     legacy_route_map: {},
@@ -395,6 +465,8 @@ export async function installUserConsole(page: Page, options: InstallOptions = {
     logTotal: 120,
   };
   const reads: { path: string; query: Record<string, string> }[] = [];
+  const previewRequests: string[] = [];
+  const adminReads: string[] = [];
   const writes: string[] = [];
   const unexpected: string[] = [];
   const errors: string[] = [];
@@ -407,7 +479,13 @@ export async function installUserConsole(page: Page, options: InstallOptions = {
     if (path.startsWith("/app/")) return route.continue();
     const json = (body: unknown, status = 200) => route.fulfill({ json: body, status });
     if (path === "/auth/me") return json({ authenticated: true, user });
-    if (path === "/admin/ui-bootstrap") return json(bootstrap);
+    if (path === "/admin/ui-bootstrap") {
+      const role = url.searchParams.get("view_as_role");
+      if (role === null) return json(bootstrap);
+      previewRequests.push(role);
+      if (!admin) return json({ error: { message: "forbidden", code: "view_as_forbidden" } }, 403);
+      return json(admin.previewSupported === false ? bootstrap : { ...bootstrap, preview: previewFor(role) });
+    }
     if (path === "/health") return json({ status: "ok" });
     if (method !== "GET") {
       writes.push(method + " " + path);
@@ -479,12 +557,19 @@ export async function installUserConsole(page: Page, options: InstallOptions = {
         return json({ can_chat: false, reason: "no_key", models: [], default_model: "", keys: [] });
       return json({});
     }
+    // The administrator's own screens: an empty answer is enough for these specs.
+    if (admin && path.startsWith("/admin/")) {
+      adminReads.push(path);
+      return json({});
+    }
     unexpected.push(method + " " + path);
     return json({ error: { message: "unexpected fixture request" } }, 500);
   });
   return {
     state,
     reads,
+    previewRequests,
+    adminReads,
     writes,
     user,
     check: () => {

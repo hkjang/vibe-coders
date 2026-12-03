@@ -127,6 +127,7 @@ import {
   routingHealthSchema,
   ssoStatusSchema,
   tokenPairSchema,
+  uiBootstrapQuerySchema,
   uiBootstrapSchema,
 } from "@/shared/api/schemas";
 import type {
@@ -193,6 +194,7 @@ export const endpoints = {
     "GET",
     "/admin/ui-bootstrap",
     uiBootstrapSchema,
+    uiBootstrapQuerySchema,
   ),
   admin: {
     serviceSummaries: serviceSummaryEndpoints,

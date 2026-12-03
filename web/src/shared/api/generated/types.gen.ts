@@ -5264,6 +5264,7 @@ export type UiBootstrapResponse = {
     };
     migration_registry: Array<MigrationFeature>;
     permissions: Array<string>;
+    preview?: UiViewPreview;
     roles: Array<string>;
     system_status: UiSystemStatus;
     ui: UiRuntimeConfig;
@@ -5409,6 +5410,27 @@ export type UiTelemetryVersionCount = {
      */
     ui_version: string;
     visits: number;
+};
+
+export type UiViewAsRole = {
+    id: string;
+    label: string;
+};
+
+/**
+ * What a user of the requested role would see. Sent only for view_as_role.
+ */
+export type UiViewPreview = {
+    allowed_features: Array<string>;
+    default_entry: string;
+    migration_registry: Array<MigrationFeature>;
+    role: string;
+    role_label: string;
+    /**
+     * Roles that can be previewed: those without admin:read.
+     */
+    roles: Array<UiViewAsRole>;
+    scopes: Array<string>;
 };
 
 export type UserConsoleFeedbackCreate = {
@@ -18638,11 +18660,24 @@ export type GetAdminUiActionsSummaryResponse = GetAdminUiActionsSummaryResponses
 export type GetAdminUiBootstrapData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Preview the console as a role without admin:read. Only a caller with admin:read may ask; the response then adds `preview` and leaves the caller's own user, permissions and features unchanged. It is a view, not impersonation: no grant or token changes. Rollout buckets are computed for the caller's own id.
+         */
+        view_as_role?: string;
+    };
     url: '/admin/ui-bootstrap';
 };
 
 export type GetAdminUiBootstrapErrors = {
+    /**
+     * invalid_view_as_role: unknown role, or a role with admin:read
+     */
+    400: AppError;
+    /**
+     * view_as_forbidden: view_as_role requires admin:read
+     */
+    403: AppError;
     /**
      * Error
      */

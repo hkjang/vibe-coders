@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/app/auth/AuthProvider";
+import { UserModeGate } from "@/app/view-mode/UserModeGate";
+import { useViewMode } from "@/app/view-mode/view-mode";
 import { resolveFeature, type MigrationFeature } from "@/config/migration-registry";
 import { LegacyFeaturePage } from "@/features/legacy/LegacyFeaturePage";
 import { FeatureUnavailable, PermissionDenied } from "@/shared/components/state/PageStates";
@@ -13,8 +15,11 @@ interface FeatureRouteProps {
 
 export function FeatureRoute({ feature, children }: FeatureRouteProps): React.JSX.Element {
   const { user, backendVersion, features, legacyFallback } = useAuth();
+  const viewMode = useViewMode();
   const runtimeFeature = features.find((candidate) => candidate.featureId === feature.featureId) ?? feature;
   const effective = resolveFeature(runtimeFeature, user, backendVersion, { legacyFallback });
+  // In user mode a screen the previewed role cannot open explains the mode instead.
+  if (!effective.permitted && viewMode.active) return <UserModeGate />;
   if (!effective.permitted) {
     const missingPermission =
       effective.reason === "permission_denied" || effective.reason === runtimeFeature.requiredPermission

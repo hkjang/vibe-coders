@@ -7,6 +7,12 @@ export type DensityPreference = "compact" | "comfortable" | "default";
 export type RefreshInterval = 0 | 60 | 300;
 /** Display language of the user console and the shell. */
 export type LanguagePreference = "ko" | "en";
+/** Whether an administrator sees the console as an administrator or as a user. */
+export type ViewMode = "admin" | "user";
+
+/** The role an administrator previews until they pick another (docs/USER_CONSOLE_DESIGN.md §6). */
+export const defaultViewAsRole = "developer";
+const viewAsRolePattern = /^[a-z0-9_.-]{1,64}$/u;
 
 interface PreferenceState {
   theme: ThemePreference;
@@ -20,6 +26,11 @@ interface PreferenceState {
   recentFeatures: string[];
   /** Ordered menu ids only; these browser preferences never contain resource URLs. */
   favoriteFeatures: string[];
+  viewMode: ViewMode;
+  /** The role previewed in user mode. */
+  viewAsRole: string;
+  /** The account that chose user mode. Another account signing in starts in admin mode. */
+  viewModeAccount: string;
   setTheme: (theme: ThemePreference) => void;
   setLanguage: (language: LanguagePreference) => void;
   setDensity: (density: DensityPreference) => void;
@@ -32,6 +43,11 @@ interface PreferenceState {
   toggleFavorite: (featureId: string) => void;
   moveFavorite: (featureId: string, adjacentId: string) => void;
   clearFavorites: () => void;
+  enterUserMode: (accountId: string) => void;
+  exitUserMode: () => void;
+  setViewAsRole: (role: string) => void;
+  /** Called with each signed-in account: a different account resets to admin mode. */
+  adoptViewModeAccount: (accountId: string | undefined) => void;
 }
 
 /** Enough to answer "where was I?" without turning the palette into a history list. */
@@ -51,6 +67,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function safeRefreshInterval(value: unknown): RefreshInterval {
   return value === 60 || value === 300 ? value : 0;
+}
+
+function safeViewMode(
+  persisted: Record<string, unknown>,
+): Pick<PreferenceState, "viewMode" | "viewAsRole" | "viewModeAccount"> {
+  const role = persisted.viewAsRole;
+  const account = persisted.viewModeAccount;
+  const viewModeAccount = typeof account === "string" && account.length <= 256 ? account : "";
+  return {
+    viewMode: persisted.viewMode === "user" && viewModeAccount ? "user" : "admin",
+    viewAsRole: typeof role === "string" && viewAsRolePattern.test(role) ? role : defaultViewAsRole,
+    viewModeAccount,
+  };
 }
 
 function mergePersistedPreferences(persistedState: unknown, currentState: PreferenceState): PreferenceState {
@@ -76,6 +105,7 @@ function mergePersistedPreferences(persistedState: unknown, currentState: Prefer
       : currentState.collapsedGroups,
     recentFeatures: safeFeatureIds(persistedState.recentFeatures, recentFeatureLimit),
     favoriteFeatures: safeFeatureIds(persistedState.favoriteFeatures),
+    ...safeViewMode(persistedState),
   };
 }
 
@@ -93,6 +123,9 @@ export const usePreferences = create<PreferenceState>()(
       collapsedGroups: [],
       recentFeatures: [],
       favoriteFeatures: [],
+      viewMode: "admin",
+      viewAsRole: defaultViewAsRole,
+      viewModeAccount: "",
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setDensity: (density) => set({ density }),
@@ -137,6 +170,16 @@ export const usePreferences = create<PreferenceState>()(
           return { favoriteFeatures: favorites };
         }),
       clearFavorites: () => set({ favoriteFeatures: [] }),
+      enterUserMode: (accountId) =>
+        set(accountId ? { viewMode: "user", viewModeAccount: accountId } : { viewMode: "admin" }),
+      exitUserMode: () => set({ viewMode: "admin" }),
+      setViewAsRole: (role) => set((state) => (viewAsRolePattern.test(role) ? { viewAsRole: role } : state)),
+      adoptViewModeAccount: (accountId) =>
+        set((state) =>
+          accountId && state.viewModeAccount && state.viewModeAccount !== accountId
+            ? { viewMode: "admin", viewAsRole: defaultViewAsRole, viewModeAccount: "" }
+            : state,
+        ),
     }),
     {
       name: "vibe.app.preferences.v1",
@@ -151,6 +194,9 @@ export const usePreferences = create<PreferenceState>()(
         collapsedGroups: state.collapsedGroups,
         recentFeatures: state.recentFeatures,
         favoriteFeatures: state.favoriteFeatures,
+        viewMode: state.viewMode,
+        viewAsRole: state.viewAsRole,
+        viewModeAccount: state.viewModeAccount,
       }),
     },
   ),

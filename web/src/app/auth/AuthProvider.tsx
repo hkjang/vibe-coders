@@ -26,7 +26,9 @@ import { consumeSsoReturnTo, safeReturnTo, stageSsoReturnTo } from "@/shared/uti
 import { migrationRegistry, registryFromBootstrap, type MigrationFeature } from "@/config/migration-registry";
 import type { UICapabilities } from "@/shared/api/schemas";
 import { formatSsoFailure, normalizeSsoFailureCode } from "@/app/auth/sso-errors";
+import { AuthViewContext } from "@/app/auth/auth-view-context";
 import { defaultCredentialPrefixes } from "@/shared/security/secrets";
+import { usePreferences } from "@/shared/stores/preferences";
 
 export type AuthMode = "anonymous" | "authenticated" | "error" | "legacy" | "loading" | "open";
 export type AuthenticationMode = "legacy_token" | "open" | "session";
@@ -143,6 +145,7 @@ export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element
     setCapabilities(data.capabilities);
     setFeatures(registryFromBootstrap(data.migration_registry));
     setUser(data.user ?? undefined);
+    usePreferences.getState().adoptViewModeAccount(data.user?.id);
 
     if (data.authentication.mode === "open") {
       setMode("open");
@@ -184,6 +187,7 @@ export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element
     } else if (me.user) {
       setAuthenticationMode("session");
       setUser(me.user);
+      usePreferences.getState().adoptViewModeAccount(me.user.id);
       setMode("authenticated");
     } else {
       setAuthenticationMode("session");
@@ -525,6 +529,7 @@ export function AuthProvider({ children }: PropsWithChildren): React.JSX.Element
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
+  const view = useContext(AuthViewContext);
   if (!context) throw new Error("useAuth must be used inside AuthProvider");
-  return context;
+  return view ?? context;
 }

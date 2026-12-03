@@ -2,7 +2,7 @@ import { LegacyLink } from "@/shared/components/ui/LegacyLink";
 import "./navigation.css";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Menu, MonitorCog, Search, Star } from "lucide-react";
+import { Eye, EyeOff, ExternalLink, Menu, MonitorCog, Search, Star } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
@@ -18,6 +18,9 @@ import { RecentScreens } from "@/app/layouts/RecentScreens";
 import { navigationLabels } from "@/app/layouts/navigation-labels";
 import { useNavigationItems } from "@/app/layouts/use-navigation-items";
 import { resolveDefaultEntry } from "@/app/router/default-entry";
+import { UserModeBar } from "@/app/view-mode/UserModeBar";
+import { useViewMode, useViewModeToggle } from "@/app/view-mode/view-mode";
+import { ViewModeProvider } from "@/app/view-mode/ViewModeProvider";
 import { featureByPath } from "@/config/migration-registry";
 import { healthStatusLabels, preferenceLabels, roleLabel, uiLabels } from "@/config/ui-labels";
 import { apiClient } from "@/shared/api/client";
@@ -53,8 +56,21 @@ function shortcutReturnTarget(): HTMLElement | null {
   return active.closest("details[name='console-header-menu']")?.querySelector("summary") ?? active;
 }
 
+/** The shell, inside the administrator's view mode (user mode narrows what it shows). */
 export function AppShell(): React.JSX.Element {
+  return (
+    <ViewModeProvider>
+      <AppShellFrame />
+    </ViewModeProvider>
+  );
+}
+
+function AppShellFrame(): React.JSX.Element {
   const auth = useAuth();
+  const viewMode = useViewMode();
+  const toggleViewMode = useViewModeToggle();
+  // The account itself, not the role it is being viewed as.
+  const accountUser = viewMode.realUser ?? auth.user;
   const location = useLocation();
   const t = useT();
   const language = useLanguage();
@@ -178,7 +194,8 @@ export function AppShell(): React.JSX.Element {
             }}
           />
         )}
-        <div className="app-column">
+        <div className="app-column" data-view-mode={viewMode.active ? "user" : undefined}>
+          <UserModeBar />
           <header className="app-header">
             <Button
               ref={mobileMenuTriggerRef}
@@ -242,6 +259,34 @@ export function AppShell(): React.JSX.Element {
             </button>
 
             <div className="header-controls">
+              {viewMode.available ? (
+                <Button
+                  className="header-view-mode"
+                  size="small"
+                  variant={viewMode.active ? "primary" : "secondary"}
+                  onClick={toggleViewMode}
+                  aria-label={
+                    viewMode.active
+                      ? t("관리자 모드로 돌아가기", "Back to admin mode")
+                      : t("사용자 모드로 보기", "View as a user")
+                  }
+                  title={
+                    viewMode.active
+                      ? t("관리자 모드로 돌아가기", "Back to admin mode")
+                      : t(
+                          "사용자 모드로 보기 — 내 계정의 데이터로 사용자 화면을 봅니다",
+                          "View as a user — user screens with your own account's data",
+                        )
+                  }
+                >
+                  {viewMode.active ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  <span>
+                    {viewMode.active
+                      ? t("관리자 모드", "Admin mode")
+                      : t("사용자 모드로 보기", "View as user")}
+                  </span>
+                </Button>
+              ) : null}
               <Badge tone={healthTone}>
                 <span className="status-dot" aria-hidden="true" />
                 {healthLabel}
@@ -325,14 +370,14 @@ export function AppShell(): React.JSX.Element {
                 label={t("사용자 메뉴", "User menu")}
                 icon={
                   <span className="avatar" aria-hidden="true">
-                    {(auth.user?.name ?? auth.user?.email ?? "A").slice(0, 1).toUpperCase()}
+                    {(accountUser?.name ?? accountUser?.email ?? "A").slice(0, 1).toUpperCase()}
                   </span>
                 }
               >
                 <div className="popover-card user-card">
-                  <strong>{auth.user?.name ?? auth.user?.email ?? uiLabels.legacyAdministrator}</strong>
-                  <span>역할: {roleLabel(auth.user?.role)}</span>
-                  <span>팀: {auth.user?.team_id || "-"}</span>
+                  <strong>{accountUser?.name ?? accountUser?.email ?? uiLabels.legacyAdministrator}</strong>
+                  <span>역할: {roleLabel(accountUser?.role)}</span>
+                  <span>팀: {accountUser?.team_id || "-"}</span>
                   <span>백엔드 {auth.backendVersion}</span>
                   <span>UI {auth.uiVersion}</span>
                   <span>API {auth.apiVersion}</span>

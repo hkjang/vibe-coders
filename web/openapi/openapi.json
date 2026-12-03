@@ -18155,6 +18155,9 @@
             },
             "type": "array"
           },
+          "preview": {
+            "$ref": "#/components/schemas/UIViewPreview"
+          },
           "roles": {
             "items": {
               "type": "string"
@@ -18981,6 +18984,72 @@
           "load_samples",
           "load_total_ms",
           "load_max_ms"
+        ],
+        "type": "object"
+      },
+      "UIViewAsRole": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "UIViewPreview": {
+        "additionalProperties": false,
+        "description": "What a user of the requested role would see. Sent only for view_as_role.",
+        "properties": {
+          "allowed_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default_entry": {
+            "type": "string"
+          },
+          "migration_registry": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationFeature"
+            },
+            "type": "array"
+          },
+          "role": {
+            "type": "string"
+          },
+          "role_label": {
+            "type": "string"
+          },
+          "roles": {
+            "description": "Roles that can be previewed: those without admin:read.",
+            "items": {
+              "$ref": "#/components/schemas/UIViewAsRole"
+            },
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "role_label",
+          "scopes",
+          "allowed_features",
+          "migration_registry",
+          "default_entry",
+          "roles"
         ],
         "type": "object"
       },
@@ -44059,6 +44128,19 @@
     "/admin/ui-bootstrap": {
       "get": {
         "operationId": "get__admin_ui_bootstrap",
+        "parameters": [
+          {
+            "description": "Preview the console as a role without admin:read. Only a caller with admin:read may ask; the response then adds `preview` and leaves the caller's own user, permissions and features unchanged. It is a view, not impersonation: no grant or token changes. Rollout buckets are computed for the caller's own id.",
+            "in": "query",
+            "name": "view_as_role",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_.-]+$",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -44069,6 +44151,26 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_view_as_role: unknown role, or a role with admin:read"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "view_as_forbidden: view_as_role requires admin:read"
           },
           "default": {
             "content": {

@@ -502,6 +502,20 @@ func (s *Server) handleAdminUIBootstrap(w http.ResponseWriter, r *http.Request) 
 		scopes = append(scopes, user.Scopes...)
 		roles = append(roles, user.Roles...)
 	}
+	var preview *appUIViewPreview
+	if r.URL.Query().Has(appUIViewAsRoleParam) {
+		var status int
+		var code, message string
+		preview, status, code, message = s.appUIViewPreviewFor(r, stored, userID, scopes, authenticated)
+		if preview == nil {
+			errorType := "invalid_request_error"
+			if status >= http.StatusInternalServerError {
+				errorType = "server_error"
+			}
+			writeOpenAIError(w, status, message, errorType, code)
+			return
+		}
+	}
 	uiConfig := s.appUIConf()
 	features := effectiveAppUIFeatures(stored, s, userID, role, scopes, authenticated)
 	allowedFeatures := make([]string, 0, len(features))
@@ -525,7 +539,7 @@ func (s *Server) handleAdminUIBootstrap(w http.ResponseWriter, r *http.Request) 
 	if err := s.db.Ping(r.Context()); err != nil {
 		status = "degraded"
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	response := map[string]any{
 		"backend_version": AppVersion,
 		"ui_version":      AppVersion,
 		"api_version":     "v1",
@@ -566,7 +580,11 @@ func (s *Server) handleAdminUIBootstrap(w http.ResponseWriter, r *http.Request) 
 		"migration_registry": features,
 		"system_status":      map[string]any{"status": status},
 		"legacy_route_map":   legacyRouteMap,
-	})
+	}
+	if preview != nil {
+		response["preview"] = preview
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 // accountDisplayName is the name the console greets a signed-in user with. The access
