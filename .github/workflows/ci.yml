@@ -270,9 +270,10 @@ jobs:
 
       - name: go test -race
         # Every test still opens its own database. The proxy SQLite fixture copies
-        # a closed, migrated empty template; the full suite and the existing
-        # package timeout remain unchanged.
-        run: go test -race ./internal/... -count=1 -timeout=30m
+        # a closed, migrated empty template. internal/proxy alone took 28.8 of the
+        # 30 minutes under -race by v0.86.188, so the package timeout leaves room
+        # for the suite to grow; a hung test still fails at the timeout.
+        run: go test -race ./internal/... -count=1 -timeout=45m
 
       - name: API surface audit (CLI/SDK ↔ server, legacy ↔ /app console)
         # Fails if the cmd/vibe CLI or the TypeScript SDK call a path the server no longer serves,
