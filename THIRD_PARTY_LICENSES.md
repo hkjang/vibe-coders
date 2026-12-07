@@ -226,7 +226,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `detect-node-es` | 1.1.0 | MIT | transitive |
 | `dom-accessibility-api` | 0.5.16 | MIT | transitive |
 | `dom-accessibility-api` | 0.6.3 | MIT | transitive |
-| `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) | transitive |
+| `dompurify` | 3.5.0 | (MPL-2.0 OR Apache-2.0) | transitive |
 | `dotenv` | 17.4.2 | BSD-2-Clause | transitive |
 | `electron-to-chromium` | 1.5.417 | ISC | transitive |
 | `enhanced-resolve` | 5.24.5 | MIT | transitive |
