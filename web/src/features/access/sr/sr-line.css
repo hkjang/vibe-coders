@@ -1,0 +1,34 @@
+/* An SR on a key list line: number, status badge, checked time. */
+.sr-result-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sr-help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.sr-record {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.sr-details > summary {
+  cursor: pointer;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+/* The SR line of a key in "내 API 키". */
+.me-key-sr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.me-key-sr > span:first-child {
+  font-weight: 600;
+}

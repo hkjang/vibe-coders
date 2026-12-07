@@ -1,6 +1,70 @@
 {
   "components": {
     "schemas": {
+      "APIKeySRApplied": {
+        "additionalProperties": false,
+        "description": "What the SR's return values set on the key. Absent members were not set. Values only ever narrow the key.",
+        "properties": {
+          "allowed_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "budget_krw": {
+            "type": "number"
+          },
+          "daily_krw": {
+            "type": "number"
+          },
+          "daily_tokens": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "monthly_krw": {
+            "type": "number"
+          },
+          "monthly_tokens": {
+            "type": "integer"
+          },
+          "rpm": {
+            "type": "integer"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tpm": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "APIKeySRField": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
       "AdminKeyCatalog": {
         "properties": {
           "api_keys": {
@@ -14,6 +78,9 @@
           },
           "revoke_review_supported": {
             "type": "boolean"
+          },
+          "sr_policy": {
+            "$ref": "#/components/schemas/ITSMSRPolicy"
           }
         },
         "required": [
@@ -5747,6 +5814,590 @@
         ],
         "type": "object"
       },
+      "ITSMSRCheckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "description": "Admin check only.",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "service_account_id": {
+            "description": "Admin check only.",
+            "type": "string"
+          },
+          "sr_number": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Admin check only: the key's user.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sr_number"
+        ],
+        "type": "object"
+      },
+      "ITSMSRCheckResult": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/APIKeySRApplied"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ITSMSRFieldValue"
+            },
+            "type": "array"
+          },
+          "issuable": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "verified",
+              "not_checked",
+              "rejected",
+              "unavailable",
+              "invalid_response",
+              "field_error"
+            ],
+            "type": "string"
+          },
+          "sr_number": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "not_verified",
+              "check_unavailable",
+              ""
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "sr_number",
+          "outcome",
+          "issuable",
+          "status",
+          "message",
+          "fields",
+          "applied"
+        ],
+        "type": "object"
+      },
+      "ITSMSRConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ITSMSRField"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "help_text": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 40,
+            "type": "string"
+          },
+          "pattern": {
+            "description": "Optional RE2 the SR number must match.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "placeholder": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "routes": {
+            "items": {
+              "enum": [
+                "admin_console",
+                "self_service",
+                "service_account",
+                "api"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unique_active": {
+            "description": "Only one active, unexpired key per SR (rotation keeps the SR of its predecessor).",
+            "type": "boolean"
+          },
+          "verify": {
+            "additionalProperties": false,
+            "properties": {
+              "auth": {
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "header": {
+                    "type": "string"
+                  },
+                  "key_set": {
+                    "readOnly": true,
+                    "type": "boolean"
+                  },
+                  "scheme": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "header",
+                  "scheme",
+                  "key_set"
+                ],
+                "type": "object"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "message_path": {
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "GET",
+                  "POST"
+                ],
+                "type": "string"
+              },
+              "on_error": {
+                "description": "When the ITSM is unreachable (timeout, connection failure, 5xx): reject the issue, or issue without a check and record check_unavailable. A rejection, an ITSM 429, a full gateway check cap or an answer cut off mid-body never issue.",
+                "enum": [
+                  "reject",
+                  "allow"
+                ],
+                "type": "string"
+              },
+              "result_path": {
+                "description": "Path of the approval flag; only JSON true with a 2xx status approves.",
+                "type": "string"
+              },
+              "send_requester": {
+                "description": "Also send requester_id, requester_email, key_name and route.",
+                "type": "boolean"
+              },
+              "sr_param": {
+                "description": "GET query parameter (unless {sr} is in the URL) or POST JSON body field carrying the SR number. Default sr_id.",
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              "timeout_ms": {
+                "maximum": 30000,
+                "minimum": 500,
+                "type": "integer"
+              },
+              "url": {
+                "description": "Absolute http(s) URL; {sr} is replaced by the escaped SR number.",
+                "maxLength": 2048,
+                "type": "string"
+              }
+            },
+            "required": [
+              "enabled",
+              "url",
+              "method",
+              "sr_param",
+              "send_requester",
+              "timeout_ms",
+              "result_path",
+              "message_path",
+              "on_error",
+              "auth"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "required",
+          "routes",
+          "label",
+          "placeholder",
+          "help_text",
+          "pattern",
+          "unique_active",
+          "verify",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "ITSMSRConfigState": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/ITSMSRConfig"
+          },
+          "source": {
+            "enum": [
+              "default",
+              "db"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "updated_by": {
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config",
+          "version",
+          "source",
+          "updated_by",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ITSMSRConfigWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "auth_key": {
+            "description": "Omitted or null keeps, empty clears, a value replaces the stored credential.",
+            "maxLength": 4096,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "config": {
+            "$ref": "#/components/schemas/ITSMSRConfig"
+          },
+          "expected_version": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config",
+          "expected_version"
+        ],
+        "type": "object"
+      },
+      "ITSMSRField": {
+        "additionalProperties": false,
+        "properties": {
+          "apply": {
+            "description": "rpm/tpm/daily_tokens/monthly_tokens/daily_krw/monthly_krw/budget_krw/expires_in_days need type number, scopes/allowed_models need list, expires_at needs string. One field per target.",
+            "enum": [
+              "none",
+              "rpm",
+              "tpm",
+              "daily_tokens",
+              "monthly_tokens",
+              "daily_krw",
+              "monthly_krw",
+              "budget_krw",
+              "scopes",
+              "allowed_models",
+              "expires_at",
+              "expires_in_days"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "Dotted JSON path in the ITSM answer; a numeric segment indexes an array.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "list"
+            ],
+            "type": "string"
+          },
+          "value_map": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "ITSM value → gateway value for string and list fields.",
+            "maxProperties": 100,
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "path",
+          "type",
+          "required",
+          "apply"
+        ],
+        "type": "object"
+      },
+      "ITSMSRFieldValue": {
+        "additionalProperties": false,
+        "properties": {
+          "apply": {
+            "enum": [
+              "none",
+              "rpm",
+              "tpm",
+              "daily_tokens",
+              "monthly_tokens",
+              "daily_krw",
+              "monthly_krw",
+              "budget_krw",
+              "scopes",
+              "allowed_models",
+              "expires_at",
+              "expires_in_days"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "apply",
+          "error"
+        ],
+        "type": "object"
+      },
+      "ITSMSRPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "apply": {
+                  "enum": [
+                    "none",
+                    "rpm",
+                    "tpm",
+                    "daily_tokens",
+                    "monthly_tokens",
+                    "daily_krw",
+                    "monthly_krw",
+                    "budget_krw",
+                    "scopes",
+                    "allowed_models",
+                    "expires_at",
+                    "expires_in_days"
+                  ],
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "apply"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "help_text": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "required": {
+            "description": "Whether this catalog's issue route needs an SR (self_service for /me/keys, the caller's admin route for /admin/api-keys).",
+            "type": "boolean"
+          },
+          "required_routes": {
+            "items": {
+              "enum": [
+                "admin_console",
+                "self_service",
+                "service_account",
+                "api"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unique_active": {
+            "type": "boolean"
+          },
+          "verify_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "required",
+          "required_routes",
+          "label",
+          "placeholder",
+          "help_text",
+          "pattern",
+          "verify_enabled",
+          "unique_active",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "ITSMSRTestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "auth_key": {
+            "maxLength": 4096,
+            "type": "string",
+            "writeOnly": true
+          },
+          "config": {
+            "$ref": "#/components/schemas/ITSMSRConfig"
+          },
+          "sr_number": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sr_number"
+        ],
+        "type": "object"
+      },
+      "ITSMSRTestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/APIKeySRApplied"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ITSMSRFieldValue"
+            },
+            "type": "array"
+          },
+          "http_status": {
+            "type": "integer"
+          },
+          "issuable": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "verified",
+              "not_checked",
+              "rejected",
+              "unavailable",
+              "invalid_response",
+              "field_error"
+            ],
+            "type": "string"
+          },
+          "request_url": {
+            "type": "string"
+          },
+          "response_preview": {
+            "description": "First 4 KiB of the ITSM answer.",
+            "type": "string"
+          },
+          "sr_number": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "not_verified",
+              "check_unavailable",
+              ""
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "sr_number",
+          "outcome",
+          "issuable",
+          "status",
+          "message",
+          "fields",
+          "applied",
+          "request_url",
+          "http_status",
+          "latency_ms",
+          "response_preview",
+          "detail"
+        ],
+        "type": "object"
+      },
       "IncidentActivityResponse": {
         "additionalProperties": false,
         "properties": {
@@ -8654,6 +9305,9 @@
           },
           "role": {
             "type": "string"
+          },
+          "sr_policy": {
+            "$ref": "#/components/schemas/ITSMSRPolicy"
           }
         },
         "required": [
@@ -8766,6 +9420,34 @@
           "service_account_id": {
             "type": "string"
           },
+          "sr_applied": {
+            "$ref": "#/components/schemas/APIKeySRApplied"
+          },
+          "sr_checked_at": {
+            "description": "When the SR was decided at issue (RFC3339), or empty.",
+            "type": "string"
+          },
+          "sr_fields": {
+            "description": "ITSM return values recorded at issue. Omitted when none.",
+            "items": {
+              "$ref": "#/components/schemas/APIKeySRField"
+            },
+            "type": "array"
+          },
+          "sr_number": {
+            "description": "ITSM SR the key was issued under; empty when issued without one (including keys from before SR recording). Rotation keeps the predecessor's SR.",
+            "type": "string"
+          },
+          "sr_status": {
+            "description": "verified: the ITSM approved it; not_verified: entered while checking was off; check_unavailable: issued without a check because the ITSM was unreachable and the policy allows that.",
+            "enum": [
+              "verified",
+              "not_verified",
+              "check_unavailable",
+              ""
+            ],
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -8789,6 +9471,9 @@
           "revoked_at",
           "created_at",
           "revision",
+          "sr_number",
+          "sr_status",
+          "sr_checked_at",
           "scopes",
           "allowed_ips",
           "allowed_models",
@@ -19053,6 +19738,7 @@
               "prompts.library",
               "prompts.regression",
               "access.users",
+              "access.itsm_sr",
               "governance.policies",
               "governance.remediation",
               "governance.reports",
@@ -19139,6 +19825,7 @@
               "prompts.library",
               "prompts.regression",
               "access.users",
+              "access.itsm_sr",
               "governance.policies",
               "governance.remediation",
               "governance.reports",
@@ -19217,7 +19904,7 @@
             "items": {
               "$ref": "#/components/schemas/UITelemetryFeatureCount"
             },
-            "maxItems": 58,
+            "maxItems": 59,
             "type": "array"
           },
           "from": {
@@ -21514,10 +22201,18 @@
         ]
       },
       "post": {
+        "description": "Issues a key and returns its secret once. sr_number carries the ITSM SR the key is issued under: required when the ITSM SR policy requires it on this route (sr_required), checked against the ITSM when the policy says so (only JSON result=true issues), and its configured return values narrow the key (limits, scopes, models, expiry). The 201 body's sr member reports the SR, its status, return values and what was applied (null without an SR). SR errors: 400 sr_required/sr_invalid_format, 403 sr_rejected, 409 sr_in_use, 422 sr_field_missing/sr_field_invalid, 502 sr_check_invalid_response, 503 sr_check_unavailable/sr_config_incomplete.",
         "operationId": "post__admin_api_keys",
         "responses": {
-          "200": {
-            "description": "OK"
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
           }
         },
         "security": [
@@ -21526,6 +22221,113 @@
           }
         ],
         "summary": "List / create API keys",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/api-keys/sr-check": {
+      "post": {
+        "description": "Checks an SR number before issuing a key, exactly as the issue would, without issuing. ITSM outcomes (approved, rejected, unreachable, unusable answer, unusable return values) are a 200 result with issuable; a missing or malformed number, an SR already backing an active key (unique_active) or an incomplete policy is an error. Checks and issues that reach the ITSM share a budget of 20 per caller per minute (per instance). A team_admin may check only for users of its own team.",
+        "operationId": "post__admin_api_keys_sr_check",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ITSMSRCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ITSMSRCheckResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "SR number required or malformed (sr_required, sr_invalid_format)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Self-service keys disabled"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "SR already backs an active key (sr_in_use)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Too many checks (sr_check_rate_limited)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy unreadable or incomplete (sr_config_unavailable, sr_config_incomplete)"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check an ITSM SR number before issuing a key",
         "tags": [
           "admin"
         ]
@@ -27432,6 +28234,245 @@
           }
         ],
         "summary": "IP detail",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/itsm-sr/config": {
+      "get": {
+        "description": "The ITSM SR policy for API key issuance. Before an administrator saves one, the default policy is returned with source=default (required on every route unless ITSM_SR_REQUIRED=false). The check URL credential is never returned; verify.auth.key_set says whether one is stored.",
+        "operationId": "get__admin_itsm_sr_config",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ITSMSRConfigState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy could not be read"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ITSM SR policy for API key issuance",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Replaces the policy when expected_version still matches. auth_key omitted or null keeps the stored credential, an empty string clears it, a value replaces it (sealed with the gateway cipher). Moving the check URL to another host while keeping a stored credential is refused: the credential must be re-entered. team_admin cannot change the policy.",
+        "operationId": "put__admin_itsm_sr_config",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ITSMSRConfigWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ITSMSRConfigState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Invalid policy (message names the item)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Caller may not change the policy"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy changed since it was read"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy not saved"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ITSM SR policy for API key issuance",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/itsm-sr/test": {
+      "post": {
+        "description": "Checks one SR number against the ITSM with the saved policy or a draft (config). The stored credential is used only when the draft's check URL has the saved host; otherwise auth_key must be supplied. Returns the outcome, request URL, HTTP status, latency, each return field and the first 4 KiB of the answer. Nothing is saved.",
+        "operationId": "post__admin_itsm_sr_test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ITSMSRTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ITSMSRTestResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Invalid SR number or draft policy"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Caller may not test the policy"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy could not be read"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Test the ITSM SR check against one SR number",
         "tags": [
           "admin"
         ]
@@ -52394,10 +53435,18 @@
         ]
       },
       "post": {
+        "description": "Issues a key and returns its secret once. sr_number carries the ITSM SR the key is issued under: required when the ITSM SR policy requires it on this route (sr_required), checked against the ITSM when the policy says so (only JSON result=true issues), and its configured return values narrow the key (limits, scopes, models, expiry). The 201 body's sr member reports the SR, its status, return values and what was applied (null without an SR). SR errors: 400 sr_required/sr_invalid_format, 403 sr_rejected, 409 sr_in_use, 422 sr_field_missing/sr_field_invalid, 502 sr_check_invalid_response, 503 sr_check_unavailable/sr_config_incomplete.",
         "operationId": "post__me_keys",
         "responses": {
-          "200": {
-            "description": "OK"
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
           }
         },
         "security": [
@@ -52406,6 +53455,113 @@
           }
         ],
         "summary": "List / issue the caller's own API keys",
+        "tags": [
+          "self-service"
+        ]
+      }
+    },
+    "/me/keys/sr-check": {
+      "post": {
+        "description": "Checks an SR number before issuing a key, exactly as the issue would, without issuing. ITSM outcomes (approved, rejected, unreachable, unusable answer, unusable return values) are a 200 result with issuable; a missing or malformed number, an SR already backing an active key (unique_active) or an incomplete policy is an error. Checks and issues that reach the ITSM share a budget of 20 per caller per minute (per instance). A team_admin may check only for users of its own team.",
+        "operationId": "post__me_keys_sr_check",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ITSMSRCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ITSMSRCheckResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "SR number required or malformed (sr_required, sr_invalid_format)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Self-service keys disabled"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "SR already backs an active key (sr_in_use)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Too many checks (sr_check_rate_limited)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Policy unreadable or incomplete (sr_config_unavailable, sr_config_incomplete)"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check an ITSM SR number before issuing a key",
         "tags": [
           "self-service"
         ]

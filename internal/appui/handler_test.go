@@ -364,3 +364,27 @@ func TestHandlerDoesNotOwnOtherRoutes(t *testing.T) {
 		}
 	}
 }
+
+// The user guides are PDFs opened in the browser's own viewer, which the app policy's
+// object-src 'none' can block. They keep framing, nosniff and no-referrer protection.
+func TestGuidePDFIsServedForTheBuiltInViewer(t *testing.T) {
+	files := testFiles()
+	files["guides/api-key-issuance-guide.pdf"] = &fstest.MapFile{Data: []byte("%PDF-1.7\n"), ModTime: time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC)}
+	response := performRequest(t, NewHandler(files, Options{}), http.MethodGet, "/app/guides/api-key-issuance-guide.pdf")
+	if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "application/pdf" {
+		t.Fatalf("status %d type %q", response.Code, response.Header().Get("Content-Type"))
+	}
+	csp := response.Header().Get("Content-Security-Policy")
+	if strings.Contains(csp, "object-src") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Fatalf("PDF CSP = %q", csp)
+	}
+	if response.Header().Get("X-Frame-Options") != "DENY" || response.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("PDF must keep the framing and sniffing protections")
+	}
+	if got := response.Header().Get("Content-Disposition"); got != `inline; filename="api-key-issuance-guide.pdf"` {
+		t.Fatalf("Content-Disposition = %q", got)
+	}
+	if index := performRequest(t, NewHandler(files, Options{}), http.MethodGet, "/app/"); !strings.Contains(index.Header().Get("Content-Security-Policy"), "object-src 'none'") {
+		t.Fatal("the app keeps its policy")
+	}
+}

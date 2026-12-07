@@ -17,6 +17,25 @@ describe("키 수정 오류 안내", () => {
     expect(message).toContain(expected);
     expect(message).not.toContain("private response");
   });
+  it("ITSM SR 범위를 넘는 권한 변경과 SR을 이미 쓰는 키의 재사용을 알려 준다", () => {
+    const scope = keyEditError(
+      new AppError("SR이 허용한 범위: chat:completion", {
+        kind: "permission",
+        status: 403,
+        code: "sr_scope_exceeded",
+      }),
+      "저장하지 못했습니다.",
+    );
+    expect(scope).toBe(
+      "ITSM SR이 허용한 API 범위를 넘을 수 없습니다. 서버 안내: SR이 허용한 범위: chat:completion",
+    );
+    const inUse = keyEditError(
+      new AppError("private response", { kind: "http", status: 409, code: "sr_in_use" }),
+      "저장하지 못했습니다.",
+    );
+    expect(inUse).toMatch(/다른 키를 먼저 중지하거나 폐기하세요/u);
+    expect(inUse).not.toContain("private response");
+  });
   it.each(["network", "timeout"] as const)("%s 실패에 자동 재시도를 안내하지 않는다", (kind) => {
     expect(keyEditError(new AppError("private response", { kind }), "오류")).toContain("재전송하지 말고");
   });

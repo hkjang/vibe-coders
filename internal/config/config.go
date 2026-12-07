@@ -42,9 +42,18 @@ type Config struct {
 	RedTeam     RedTeamConfig
 	Quota       QuotaConfig
 	Keycloak    KeycloakConfig
+	ITSM        ITSMConfig
 	// RuntimeReloadInterval is how often each pod polls the DB for admin-settings changes made on
 	// other pods (multi-replica convergence). 0 disables polling (single-pod / local dev).
 	RuntimeReloadInterval time.Duration
+}
+
+// ITSMConfig is the starting point of the ITSM SR policy for API key issuance. Once an
+// administrator saves the policy (/admin/itsm-sr/config) the stored policy wins.
+type ITSMConfig struct {
+	// SRRequired makes an ITSM SR number mandatory for every API key issue route until
+	// an administrator decides otherwise (ITSM_SR_REQUIRED, default true).
+	SRRequired bool
 }
 
 // KeycloakConfig configures OIDC SSO via Keycloak (Authorization Code + PKCE). When
@@ -616,6 +625,9 @@ func Load() (Config, error) {
 		},
 		Skills: SkillsConfig{
 			Enforcement: getEnv("SKILLS_ENFORCEMENT", "warn"),
+		},
+		ITSM: ITSMConfig{
+			SRRequired: boolEnv("ITSM_SR_REQUIRED", true),
 		},
 		Limits: LimitsConfig{
 			MaxOutputTokens: intEnv("LIMITS_MAX_OUTPUT_TOKENS", 0),

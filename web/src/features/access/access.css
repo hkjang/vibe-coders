@@ -160,3 +160,11 @@
   min-width: 11rem;
   overflow-wrap: break-word;
 }
+.access-key-sr {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}

@@ -172,3 +172,49 @@ it("정확한 선택 항목을 기존 화면 링크에 보존한다", async () =
     "/admin#/users?resource=key&id=key_one",
   );
 });
+
+it("ITSM SR 번호·확인 상태·확인 시각·반환 값·적용 값을 보여 준다", async () => {
+  const srRow = apiKeyPublicSchema.parse({
+    ...row,
+    id: "key_sr",
+    name: "SR 키",
+    sr_number: "SR-2026-000123",
+    sr_status: "verified",
+    sr_checked_at: "2026-12-07T01:00:00Z",
+    sr_fields: [
+      { key: "purpose", label: "활용 목적", value: "고객 상담 요약" },
+      { key: "api", label: "활용 API 종류", value: "chat" },
+    ],
+    sr_applied: {
+      rpm: 60,
+      monthly_tokens: 5_000_000,
+      scopes: ["chat:completion"],
+      expires_at: "2027-03-31T14:59:59Z",
+    },
+  });
+  setup("/access/users?tab=keys&api_key_id=key_sr", () => ({ api_keys: [srRow] }));
+  const panel = within(await screen.findByRole("dialog", { name: "API 키 상세" }));
+  expect(await panel.findByText("ITSM SR")).toBeVisible();
+  expect(await panel.findByText("고객 상담 요약")).toBeVisible();
+  expect(panel.getByText("SR-2026-000123")).toBeVisible();
+  expect(panel.getByText("ITSM 확인됨")).toBeVisible();
+  expect(panel.getByText(/확인 2026-12-07 10:00/u)).toBeVisible();
+  expect(panel.getByText("고객 상담 요약")).toBeVisible();
+  expect(panel.getByText("chat")).toBeVisible();
+  expect(panel.getByText("60회")).toBeVisible();
+  expect(panel.getByText("5,000,000토큰")).toBeVisible();
+  expect(panel.getByText("대화 생성 (chat:completion)")).toBeVisible();
+});
+
+it("SR을 기록하지 않는 이전 서버의 키에는 SR 항목을 두지 않고, SR 없이 발급된 키는 SR 없음으로 보여 준다", async () => {
+  const { unmount } = setup("/access/users?tab=keys&api_key_id=key_one", () => ({ api_keys: [row] }));
+  const panel = within(await screen.findByRole("dialog", { name: "API 키 상세" }));
+  await panel.findByText("key_one");
+  expect(panel.queryByText("ITSM SR")).not.toBeInTheDocument();
+  unmount();
+  const plain = apiKeyPublicSchema.parse({ ...row, sr_number: "", sr_status: "", sr_checked_at: "" });
+  setup("/access/users?tab=keys&api_key_id=key_one", () => ({ api_keys: [plain] }));
+  const next = within(await screen.findByRole("dialog", { name: "API 키 상세" }));
+  expect(await next.findByText("ITSM SR")).toBeVisible();
+  expect(next.getByText("SR 없음")).toBeVisible();
+});

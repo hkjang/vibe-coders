@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -70,6 +71,11 @@ func (s *Server) rotateSelfServiceKey(w http.ResponseWriter, r *http.Request, me
 	if err != nil {
 		writeOpenAIError(w, http.StatusInternalServerError, "could not confirm key rotation; check current keys before retrying", "server_error", "key_rotate_failed")
 		return
+	}
+	// The replacement inherited the key's own rate override; enforce it now rather
+	// than at the next periodic reload.
+	if err := s.reloadRateOverrides(r.Context()); err != nil {
+		slog.Warn("reload rate limit overrides after a key rotation failed", "error", err)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"rotated_from":  existing.ID,

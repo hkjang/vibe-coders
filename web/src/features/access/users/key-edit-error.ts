@@ -1,8 +1,17 @@
+import { srServerReason } from "@/features/access/sr/sr-model";
 import { isAppError } from "@/shared/api/error";
 import { safeAppErrorMessage } from "@/shared/errors/operational-messages";
 
 export function keyEditError(error: unknown, fallback: string): string {
   if (!isAppError(error)) return fallback;
+  // Re-enabling a key whose SR already backs another active key (one active key per SR).
+  if (error.code === "sr_in_use")
+    return "이 키의 ITSM SR을 다른 사용 중인 키가 쓰고 있어 다시 사용으로 바꾸지 않았습니다. 같은 SR로는 활성 키를 하나만 둘 수 있으니 다른 키를 먼저 중지하거나 폐기하세요.";
+  // A scope beyond what the key's ITSM SR allowed; the server names the allowed scopes.
+  if (error.code === "sr_scope_exceeded") {
+    const reason = srServerReason(error);
+    return `ITSM SR이 허용한 API 범위를 넘을 수 없습니다.${reason ? ` 서버 안내: ${reason}` : ""}`;
+  }
   if (error.kind === "aborted" && error.code === "key_edit_review_required")
     return "최신 키 정보, 변경 사유와 변경 내용 확인을 다시 검토하세요.";
   if (error.kind === "http") {

@@ -387,6 +387,7 @@ $env:PROXY_API_KEYS="dev:dev-proxy-key:alice:platform,team:team-proxy-key:bob:ba
 | `AUTH_ENABLED` | `false` | `true`면 Admin API는 JWT, OpenAI/MCP API는 scope 정책이 있는 API key를 요구 |
 | `AUTH_JWT_SECRET` | 없음 | `AUTH_ENABLED=true`일 때 필수 JWT 서명 secret |
 | `SELF_SERVICE_KEYS_ENABLED` | `false` | `true`면 사용자가 `/me/keys`로 본인 API Key를 직접 발급·회전·폐기(본인 스코프 이내) |
+| `ITSM_SR_REQUIRED` | `true` | API 키 발급 때 ITSM SR 번호를 필수로 받는 초기 정책(모든 발급 경로). 관리자가 콘솔 **ITSM SR 연동**에서 설정을 저장하면 저장된 설정이 우선합니다. 확인 URL·인증·반환 필드는 콘솔에서 정합니다 — `docs/ADMIN_GUIDE.md` 4.1 |
 | `AUTH_ACCESS_TOKEN_TTL` | `15m` | admin JWT access token TTL |
 | `AUTH_REFRESH_TOKEN_TTL` | `168h` | refresh token TTL. refresh 시 rotation 및 이전 토큰 폐기 |
 | `AUTH_API_KEY_PREFIX` | `vc_sk_` | 일반 API key 자동 생성 prefix |

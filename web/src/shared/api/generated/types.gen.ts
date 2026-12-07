@@ -4,10 +4,33 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * What the SR's return values set on the key. Absent members were not set. Values only ever narrow the key.
+ */
+export type ApiKeySrApplied = {
+    allowed_models?: Array<string>;
+    budget_krw?: number;
+    daily_krw?: number;
+    daily_tokens?: number;
+    expires_at?: string;
+    monthly_krw?: number;
+    monthly_tokens?: number;
+    rpm?: number;
+    scopes?: Array<string>;
+    tpm?: number;
+};
+
+export type ApiKeySrField = {
+    key: string;
+    label: string;
+    value: string;
+};
+
 export type AdminKeyCatalog = {
     api_keys: Array<MeKeyPublic>;
     edit_review_supported: boolean;
     revoke_review_supported: boolean;
+    sr_policy?: ItsmsrPolicy;
 };
 
 export type AdminKeyEditReview = {
@@ -1510,6 +1533,167 @@ export type IpUsageSummary = {
     tokens: number;
 };
 
+export type ItsmsrCheckRequest = {
+    name?: string;
+    /**
+     * Admin check only.
+     */
+    role?: string;
+    scopes?: Array<string>;
+    /**
+     * Admin check only.
+     */
+    service_account_id?: string;
+    sr_number: string;
+    /**
+     * Admin check only: the key's user.
+     */
+    user_id?: string;
+};
+
+export type ItsmsrCheckResult = {
+    applied: ApiKeySrApplied;
+    fields: Array<ItsmsrFieldValue>;
+    issuable: boolean;
+    message: string;
+    outcome: 'verified' | 'not_checked' | 'rejected' | 'unavailable' | 'invalid_response' | 'field_error';
+    sr_number: string;
+    status: 'verified' | 'not_verified' | 'check_unavailable' | '';
+};
+
+export type ItsmsrConfig = {
+    fields: Array<ItsmsrField>;
+    help_text: string;
+    label: string;
+    /**
+     * Optional RE2 the SR number must match.
+     */
+    pattern: string;
+    placeholder: string;
+    required: boolean;
+    routes: Array<'admin_console' | 'self_service' | 'service_account' | 'api'>;
+    /**
+     * Only one active, unexpired key per SR (rotation keeps the SR of its predecessor).
+     */
+    unique_active: boolean;
+    verify: {
+        auth: {
+            enabled: boolean;
+            header: string;
+            readonly key_set: boolean;
+            scheme: string;
+        };
+        enabled: boolean;
+        message_path: string;
+        method: 'GET' | 'POST';
+        /**
+         * When the ITSM is unreachable (timeout, connection failure, 5xx): reject the issue, or issue without a check and record check_unavailable. A rejection, an ITSM 429, a full gateway check cap or an answer cut off mid-body never issue.
+         */
+        on_error: 'reject' | 'allow';
+        /**
+         * Path of the approval flag; only JSON true with a 2xx status approves.
+         */
+        result_path: string;
+        /**
+         * Also send requester_id, requester_email, key_name and route.
+         */
+        send_requester: boolean;
+        /**
+         * GET query parameter (unless {sr} is in the URL) or POST JSON body field carrying the SR number. Default sr_id.
+         */
+        sr_param: string;
+        timeout_ms: number;
+        /**
+         * Absolute http(s) URL; {sr} is replaced by the escaped SR number.
+         */
+        url: string;
+    };
+};
+
+export type ItsmsrConfigState = {
+    config: ItsmsrConfig;
+    source: 'default' | 'db';
+    updated_at: string;
+    updated_by: string;
+    version: number;
+};
+
+export type ItsmsrConfigWrite = {
+    config: ItsmsrConfig;
+    expected_version: number;
+};
+
+export type ItsmsrField = {
+    /**
+     * rpm/tpm/daily_tokens/monthly_tokens/daily_krw/monthly_krw/budget_krw/expires_in_days need type number, scopes/allowed_models need list, expires_at needs string. One field per target.
+     */
+    apply: 'none' | 'rpm' | 'tpm' | 'daily_tokens' | 'monthly_tokens' | 'daily_krw' | 'monthly_krw' | 'budget_krw' | 'scopes' | 'allowed_models' | 'expires_at' | 'expires_in_days';
+    key: string;
+    label: string;
+    /**
+     * Dotted JSON path in the ITSM answer; a numeric segment indexes an array.
+     */
+    path: string;
+    required: boolean;
+    type: 'string' | 'number' | 'boolean' | 'list';
+    /**
+     * ITSM value → gateway value for string and list fields.
+     */
+    value_map?: {
+        [key: string]: string;
+    };
+};
+
+export type ItsmsrFieldValue = {
+    apply: 'none' | 'rpm' | 'tpm' | 'daily_tokens' | 'monthly_tokens' | 'daily_krw' | 'monthly_krw' | 'budget_krw' | 'scopes' | 'allowed_models' | 'expires_at' | 'expires_in_days';
+    error: string;
+    key: string;
+    label: string;
+    value: string;
+};
+
+export type ItsmsrPolicy = {
+    fields: Array<{
+        apply: 'none' | 'rpm' | 'tpm' | 'daily_tokens' | 'monthly_tokens' | 'daily_krw' | 'monthly_krw' | 'budget_krw' | 'scopes' | 'allowed_models' | 'expires_at' | 'expires_in_days';
+        key: string;
+        label: string;
+    }>;
+    help_text: string;
+    label: string;
+    pattern: string;
+    placeholder: string;
+    /**
+     * Whether this catalog's issue route needs an SR (self_service for /me/keys, the caller's admin route for /admin/api-keys).
+     */
+    required: boolean;
+    required_routes: Array<'admin_console' | 'self_service' | 'service_account' | 'api'>;
+    unique_active: boolean;
+    verify_enabled: boolean;
+};
+
+export type ItsmsrTestRequest = {
+    config?: ItsmsrConfig;
+    sr_number: string;
+};
+
+export type ItsmsrTestResult = {
+    applied: ApiKeySrApplied;
+    detail: string;
+    fields: Array<ItsmsrFieldValue>;
+    http_status: number;
+    issuable: boolean;
+    latency_ms: number;
+    message: string;
+    outcome: 'verified' | 'not_checked' | 'rejected' | 'unavailable' | 'invalid_response' | 'field_error';
+    request_url: string;
+    /**
+     * First 4 KiB of the ITSM answer.
+     */
+    response_preview: string;
+    sr_number: string;
+    status: 'verified' | 'not_verified' | 'check_unavailable' | '';
+};
+
 export type IncidentActivityResponse = {
     current_hour: number;
     generated_at: string;
@@ -2427,6 +2611,7 @@ export type MeKeyCatalog = {
     api_keys: Array<MeKeyPublic>;
     grantable_scopes: Array<string>;
     role: string;
+    sr_policy?: ItsmsrPolicy;
 };
 
 export type MeKeyPublic = {
@@ -2472,6 +2657,23 @@ export type MeKeyPublic = {
     rotated_from?: string;
     scopes: Array<string>;
     service_account_id: string;
+    sr_applied?: ApiKeySrApplied;
+    /**
+     * When the SR was decided at issue (RFC3339), or empty.
+     */
+    sr_checked_at: string;
+    /**
+     * ITSM return values recorded at issue. Omitted when none.
+     */
+    sr_fields?: Array<ApiKeySrField>;
+    /**
+     * ITSM SR the key was issued under; empty when issued without one (including keys from before SR recording). Rotation keeps the predecessor's SR.
+     */
+    sr_number: string;
+    /**
+     * verified: the ITSM approved it; not_verified: entered while checking was off; check_unavailable: issued without a check because the ITSM was unreachable and the policy allows that.
+     */
+    sr_status: 'verified' | 'not_verified' | 'check_unavailable' | '';
     status: string;
     team: string;
     user_id: string;
@@ -5506,7 +5708,7 @@ export type UiTelemetryEventRequest = ({
     event?: 'page_load';
 }) & {
     event: 'visit' | 'legacy_fallback' | 'page_load';
-    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'access.itsm_sr' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
     load_ms?: number;
     /**
      * 128-bit cryptographically random per-feature visit nonce. Never derive from identity or persist in browser storage. Server retains only its SHA-256 hash.
@@ -5515,7 +5717,7 @@ export type UiTelemetryEventRequest = ({
 };
 
 export type UiTelemetryFeatureCount = {
-    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
+    feature_id: 'overview' | 'me.home' | 'my.dashboard' | 'my.playground' | 'my.keys' | 'my.usage' | 'my.cost' | 'my.capacity' | 'my.logs' | 'my.spend_limits' | 'my.rate_limits' | 'my.notices' | 'my.feedback' | 'my.contact' | 'my.docs' | 'team.home' | 'gateway.health' | 'gateway.providers' | 'gateway.models' | 'gateway.chat' | 'routing.rules' | 'routing.dynamic' | 'observability.requests' | 'observability.traces' | 'observability.sessions' | 'observability.io' | 'observability.xview' | 'observability.llm' | 'observability.probes' | 'prompts.lab' | 'prompts.library' | 'prompts.regression' | 'access.users' | 'access.itsm_sr' | 'governance.policies' | 'governance.remediation' | 'governance.reports' | 'governance.assets' | 'mcp.overview' | 'mcp.gateway' | 'agents.registry' | 'agents.workflows' | 'agents.apps' | 'agents.skills' | 'text2sql.overview' | 'data.warehouse' | 'data.products' | 'insights.usage' | 'insights.classification' | 'finops.overview' | 'security.overview' | 'security.dlp' | 'security.redteam' | 'security.sandbox' | 'system.health' | 'system.secrets' | 'system.settings' | 'system.support' | 'finops.limits';
     legacy_opens: number;
     load_max_ms?: number;
     load_samples?: number;
@@ -6007,6 +6209,77 @@ export type WorkflowRunMetadata = {
     workflow_name?: string;
 };
 
+export type ItsmsrConfigWritable = {
+    fields: Array<ItsmsrField>;
+    help_text: string;
+    label: string;
+    /**
+     * Optional RE2 the SR number must match.
+     */
+    pattern: string;
+    placeholder: string;
+    required: boolean;
+    routes: Array<'admin_console' | 'self_service' | 'service_account' | 'api'>;
+    /**
+     * Only one active, unexpired key per SR (rotation keeps the SR of its predecessor).
+     */
+    unique_active: boolean;
+    verify: {
+        auth: {
+            enabled: boolean;
+            header: string;
+            scheme: string;
+        };
+        enabled: boolean;
+        message_path: string;
+        method: 'GET' | 'POST';
+        /**
+         * When the ITSM is unreachable (timeout, connection failure, 5xx): reject the issue, or issue without a check and record check_unavailable. A rejection, an ITSM 429, a full gateway check cap or an answer cut off mid-body never issue.
+         */
+        on_error: 'reject' | 'allow';
+        /**
+         * Path of the approval flag; only JSON true with a 2xx status approves.
+         */
+        result_path: string;
+        /**
+         * Also send requester_id, requester_email, key_name and route.
+         */
+        send_requester: boolean;
+        /**
+         * GET query parameter (unless {sr} is in the URL) or POST JSON body field carrying the SR number. Default sr_id.
+         */
+        sr_param: string;
+        timeout_ms: number;
+        /**
+         * Absolute http(s) URL; {sr} is replaced by the escaped SR number.
+         */
+        url: string;
+    };
+};
+
+export type ItsmsrConfigStateWritable = {
+    config: ItsmsrConfigWritable;
+    source: 'default' | 'db';
+    updated_at: string;
+    updated_by: string;
+    version: number;
+};
+
+export type ItsmsrConfigWriteWritable = {
+    /**
+     * Omitted or null keeps, empty clears, a value replaces the stored credential.
+     */
+    auth_key?: string | null;
+    config: ItsmsrConfigWritable;
+    expected_version: number;
+};
+
+export type ItsmsrTestRequestWritable = {
+    auth_key?: string;
+    config?: ItsmsrConfigWritable;
+    sr_number: string;
+};
+
 /**
  * Full replacement of the non-secret configuration, not a partial update. Only client_secret, role_map, and expected_version have omission semantics.
  */
@@ -6445,12 +6718,72 @@ export type PostAdminApiKeysData = {
     url: '/admin/api-keys';
 };
 
+export type PostAdminApiKeysErrors = {
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminApiKeysError = PostAdminApiKeysErrors[keyof PostAdminApiKeysErrors];
+
 export type PostAdminApiKeysResponses = {
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminApiKeysResponse = PostAdminApiKeysResponses[keyof PostAdminApiKeysResponses];
+
+export type PostAdminApiKeysSrCheckData = {
+    body: ItsmsrCheckRequest;
+    path?: never;
+    query?: never;
+    url: '/admin/api-keys/sr-check';
+};
+
+export type PostAdminApiKeysSrCheckErrors = {
+    /**
+     * SR number required or malformed (sr_required, sr_invalid_format)
+     */
+    400: AppError;
+    /**
+     * Authentication required
+     */
+    401: AppError;
+    /**
+     * Self-service keys disabled
+     */
+    404: AppError;
+    /**
+     * SR already backs an active key (sr_in_use)
+     */
+    409: AppError;
+    /**
+     * Too many checks (sr_check_rate_limited)
+     */
+    429: AppError;
+    /**
+     * Policy unreadable or incomplete (sr_config_unavailable, sr_config_incomplete)
+     */
+    503: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminApiKeysSrCheckError = PostAdminApiKeysSrCheckErrors[keyof PostAdminApiKeysSrCheckErrors];
+
+export type PostAdminApiKeysSrCheckResponses = {
     /**
      * OK
      */
-    200: unknown;
+    200: ItsmsrCheckResult;
 };
+
+export type PostAdminApiKeysSrCheckResponse = PostAdminApiKeysSrCheckResponses[keyof PostAdminApiKeysSrCheckResponses];
 
 export type DeleteAdminApiKeysIdData = {
     body?: AdminKeyRevokeRequest;
@@ -9551,6 +9884,125 @@ export type GetAdminIpsIpResponses = {
 };
 
 export type GetAdminIpsIpResponse = GetAdminIpsIpResponses[keyof GetAdminIpsIpResponses];
+
+export type GetAdminItsmSrConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/itsm-sr/config';
+};
+
+export type GetAdminItsmSrConfigErrors = {
+    /**
+     * Authentication required
+     */
+    401: AppError;
+    /**
+     * Policy could not be read
+     */
+    503: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminItsmSrConfigError = GetAdminItsmSrConfigErrors[keyof GetAdminItsmSrConfigErrors];
+
+export type GetAdminItsmSrConfigResponses = {
+    /**
+     * OK
+     */
+    200: ItsmsrConfigState;
+};
+
+export type GetAdminItsmSrConfigResponse = GetAdminItsmSrConfigResponses[keyof GetAdminItsmSrConfigResponses];
+
+export type PutAdminItsmSrConfigData = {
+    body: ItsmsrConfigWriteWritable;
+    path?: never;
+    query?: never;
+    url: '/admin/itsm-sr/config';
+};
+
+export type PutAdminItsmSrConfigErrors = {
+    /**
+     * Invalid policy (message names the item)
+     */
+    400: AppError;
+    /**
+     * Authentication required
+     */
+    401: AppError;
+    /**
+     * Caller may not change the policy
+     */
+    403: AppError;
+    /**
+     * Policy changed since it was read
+     */
+    409: AppError;
+    /**
+     * Policy not saved
+     */
+    500: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PutAdminItsmSrConfigError = PutAdminItsmSrConfigErrors[keyof PutAdminItsmSrConfigErrors];
+
+export type PutAdminItsmSrConfigResponses = {
+    /**
+     * OK
+     */
+    200: ItsmsrConfigState;
+};
+
+export type PutAdminItsmSrConfigResponse = PutAdminItsmSrConfigResponses[keyof PutAdminItsmSrConfigResponses];
+
+export type PostAdminItsmSrTestData = {
+    body: ItsmsrTestRequestWritable;
+    path?: never;
+    query?: never;
+    url: '/admin/itsm-sr/test';
+};
+
+export type PostAdminItsmSrTestErrors = {
+    /**
+     * Invalid SR number or draft policy
+     */
+    400: AppError;
+    /**
+     * Authentication required
+     */
+    401: AppError;
+    /**
+     * Caller may not test the policy
+     */
+    403: AppError;
+    /**
+     * Policy could not be read
+     */
+    503: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostAdminItsmSrTestError = PostAdminItsmSrTestErrors[keyof PostAdminItsmSrTestErrors];
+
+export type PostAdminItsmSrTestResponses = {
+    /**
+     * OK
+     */
+    200: ItsmsrTestResult;
+};
+
+export type PostAdminItsmSrTestResponse = PostAdminItsmSrTestResponses[keyof PostAdminItsmSrTestResponses];
 
 export type PostAdminJourneyProbeData = {
     body?: never;
@@ -22770,12 +23222,72 @@ export type PostMeKeysData = {
     url: '/me/keys';
 };
 
+export type PostMeKeysErrors = {
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMeKeysError = PostMeKeysErrors[keyof PostMeKeysErrors];
+
 export type PostMeKeysResponses = {
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMeKeysResponse = PostMeKeysResponses[keyof PostMeKeysResponses];
+
+export type PostMeKeysSrCheckData = {
+    body: ItsmsrCheckRequest;
+    path?: never;
+    query?: never;
+    url: '/me/keys/sr-check';
+};
+
+export type PostMeKeysSrCheckErrors = {
+    /**
+     * SR number required or malformed (sr_required, sr_invalid_format)
+     */
+    400: AppError;
+    /**
+     * Authentication required
+     */
+    401: AppError;
+    /**
+     * Self-service keys disabled
+     */
+    404: AppError;
+    /**
+     * SR already backs an active key (sr_in_use)
+     */
+    409: AppError;
+    /**
+     * Too many checks (sr_check_rate_limited)
+     */
+    429: AppError;
+    /**
+     * Policy unreadable or incomplete (sr_config_unavailable, sr_config_incomplete)
+     */
+    503: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type PostMeKeysSrCheckError = PostMeKeysSrCheckErrors[keyof PostMeKeysSrCheckErrors];
+
+export type PostMeKeysSrCheckResponses = {
     /**
      * OK
      */
-    200: unknown;
+    200: ItsmsrCheckResult;
 };
+
+export type PostMeKeysSrCheckResponse = PostMeKeysSrCheckResponses[keyof PostMeKeysSrCheckResponses];
 
 export type DeleteMeKeysIdData = {
     body?: never;

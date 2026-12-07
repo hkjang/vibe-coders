@@ -247,6 +247,10 @@ func (h *handler) serveFile(w http.ResponseWriter, r *http.Request, name string,
 	if contentType := mime.TypeByExtension(strings.ToLower(path.Ext(name))); contentType != "" {
 		w.Header().Set("Content-Type", contentType)
 	}
+	if strings.EqualFold(path.Ext(name), ".pdf") {
+		w.Header().Set("Content-Security-Policy", pdfContentSecurityPolicy)
+		w.Header().Set("Content-Disposition", `inline; filename="`+path.Base(name)+`"`)
+	}
 
 	representation := data
 	if compressibleAsset(name) {

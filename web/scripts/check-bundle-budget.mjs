@@ -32,6 +32,10 @@ export const INTERACTIVE_FEATURES = {
   "src/shared/data-table/DataTableSettingsDialog.tsx": { rawBytes: 12_000, wireBytes: 6_000 },
   "src/features/routing/rules/RoutingOrderDialog.tsx": { rawBytes: 40_000, wireBytes: 15_000 },
   "src/features/routing/rules/RoutingRuleCreateDialog.tsx": { rawBytes: 30_000, wireBytes: 12_000 },
+  // The API key issue form with its ITSM SR check; zod is most of it (about 71 KB raw now).
+  "src/features/access/users/ApiKeyCreateDialog.tsx": { rawBytes: 85_000, wireBytes: 35_000 },
+  // A key's ITSM SR values (detail sheet, issue result, "받은 값 보기").
+  "src/features/access/sr/SrRecordView.tsx": { rawBytes: 18_000, wireBytes: 9_000 },
 };
 
 // Keep this allowlist aligned with internal/appui/handler.go: compressibleAsset.

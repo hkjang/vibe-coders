@@ -1,3 +1,4 @@
+import { isSrError, srErrorMessage } from "@/features/access/sr/sr-errors";
 import { isAppError } from "@/shared/api/error";
 import { safeAppErrorMessage } from "@/shared/errors/operational-messages";
 
@@ -12,6 +13,8 @@ const messages = {
 } as const;
 
 export function meKeyErrorMessage(error: unknown, fallback: string): string {
+  // A scope beyond what the key's ITSM SR allowed (sr_scope_exceeded) and the other SR codes.
+  if (isSrError(error)) return srErrorMessage(error, fallback);
   const code = isAppError(error) ? error.code?.trim() : undefined;
   return code && Object.hasOwn(messages, code)
     ? messages[code as keyof typeof messages]

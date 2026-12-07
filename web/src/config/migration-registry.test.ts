@@ -171,6 +171,7 @@ describe("migration registry", () => {
     ["prompts.library", "/app/prompts/library"],
     ["prompts.regression", "/app/prompts/regression"],
     ["access.users", "/app/access/users"],
+    ["access.itsm_sr", "/app/access/itsm-sr"],
     ["governance.policies", "/app/governance/policies"],
     ["governance.remediation", "/app/governance/remediation"],
     ["governance.reports", "/app/governance/reports"],

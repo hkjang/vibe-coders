@@ -87,6 +87,7 @@ type Server struct {
 	skillsRuntime   atomic.Pointer[config.SkillsConfig]     // admin-settings overlay over cfg.Skills
 	limitsRuntime   atomic.Pointer[config.LimitsConfig]     // admin-settings overlay over cfg.Limits
 	keyLimiter      keyRateLimiter                          // per-key requests/tokens per minute (rate_limiter.go)
+	srChecks        srCheckLimiter                          // per-caller ITSM SR checks per minute (itsm_sr_check.go)
 	rateOverrides   atomic.Pointer[rateOverrideSet]         // per-user/per-key rate-limit overrides; nil when none (rate_limit_overrides.go)
 	consoleCatalog  atomic.Pointer[consoleModelCatalog]     // model list of the user console playground (user_console_playground.go)
 	consoleHeavy    consoleInflight                         // per-user cap on concurrent heavy console reads (user_console_api.go)
@@ -333,6 +334,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/admin/app/request-flow", s.handleAppRequestFlow)
 	mux.HandleFunc("/admin/api-keys", s.handleAPIKeys)
 	mux.HandleFunc("/admin/api-keys/", s.handleAPIKeyByID)
+	mux.HandleFunc("/admin/api-keys/sr-check", s.handleAdminSRCheck)
+	mux.HandleFunc("/admin/itsm-sr/config", s.handleITSMSRConfig)
+	mux.HandleFunc("/admin/itsm-sr/test", s.handleITSMSRTest)
 	mux.HandleFunc("/admin/providers", s.handleProviders)
 	mux.HandleFunc("/admin/provider-impact", s.handleProviderImpact)
 	mux.HandleFunc("/admin/provider-connection-test", s.handleProviderConnectionTest)
@@ -611,6 +615,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/me/recommendations/", s.handleMyRecommendationFeedbackByPath)
 	mux.HandleFunc("/me/keys", s.handleMyKeys)
 	mux.HandleFunc("/me/keys/", s.handleMyKeyByID)
+	mux.HandleFunc("/me/keys/sr-check", s.handleMySRCheck)
 	// User console (docs/USER_CONSOLE_DESIGN.md section 3); handlers live in user_console_api.go.
 	mux.HandleFunc("/me/usage", s.handleMeConsoleUsage)
 	mux.HandleFunc("/me/logs", s.handleMeConsoleLogs)
@@ -1054,7 +1059,8 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 			}
 			keys = filtered
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"api_keys": keys, "revoke_review_supported": true, "edit_review_supported": true})
+		writeJSON(w, http.StatusOK, map[string]any{"api_keys": keys, "revoke_review_supported": true, "edit_review_supported": true,
+			"sr_policy": s.srPolicyFor(r.Context(), s.adminIssueRoute(r, false))})
 	case http.MethodPost:
 		var payload struct {
 			Name             string    `json:"name"`
@@ -1072,6 +1078,7 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 			DeniedProviders  []string  `json:"denied_providers"`
 			BudgetLimitKRW   float64   `json:"budget_limit_krw"`
 			ExpiresAt        string    `json:"expires_at"`
+			SRNumber         string    `json:"sr_number"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 			writeOpenAIError(w, http.StatusBadRequest, "invalid JSON body", "invalid_request_error", "invalid_body")
@@ -1149,6 +1156,17 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 			writeOpenAIError(w, http.StatusForbidden, "cannot assign default scopes for requested role", "permission_error", "scope_denied")
 			return
 		}
+		// The ITSM SR is decided last, after everything the caller could fix locally,
+		// so a rejected form never costs an ITSM call.
+		issuer := s.adminAPIKeyIssuer(r, serviceAccount)
+		sr, errResp := s.issueSR(r.Context(), s.adminSRRoute(r, role, payload.ServiceAccountID, payload.UserID), payload.SRNumber,
+			s.adminSRRequester(r, strings.TrimSpace(payload.UserID), payload.Name),
+			srKeyBase{Scopes: scopes, AllowedModels: payload.AllowedModels, BudgetKRW: payload.BudgetLimitKRW, ExpiresAt: expiry, UserID: strings.TrimSpace(payload.UserID)},
+			"key_"+hashProxyKey(plainKey)[:16])
+		if errResp != nil {
+			writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
+			return
+		}
 		record := store.APIKeyRecord{
 			ID:               "key_" + hashProxyKey(plainKey)[:16],
 			Name:             payload.Name,
@@ -1159,18 +1177,19 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 			ServiceAccountID: strings.TrimSpace(payload.ServiceAccountID),
 			Role:             role,
 			Status:           "active",
-			Scopes:           scopes,
+			Scopes:           sr.App.Scopes,
 			AllowedIPs:       payload.AllowedIPs,
-			AllowedModels:    payload.AllowedModels,
+			AllowedModels:    sr.App.AllowedModels,
 			DeniedModels:     payload.DeniedModels,
 			AllowedProviders: payload.AllowedProviders,
 			DeniedProviders:  payload.DeniedProviders,
-			BudgetLimitKRW:   payload.BudgetLimitKRW,
-			ExpiresAt:        expiry,
-			Issuer:           s.adminAPIKeyIssuer(r, serviceAccount),
+			BudgetLimitKRW:   sr.App.BudgetKRW,
+			ExpiresAt:        sr.App.ExpiresAt,
+			Issuer:           issuer,
+			SR:               sr.Record,
 		}
-		if err := s.db.UpsertAPIKey(r.Context(), record); err != nil {
-			writeOpenAIError(w, http.StatusInternalServerError, err.Error(), "server_error", "api_key_create_failed")
+		if errResp := s.storeIssuedKey(r, record, sr); errResp != nil {
+			writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
 			return
 		}
 		s.auditAdmin(r, "api_key.upsert", "", auditJSON(map[string]any{"id": record.ID, "name": record.Name, "owner": record.Owner, "team": record.Team, "generated": generated}))
@@ -1182,6 +1201,7 @@ func (s *Server) handleAPIKeys(w http.ResponseWriter, r *http.Request) {
 				"scopes": record.Scopes, "allowed_ips": record.AllowedIPs,
 			},
 			"secret": plainKey,
+			"sr":     sr.view(),
 		})
 	default:
 		writeOpenAIError(w, http.StatusMethodNotAllowed, "method not allowed", "invalid_request_error", "method_not_allowed")
@@ -1306,6 +1326,19 @@ func (s *Server) handleAPIKeyByID(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			updated.Scopes = normalized
+			// A team administrator cannot widen a key past what its ITSM SR allowed.
+			if claims, ok := s.currentAccessClaims(r); ok && claims.Role == "team_admin" {
+				if errResp := s.srScopeCap(r.Context(), id, normalized); errResp != nil {
+					writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
+					return
+				}
+			}
+		}
+		if existing.Status != "active" && updated.Status == "active" {
+			if errResp := s.srReactivationConflict(r.Context(), id); errResp != nil {
+				writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
+				return
+			}
 		}
 		if !s.verifyAdminKeyEditReview(w, r, existing, updated, payload.Review) {
 			return

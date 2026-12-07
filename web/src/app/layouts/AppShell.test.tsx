@@ -291,6 +291,19 @@ describe("AppShell", () => {
     expect(screen.getByText("역할: 관리자")).toBeVisible();
   });
 
+  it("opens or downloads the API key issuance guide from the user menu", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByLabelText("사용자 메뉴"));
+    const open = screen.getByRole("link", { name: "API 키 발급 가이드 열기 (PDF, 새 탭)" });
+    expect(open).toHaveAttribute("href", "/app/guides/api-key-issuance-guide.pdf");
+    expect(open).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "API 키 발급 가이드 내려받기 (PDF)" })).toHaveAttribute(
+      "download",
+      "API-키-발급-가이드.pdf",
+    );
+  });
+
   it("does not expose an unknown role code in the user menu", async () => {
     authRuntime.role = "unexpected_private_role";
     const user = userEvent.setup();

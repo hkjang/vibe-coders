@@ -91,16 +91,27 @@ func (s *SQLStore) RotateAPIKey(ctx context.Context, expected APIKeyRecord, newI
 	// identity, status and lifecycle timestamps change; raw secrets never persist.
 	// The replacement's issuer is the authenticated rotating actor, labelled from
 	// the users table as it reads now; the predecessor stays in api_key_rotations.
+	// The ITSM SR the predecessor was issued under carries over unchanged.
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO api_keys
 		(id, name, key_hash, owner, team, user_id, service_account_id, role, status,
 		 scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers,
-		 budget_limit_krw, expires_at, revoked_at, created_at, created_by, created_by_label, created_via)
+		 budget_limit_krw, expires_at, revoked_at, created_at, created_by, created_by_label, created_via,
+		 sr_number, sr_status, sr_checked_at, sr_detail)
 		SELECT ?, name, ?, owner, team, user_id, service_account_id, role, 'active',
 		 scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers,
-		 budget_limit_krw, ?, '', ?, ?, COALESCE((SELECT `+apiKeyIssuerUserLabelSQL+` FROM users WHERE users.id = ?), ?), ?
+		 budget_limit_krw, ?, '', ?, ?, COALESCE((SELECT `+apiKeyIssuerUserLabelSQL+` FROM users WHERE users.id = ?), ?), ?,
+		 sr_number, sr_status, sr_checked_at, sr_detail
 		 FROM api_keys WHERE id = ?`), newID, newHash, formatOptionalTime(expected.ExpiresAt), formatTime(now),
 		created.ActorUserID, created.ActorUserID, created.ActorUserID, APIKeyIssuedRotation, expected.ID)
 	if err != nil {
+		return APIKeyRotationResult{}, err
+	}
+	// The key's own rate-limit override follows it: limits are part of the key's
+	// restrictions (an ITSM SR may have set them), and quotas already follow the
+	// lineage.
+	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO rate_limit_overrides (scope, scope_value, rpm, tpm, note, updated_by, updated_at)
+		SELECT scope, ?, rpm, tpm, note, updated_by, ? FROM rate_limit_overrides WHERE scope = 'api_key' AND scope_value = ?`),
+		newID, formatTime(now), expected.ID); err != nil {
 		return APIKeyRotationResult{}, err
 	}
 	// This lineage is lifecycle state, not audit data: retention must not remove

@@ -17,6 +17,12 @@ export const accessFeatureModules = defineFeatureModules([
     queryKeys: ["tab", "api_key_id", ...ipQueryKeys, ...accountQueryKeys, ...registeredTeamQueryKeys],
   },
   {
+    featureId: "access.itsm_sr",
+    load: () => import("./itsm-sr/ItsmSrPage").then((module) => module.ItsmSrPage),
+    // The settings take no query parameters; the authentication key is never one.
+    queryKeys: [],
+  },
+  {
     featureId: "me.home",
     load: () => import("./me/MePage").then((module) => module.MePage),
     queryKeys: meQueryKeys,

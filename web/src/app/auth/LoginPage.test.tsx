@@ -79,3 +79,20 @@ describe("LoginPage Legacy bridge", () => {
     expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
   });
 });
+
+describe("LoginPage API key guide", () => {
+  it.each(["legacy_token", "session"] as const)(
+    "links the API key issuance guide PDF before sign-in (%s)",
+    (mode) => {
+      authRuntime.authenticationMode = mode;
+      renderLogin();
+      const open = screen.getByRole("link", { name: "API 키 발급 가이드 열기 (PDF, 새 탭)" });
+      expect(open).toHaveAttribute("href", "/app/guides/api-key-issuance-guide.pdf");
+      expect(open).toHaveAttribute("target", "_blank");
+      expect(open).toHaveAttribute("rel", "noopener noreferrer");
+      const download = screen.getByRole("link", { name: "API 키 발급 가이드 내려받기 (PDF)" });
+      expect(download).toHaveAttribute("href", "/app/guides/api-key-issuance-guide.pdf");
+      expect(download).toHaveAttribute("download", "API-키-발급-가이드.pdf");
+    },
+  );
+});

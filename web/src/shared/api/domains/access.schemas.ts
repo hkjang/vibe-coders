@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 import { looseObject, numberish, orDefault, unknownRecord } from "@/shared/api/loose";
+import {
+  emptySrApplied,
+  issuedSrSchema,
+  srAppliedSchema,
+  srCapturedFieldSchema,
+  srPolicySchema,
+} from "@/shared/api/domains/itsm-sr.schemas";
 
 // Response contracts for the access domain. The legacy admin API documents its
 // responses as `unknown`, so these schemas are the contract: only the fields the
@@ -345,6 +352,13 @@ export const apiKeyPublicSchema = looseObject({
   created_by_label: text,
   created_via: text,
   rotated_from: text,
+  // ITSM SR fields arrive from v0.86.189. `sr_status` is always present there ("" when the
+  // key has no SR), so a missing one means an older server and the console shows no SR at all.
+  sr_number: text,
+  sr_status: z.string().nullish(),
+  sr_checked_at: text,
+  sr_fields: orDefault(z.array(srCapturedFieldSchema), []),
+  sr_applied: orDefault(srAppliedSchema, emptySrApplied),
 });
 export type ApiKeyPublic = z.output<typeof apiKeyPublicSchema>;
 
@@ -352,6 +366,8 @@ export const adminApiKeysSchema = looseObject({
   api_keys: orDefault(z.array(apiKeyPublicSchema), []),
   edit_review_supported: z.boolean().optional().default(false),
   revoke_review_supported: z.boolean().optional().default(false),
+  // Absent on servers before v0.86.189: the issue form then asks for no SR, as before.
+  sr_policy: srPolicySchema.nullish(),
 });
 
 export const apiKeyCreatedSchema = looseObject({
@@ -367,6 +383,7 @@ export const apiKeyCreatedSchema = looseObject({
     allowed_ips: stringList,
   }).nullish(),
   secret: text,
+  sr: issuedSrSchema.nullish().transform((value) => value ?? null),
 });
 
 // PATCH /me/keys/{id} answers with the stored scopes only, not the whole key.
@@ -506,6 +523,8 @@ export const meKeysSchema = looseObject({
   role: text,
   // Unlike an explicitly empty grant list, missing/null is not confirmed authority.
   grantable_scopes: z.array(z.string()).nullish(),
+  // Absent on servers before v0.86.189: the issue dialog then asks for no SR, as before.
+  sr_policy: srPolicySchema.nullish(),
 });
 
 export const meKeyCreatedSchema = looseObject({
@@ -519,6 +538,7 @@ export const meKeyCreatedSchema = looseObject({
     status: text,
   }).nullish(),
   secret: text,
+  sr: issuedSrSchema.nullish().transform((value) => value ?? null),
 });
 
 /* ------------------------------------------------------------------ /team */

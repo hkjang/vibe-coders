@@ -5,6 +5,8 @@ import type { KeyRowAction } from "./use-key-row-focus";
 import { ScopeBadges } from "@/features/access/access-ui";
 import { keyIssuerName } from "@/features/access/key-issuer";
 import { KeyIssuer } from "@/features/access/KeyIssuer";
+import { keySrRecord, srStatusInfo } from "@/features/access/sr/sr-model";
+import { SrStatusBadge } from "@/features/access/sr/SrStatusBadge";
 import type { ApiKeyPublic } from "@/shared/api/domains/access.schemas";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -25,6 +27,17 @@ function renderKeyActions({
   column: { columnDef: { meta?: unknown } };
 }): React.ReactNode {
   return (column.columnDef.meta as KeyActionsMetadata).renderActions(row.original);
+}
+
+function renderKeySr({ row }: { row: { original: ApiKeyPublic } }): React.ReactNode {
+  const record = keySrRecord(row.original);
+  if (!record) return "—";
+  return (
+    <div className="access-key-sr">
+      {record.number ? <span className="mono">{record.number}</span> : null}
+      <SrStatusBadge status={record.status} />
+    </div>
+  );
 }
 
 function renderKeyName({ row }: { row: { original: ApiKeyPublic } }): React.ReactNode {
@@ -48,8 +61,24 @@ export function apiKeyColumns(
   revokeAttempts: ReadonlySet<string> = new Set(),
   now: number = Date.now(),
   rememberRowTrigger?: (node: HTMLButtonElement | null, id: string, action: KeyRowAction) => void,
+  /** The ITSM SR column, for servers that record SRs (v0.86.189+). */
+  showSr = false,
 ): ReadonlyArray<DataTableColumn<ApiKeyPublic>> {
   const column = createDataTableColumnHelper<ApiKeyPublic>();
+  const srColumns = showSr
+    ? [
+        column.accessor((row) => `${row.sr_number} ${srStatusInfo(row.sr_status).label}`, {
+          id: "sr",
+          header: "ITSM SR",
+          cell: renderKeySr,
+          meta: {
+            help: {
+              description: "발급 때 받은 ITSM SR 번호와 확인 상태입니다. 교체한 키는 SR을 이어받습니다.",
+            },
+          },
+        }),
+      ]
+    : [];
   return column.columns([
     column.accessor((row) => row.name, {
       id: "name",
@@ -63,6 +92,7 @@ export function apiKeyColumns(
       cell: ({ row }) => <KeyIssuer row={row.original} />,
     }),
     column.accessor((row) => row.team, { id: "team", header: "팀" }),
+    ...srColumns,
     column.accessor((row) => row.role, {
       id: "role",
       header: "역할",

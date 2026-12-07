@@ -81,18 +81,20 @@ func (s *Server) handleMyKeys(w http.ResponseWriter, r *http.Request) {
 		// Expose the caller's role and the scopes they may grant (their own scopes, capped by
 		// role) so the UI can render a role-appropriate scope picker instead of free-form text.
 		grantable, _ := normalizeScopes(me.Scopes)
-		writeJSON(w, http.StatusOK, map[string]any{"api_keys": mine, "role": me.Role, "grantable_scopes": grantable})
+		writeJSON(w, http.StatusOK, map[string]any{"api_keys": mine, "role": me.Role, "grantable_scopes": grantable,
+			"sr_policy": s.srPolicyFor(r.Context(), srRouteSelfService)})
 	case http.MethodPost:
 		var payload struct {
 			Name      string   `json:"name"`
 			Scopes    []string `json:"scopes"`
 			ExpiresAt string   `json:"expires_at"`
+			SRNumber  string   `json:"sr_number"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 			writeOpenAIError(w, http.StatusBadRequest, "invalid JSON body", "invalid_request_error", "invalid_body")
 			return
 		}
-		secret, rec, errResp := s.issueSelfServiceKey(r, me, strings.TrimSpace(payload.Name), payload.Scopes, payload.ExpiresAt)
+		secret, rec, sr, errResp := s.issueSelfServiceKey(r, me, strings.TrimSpace(payload.Name), payload.Scopes, payload.ExpiresAt, payload.SRNumber)
 		if errResp != nil {
 			writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
 			return
@@ -100,6 +102,7 @@ func (s *Server) handleMyKeys(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusCreated, map[string]any{
 			"api_key": map[string]any{"id": rec.ID, "name": rec.Name, "user_id": rec.UserID, "team": rec.Team, "role": rec.Role, "scopes": rec.Scopes, "status": rec.Status},
 			"secret":  secret,
+			"sr":      sr.view(),
 		})
 	default:
 		writeOpenAIError(w, http.StatusMethodNotAllowed, "method not allowed", "invalid_request_error", "method_not_allowed")
@@ -164,6 +167,11 @@ func (s *Server) handleMyKeyByID(w http.ResponseWriter, r *http.Request) {
 			}
 			scopes = normalized
 		}
+		if errResp := s.srScopeCap(r.Context(), id, scopes); errResp != nil {
+			s.auditAuthEvent(r.Context(), "scope_denied", me.UserID, id, me.TeamID, "self-service key scope edit exceeds its ITSM SR")
+			writeOpenAIError(w, errResp.status, errResp.msg, errResp.typ, errResp.code)
+			return
+		}
 		audit := store.AuthEvent{ID: newID("ae"), EventType: "api_key_scopes_updated", APIKeyID: id, ActorUserID: me.UserID, TeamID: existing.Team, IP: clientIP(r), UserAgent: r.UserAgent(), Detail: "self-service scope edit", CreatedAt: time.Now().UTC()}
 		if err := s.db.UpdateAPIKeyScopes(r.Context(), existing, scopes, audit); err != nil {
 			if errors.Is(err, store.ErrAPIKeyConflict) {
@@ -222,45 +230,53 @@ type meKeyError struct {
 
 // issueSelfServiceKey creates a new active key owned by the caller, with the caller's role,
 // scopes capped to the caller's own scopes (no escalation). Returns the plaintext secret.
-func (s *Server) issueSelfServiceKey(r *http.Request, me meIdentity, name string, requestedScopes []string, expiresAt string) (string, store.APIKeyRecord, *meKeyError) {
+func (s *Server) issueSelfServiceKey(r *http.Request, me meIdentity, name string, requestedScopes []string, expiresAt, srNumber string) (string, store.APIKeyRecord, issuedSR, *meKeyError) {
 	if name == "" {
-		return "", store.APIKeyRecord{}, &meKeyError{http.StatusBadRequest, "name is required", "invalid_request_error", "missing_name"}
+		return "", store.APIKeyRecord{}, issuedSR{}, &meKeyError{http.StatusBadRequest, "name is required", "invalid_request_error", "missing_name"}
 	}
 	expiry := parseAPITime(expiresAt)
 	if strings.TrimSpace(expiresAt) != "" && (expiry.IsZero() || !expiry.After(time.Now())) {
-		return "", store.APIKeyRecord{}, &meKeyError{http.StatusBadRequest, "expiry must be a future RFC3339 timestamp with a timezone", "invalid_request_error", "invalid_key_expiry"}
+		return "", store.APIKeyRecord{}, issuedSR{}, &meKeyError{http.StatusBadRequest, "expiry must be a future RFC3339 timestamp with a timezone", "invalid_request_error", "invalid_key_expiry"}
 	}
 	scopes := me.Scopes
 	if len(requestedScopes) > 0 {
 		normalized, ok := normalizeScopes(requestedScopes)
 		if !ok {
-			return "", store.APIKeyRecord{}, &meKeyError{http.StatusBadRequest, "invalid scope", "invalid_request_error", "invalid_scope"}
+			return "", store.APIKeyRecord{}, issuedSR{}, &meKeyError{http.StatusBadRequest, "invalid scope", "invalid_request_error", "invalid_scope"}
 		}
 		if !scopesWithin(normalized, me.Scopes) {
 			s.auditAuthEvent(r.Context(), "scope_denied", me.UserID, "", me.TeamID, "self-service key scopes exceed caller")
-			return "", store.APIKeyRecord{}, &meKeyError{http.StatusForbidden, "cannot grant scopes beyond your own", "permission_error", "scope_denied"}
+			return "", store.APIKeyRecord{}, issuedSR{}, &meKeyError{http.StatusForbidden, "cannot grant scopes beyond your own", "permission_error", "scope_denied"}
 		}
 		scopes = normalized
 	}
+	who := itsmSRRequester{UserID: me.UserID, Email: s.meEmail(r, me.UserID), TeamID: me.TeamID, KeyName: name, ActorID: me.UserID}
+	sr, errResp := s.issueSR(r.Context(), srRouteSelfService, srNumber, who, srKeyBase{Scopes: scopes, ExpiresAt: expiry, UserID: me.UserID}, "")
+	if errResp != nil {
+		return "", store.APIKeyRecord{}, issuedSR{}, errResp
+	}
 	plainKey, err := generateAuthAPIKey(s.cfg.Auth.APIKeyPrefix)
 	if err != nil {
-		return "", store.APIKeyRecord{}, &meKeyError{http.StatusInternalServerError, err.Error(), "server_error", "key_generation_failed"}
+		return "", store.APIKeyRecord{}, issuedSR{}, &meKeyError{http.StatusInternalServerError, err.Error(), "server_error", "key_generation_failed"}
 	}
 	rec := store.APIKeyRecord{
-		ID:        "key_" + hashProxyKey(plainKey)[:16],
-		Name:      name,
-		KeyHash:   hashProxyKey(plainKey),
-		Team:      me.TeamID,
-		UserID:    me.UserID,
-		Role:      me.Role,
-		Status:    "active",
-		Scopes:    scopes,
-		ExpiresAt: expiry,
-		Issuer:    store.APIKeyIssuer{By: me.UserID, Label: s.apiKeyIssuerUserLabel(r.Context(), me.UserID, ""), Via: store.APIKeyIssuedSelfService},
+		ID:             "key_" + hashProxyKey(plainKey)[:16],
+		Name:           name,
+		KeyHash:        hashProxyKey(plainKey),
+		Team:           me.TeamID,
+		UserID:         me.UserID,
+		Role:           me.Role,
+		Status:         "active",
+		Scopes:         sr.App.Scopes,
+		AllowedModels:  sr.App.AllowedModels,
+		BudgetLimitKRW: sr.App.BudgetKRW,
+		ExpiresAt:      sr.App.ExpiresAt,
+		Issuer:         store.APIKeyIssuer{By: me.UserID, Label: s.apiKeyIssuerUserLabel(r.Context(), me.UserID, ""), Via: store.APIKeyIssuedSelfService},
+		SR:             sr.Record,
 	}
-	if err := s.db.UpsertAPIKey(r.Context(), rec); err != nil {
-		return "", store.APIKeyRecord{}, &meKeyError{http.StatusInternalServerError, err.Error(), "server_error", "api_key_create_failed"}
+	if errResp := s.storeIssuedKey(r, rec, sr); errResp != nil {
+		return "", store.APIKeyRecord{}, issuedSR{}, errResp
 	}
 	_ = s.db.InsertAuditEvent(r.Context(), store.AuthEvent{ID: newID("ae"), EventType: "api_key_created", APIKeyID: rec.ID, ActorUserID: me.UserID, TeamID: me.TeamID, IP: clientIP(r), UserAgent: r.UserAgent(), Detail: "self-service: " + name, CreatedAt: time.Now().UTC()})
-	return plainKey, rec, nil
+	return plainKey, rec, sr, nil
 }

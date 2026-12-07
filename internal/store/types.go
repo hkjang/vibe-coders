@@ -49,6 +49,9 @@ type APIKeyRecord struct {
 	// Issuer is written once when the row is first inserted and never updated.
 	// It is not part of the reviewed revision snapshot.
 	Issuer APIKeyIssuer
+	// SR is the ITSM service request the key was issued under. Like the issuer it
+	// is written at issue time only and is not part of the revision snapshot.
+	SR APIKeySR
 }
 
 type APIKeyPublic struct {
@@ -77,6 +80,12 @@ type APIKeyPublic struct {
 	CreatedByLabel   string   `json:"created_by_label"`
 	CreatedVia       string   `json:"created_via"`
 	RotatedFrom      string   `json:"rotated_from,omitempty"`
+	// ITSM SR the key was issued under; empty for keys issued without one.
+	SRNumber    string           `json:"sr_number"`
+	SRStatus    string           `json:"sr_status"`
+	SRCheckedAt string           `json:"sr_checked_at"`
+	SRFields    []APIKeySRField  `json:"sr_fields,omitempty"`
+	SRApplied   *APIKeySRApplied `json:"sr_applied,omitempty"`
 }
 
 type AuthUser struct {

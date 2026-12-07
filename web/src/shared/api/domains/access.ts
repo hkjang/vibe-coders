@@ -70,6 +70,11 @@ import {
   teamTemplateCandidatesSchema,
 } from "@/shared/api/domains/access.schemas";
 import { operation, type WithBody, type WithQuery } from "@/shared/api/endpoint-factory";
+import {
+  srCheckResultSchema,
+  type AdminSrCheckBody,
+  type SrCheckBody,
+} from "@/shared/api/domains/itsm-sr.schemas";
 import type {
   DeleteAdminApiKeysIdData,
   DeleteAdminBudgetsIdData,
@@ -119,6 +124,7 @@ import type {
   PatchAdminUsersIdData,
   PatchMeKeysIdData,
   PostAdminApiKeysData,
+  PostAdminApiKeysSrCheckData,
   PostAdminBudgetsData,
   PostAdminQuotasData,
   PostAdminRolesData,
@@ -129,6 +135,7 @@ import type {
   PostMeKeysData,
   PostMeKeysIdRotateData,
   PostMeKeysIdRotateResponse,
+  PostMeKeysSrCheckData,
   PostMeRecommendationsIdFeedbackData,
   PostMeSessionsRevokeOthersData,
   PostMeSkillsNameFeedbackData,
@@ -231,6 +238,8 @@ export interface CreateApiKeyBody {
   denied_models?: readonly string[];
   budget_limit_krw?: number;
   expires_at?: string;
+  /** ITSM SR number; sent only when entered (an older server ignores it). */
+  sr_number?: string;
 }
 export interface UpdateApiKeyBody {
   review?: { reason: string; expected_revision: string };
@@ -263,6 +272,8 @@ export interface CreateMeKeyBody {
   name: string;
   scopes?: readonly string[];
   expires_at?: string;
+  /** ITSM SR number; sent only when entered (an older server ignores it). */
+  sr_number?: string;
 }
 /** An explicit empty array clears all scopes; PATCH never inherits role permissions. */
 export interface UpdateMeKeyScopesBody {
@@ -427,6 +438,12 @@ export const accessEndpoints = {
       "/admin/api-keys",
       apiKeyCreatedSchema,
     ),
+    /** What issuing with an SR would do; issues nothing. */
+    srCheck: operation<WithBody<PostAdminApiKeysSrCheckData, AdminSrCheckBody>, unknown>()(
+      "POST",
+      "/admin/api-keys/sr-check",
+      srCheckResultSchema,
+    ),
     update: operation<WithBody<PatchAdminApiKeysIdData, UpdateApiKeyBody>, unknown>()(
       "PATCH",
       "/admin/api-keys/{id}",
@@ -538,6 +555,12 @@ export const accessEndpoints = {
       "POST",
       "/me/keys",
       meKeyCreatedSchema,
+    ),
+    /** What issuing my key with an SR would do; issues nothing. */
+    keySrCheck: operation<WithBody<PostMeKeysSrCheckData, SrCheckBody>, unknown>()(
+      "POST",
+      "/me/keys/sr-check",
+      srCheckResultSchema,
     ),
     updateKeyScopes: operation<WithBody<PatchMeKeysIdData, UpdateMeKeyScopesBody>, unknown>()(
       "PATCH",

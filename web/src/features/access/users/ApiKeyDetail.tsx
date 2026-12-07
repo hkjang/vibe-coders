@@ -7,6 +7,8 @@ import { versionAtLeast } from "@/config/migration-registry";
 import { roleLabel } from "@/config/ui-labels";
 import { QueryNotice, UpdatedAt } from "@/features/access/access-ui";
 import { KeyIssuer } from "@/features/access/KeyIssuer";
+import { keySrRecord } from "@/features/access/sr/sr-model";
+import { SrRecordViewLazy } from "@/features/access/sr/SrRecordViewLazy";
 import { apiClient } from "@/shared/api/client";
 import { endpoints } from "@/shared/api/endpoints";
 import { AppError } from "@/shared/api/error";
@@ -78,6 +80,7 @@ export function ApiKeyDetail({
   const clockRows = useMemo(() => (row ? [row] : []), [row]);
   const now = useKeyExpiryClock(clockRows);
   const lifecycle = row ? keyLifecycle(row, now) : undefined;
+  const sr = row ? keySrRecord(row) : undefined;
   const safe = (text: string) =>
     containsPotentialSecret(text, auth.credentialPrefixes) ? "보호된 값" : text || "미지정";
   const list = (values: readonly string[]) => (values.length ? safe(values.join(", ")) : "제한 없음");
@@ -206,6 +209,14 @@ export function ApiKeyDetail({
               <KeyIssuer row={row} />
             </dd>
           </div>
+          {sr ? (
+            <div>
+              <dt>ITSM SR</dt>
+              <dd className="registered-team-detail-value">
+                <SrRecordViewLazy record={sr} />
+              </dd>
+            </div>
+          ) : null}
           {row.rotated_from ? (
             <div>
               <dt>교체 전 키</dt>

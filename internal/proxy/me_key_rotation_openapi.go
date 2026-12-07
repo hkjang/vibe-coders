@@ -17,7 +17,7 @@ func meKeyRotationOpenAPISchemas() map[string]any {
 	text := map[string]any{"type": "string"}
 	strings := map[string]any{"type": "array", "items": text}
 	properties := map[string]any{}
-	required := []string{"id", "name", "owner", "team", "user_id", "service_account_id", "role", "status", "expires_at", "revoked_at", "created_at", "revision"}
+	required := []string{"id", "name", "owner", "team", "user_id", "service_account_id", "role", "status", "expires_at", "revoked_at", "created_at", "revision", "sr_number", "sr_status", "sr_checked_at"}
 	for _, name := range required {
 		properties[name] = text
 	}
@@ -33,10 +33,16 @@ func meKeyRotationOpenAPISchemas() map[string]any {
 	properties["created_by_label"] = map[string]any{"type": "string", "description": "Issuer display label captured at creation (name and email for users; 관리자 토큰 for the legacy admin token); not updated on later renames. The issuer's account ID is shown only by the admin API."}
 	properties["created_via"] = map[string]any{"type": "string", "enum": []string{"admin_console", "self_service", "rotation", "service_account", "environment", "api", "external", "unknown"}, "description": "Issue route. Keys created before issuer recording are classified once from retained audit records, otherwise unknown."}
 	properties["rotated_from"] = map[string]any{"type": "string", "description": "Predecessor key ID when this key replaced another through rotation."}
+	properties["sr_number"] = map[string]any{"type": "string", "description": "ITSM SR the key was issued under; empty when issued without one (including keys from before SR recording). Rotation keeps the predecessor's SR."}
+	properties["sr_status"] = map[string]any{"type": "string", "enum": []string{"verified", "not_verified", "check_unavailable", ""}, "description": "verified: the ITSM approved it; not_verified: entered while checking was off; check_unavailable: issued without a check because the ITSM was unreachable and the policy allows that."}
+	properties["sr_checked_at"] = map[string]any{"type": "string", "description": "When the SR was decided at issue (RFC3339), or empty."}
+	properties["sr_fields"] = map[string]any{"type": "array", "items": schemaRef("APIKeySRField"), "description": "ITSM return values recorded at issue. Omitted when none."}
+	properties["sr_applied"] = schemaRef("APIKeySRApplied")
 	return map[string]any{
 		"MeKeyPublic": map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": properties},
 		"MeKeyCatalog": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"api_keys", "role", "grantable_scopes"}, "properties": map[string]any{
 			"api_keys": map[string]any{"type": "array", "items": schemaRef("MeKeyPublic")}, "role": text, "grantable_scopes": strings,
+			"sr_policy": schemaRef("ITSMSRPolicy"),
 		}},
 		"MeKeyRotationRequest": map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{
 			"reason":            map[string]any{"type": "string", "minLength": 1, "maxLength": 1024, "description": "Nonblank trimmed audit reason. Required with a revision or grace period. Total body limit 8192 bytes; duplicate and unknown fields rejected."},

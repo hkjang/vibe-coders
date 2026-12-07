@@ -9,6 +9,12 @@ import { meMutationOwners } from "./me-console-model";
 import { meKeyErrorMessage } from "./me-key-errors";
 import { meKeyLifecycle } from "./me-key-lifecycle";
 import { issuedAtTitle, ownerIssuerText } from "@/features/access/key-issuer";
+import { srErrorMessage } from "@/features/access/sr/sr-errors";
+import { keySrRecord, type SrRecord } from "@/features/access/sr/sr-model";
+import { issuedSrRecord } from "@/features/access/sr/sr-rules";
+import { SrRecordLine } from "@/features/access/sr/SrRecordLine";
+import { SrRecordViewLazy } from "@/features/access/sr/SrRecordViewLazy";
+import { useSrCheck } from "@/features/access/sr/use-sr-check";
 import { useKeyExpiryClock } from "./use-key-expiry-clock";
 import { roleLabel } from "@/config/ui-labels";
 
@@ -19,6 +25,7 @@ import { useMeKeyScopeDraft } from "@/features/access/me/use-me-key-scope-draft"
 import { meKeys, useMeKeysQuery, useMeSessionsQuery } from "@/features/access/me/use-me-queries";
 import { apiClient } from "@/shared/api/client";
 import type { CreateMeKeyBody, UpdateMeKeyScopesBody } from "@/shared/api/domains/access";
+import type { SrCheckBody } from "@/shared/api/domains/itsm-sr.schemas";
 import type { ApiKeyPublic } from "@/shared/api/domains/access.schemas";
 import { withPathParams } from "@/shared/api/endpoint-factory";
 import { endpoints } from "@/shared/api/endpoints";
@@ -79,6 +86,7 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
   const [rotationAttempts, setRotationAttempts] = useState<ReadonlySet<string>>(new Set());
   const [createOpen, setCreateOpen] = useState(false);
   const [issuedSecret, setIssuedSecret] = useState("");
+  const [issuedSr, setIssuedSr] = useState<SrRecord | undefined>();
   const [secretTitle, setSecretTitle] = useState("발급된 비밀값");
   const {
     target: scopeTarget,
@@ -105,11 +113,25 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
     },
     invalidates: [meKeys.keys],
     successMessage: "키를 발급했습니다.",
+    errorMessage: "키를 발급하지 못했습니다.",
+    errorFormatter: srErrorMessage,
     onSuccess: (result) => {
       setSecretTitle("발급된 비밀값");
+      setIssuedSr(issuedSrRecord(result.sr));
       setIssuedSecret(result.secret);
     },
   });
+  const srChecker = useSrCheck(
+    (body: SrCheckBody) => {
+      assertCurrent();
+      return apiClient.request(endpoints.domains.access.me.keySrCheck, {
+        body,
+        routeId,
+        retryUnauthorized: false,
+      });
+    },
+    () => ownsResult(),
+  );
   const updateScopes = useMutationFeedback({
     observation: "save",
     errorFormatter: meKeyErrorMessage,
@@ -207,6 +229,7 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
                 variant="primary"
                 disabled={!access.allowed || !keys.isSuccess || keys.isFetching}
                 onClick={() => {
+                  srChecker.reset();
                   setCreateOpen(true);
                 }}
               >
@@ -224,6 +247,7 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
                 {keyRows.map((row) => {
                   const lifecycle = meKeyLifecycle(row, now);
                   const { days } = lifecycle;
+                  const sr = keySrRecord(row);
                   return (
                     <li key={row.id}>
                       <span className="access-list-title">
@@ -247,6 +271,12 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
                         <span className="access-note">
                           대체 키: <span className="mono">{row.replaced_by}</span> · 이전 키 유예 종료:{" "}
                           {formatDateTime(row.grace_ends_at)}
+                        </span>
+                      ) : null}
+                      {sr ? (
+                        <span className="access-note me-key-sr">
+                          <span>ITSM SR</span>
+                          <SrRecordLine record={sr} />
                         </span>
                       ) : null}
                       {row.scopes.length === 0 ? (
@@ -327,19 +357,30 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
           returnFocusRef={createTrigger}
           onClose={() => setCreateOpen(false)}
           onSubmit={(body) => createKey.mutateAsync(body)}
+          srPolicy={keys.data?.sr_policy ?? undefined}
+          srChecker={srChecker}
         />
       ) : null}
 
       <Dialog
         open={issuedSecret !== ""}
         onOpenChange={(open) => {
-          if (!open) setIssuedSecret("");
+          if (!open) {
+            setIssuedSecret("");
+            setIssuedSr(undefined);
+          }
         }}
         returnFocusRef={secretTitle === "회전된 비밀값" ? rowTrigger : createTrigger}
         title={secretTitle}
         description="이 값은 지금 한 번만 표시됩니다. 안전한 곳에 보관하세요."
         footer={
-          <Button variant="primary" onClick={() => setIssuedSecret("")}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setIssuedSecret("");
+              setIssuedSr(undefined);
+            }}
+          >
             확인했습니다
           </Button>
         }
@@ -348,6 +389,12 @@ export function OwnedMeKeysPanel({ owner }: { owner: string }): React.JSX.Elemen
           <code>{issuedSecret}</code>
           <CopyButton value={issuedSecret} label="비밀값 복사" />
         </div>
+        {issuedSr && secretTitle === "발급된 비밀값" ? (
+          <section className="sr-issued" aria-label="이 키의 ITSM SR">
+            <strong>ITSM SR</strong>
+            <SrRecordViewLazy record={issuedSr} />
+          </section>
+        ) : null}
       </Dialog>
 
       {scopeTarget ? (

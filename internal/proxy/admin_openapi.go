@@ -64,6 +64,7 @@ var apiEndpoints = []apiEndpoint{
 	{"/me/keys", []string{"get", "post"}, "self-service", "List / issue the caller's own API keys", false},
 	{"/me/keys/{id}", []string{"patch", "delete"}, "self-service", "Update scopes on, or revoke, the caller's key", false},
 	{"/me/keys/{id}/rotate", []string{"post"}, "self-service", "Rotate the caller's key and return the new secret once", false},
+	{"/me/keys/sr-check", []string{"post"}, "self-service", "Check an ITSM SR number before issuing a key", false},
 	{"/team/portal", []string{"get"}, "self-service", "Team self-service portal (usage/budget/keys/skills/members)", false},
 	{"/me/data-products", []string{"get"}, "self-service", "Browse published data products visible to the caller's team", false},
 	{"/me/data-products/{key}/request-access", []string{"post"}, "self-service", "Request access to a data product", false},
@@ -196,6 +197,9 @@ var apiEndpoints = []apiEndpoint{
 	{"/admin/ips", []string{"get"}, "admin", "List client IPs", false},
 	{"/admin/ips/{ip}", []string{"get"}, "admin", "IP detail", false},
 	{"/admin/api-keys", []string{"get", "post"}, "admin", "List / create API keys", false},
+	{"/admin/api-keys/sr-check", []string{"post"}, "admin", "Check an ITSM SR number before issuing a key", false},
+	{"/admin/itsm-sr/config", []string{"get", "put"}, "admin", "ITSM SR policy for API key issuance", false},
+	{"/admin/itsm-sr/test", []string{"post"}, "admin", "Test the ITSM SR check against one SR number", false},
 	{"/admin/api-keys/{id}", []string{"get", "patch", "delete"}, "admin", "API key detail / update / revoke ({id}/revoke)", false},
 	{"/admin/keys/health", []string{"get"}, "admin", "API key hygiene alerts (expiring/idle)", false},
 	{"/admin/providers", []string{"get", "post"}, "admin", "List / upsert providers", false},
@@ -828,6 +832,10 @@ func enrichOpenAPIOperation(route, method string, op map[string]any) {
 		enrichAdminKeyEditOpenAPI(op, responses)
 	case "get /me/keys", "post /me/keys/{id}/rotate":
 		enrichMeKeyRotationOpenAPI(strings.ToLower(method), op, responses)
+	case "get /admin/itsm-sr/config", "put /admin/itsm-sr/config", "post /admin/itsm-sr/test", "post /admin/api-keys/sr-check", "post /me/keys/sr-check":
+		enrichITSMSROpenAPI(key, op, responses)
+	case "post /me/keys", "post /admin/api-keys":
+		op["description"] = "Issues a key and returns its secret once. sr_number carries the ITSM SR the key is issued under: required when the ITSM SR policy requires it on this route (sr_required), checked against the ITSM when the policy says so (only JSON result=true issues), and its configured return values narrow the key (limits, scopes, models, expiry). The 201 body's sr member reports the SR, its status, return values and what was applied (null without an SR). SR errors: 400 sr_required/sr_invalid_format, 403 sr_rejected, 409 sr_in_use, 422 sr_field_missing/sr_field_invalid, 502 sr_check_invalid_response, 503 sr_check_unavailable/sr_config_incomplete."
 	case "get /admin/retention", "post /admin/retention", "get /admin/fallback", "post /admin/fallback":
 		enrichAdminOperationOpenAPI(route, strings.ToLower(method), op, responses)
 	case "post /admin/resource-search":
@@ -1507,6 +1515,9 @@ func appUIOpenAPISchemas() map[string]any {
 		schemas[name] = schema
 	}
 	for name, schema := range adminKeyEditOpenAPISchemas() {
+		schemas[name] = schema
+	}
+	for name, schema := range itsmSROpenAPISchemas() {
 		schemas[name] = schema
 	}
 	return schemas

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createKeySchema } from "./api-key-form";
+import { createKeySchema } from "./api-key-create-form";
 
 const input = {
   name: "비용 상한 검사 키",
@@ -12,6 +12,7 @@ const input = {
   budget_limit_krw: "",
   expires_at: "",
   scopes: [],
+  sr_number: "",
 };
 
 describe("관리자 키 요청별 비용 상한", () => {

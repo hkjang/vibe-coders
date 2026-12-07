@@ -23,6 +23,7 @@ services:
       UI_APP_ENABLED: ${UI_APP_ENABLED:-true}
       MODEL_PRICING_KRW_PER_1M: ${MODEL_PRICING_KRW_PER_1M:-{}}
       LOG_RAW_PROMPTS: ${LOG_RAW_PROMPTS:-false}
+      ITSM_SR_REQUIRED: ${ITSM_SR_REQUIRED:-true}
       DB_DRIVER: sqlite
       DB_DSN: /data/gateway.db
       LOG_FALLBACK_PATH: /data/fallback.ndjson

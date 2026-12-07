@@ -18490,6 +18490,7 @@ const adminHTML = `<!doctype html>
             '<input id="key-owner" placeholder="소유자">' +
             '<input id="key-team" placeholder="팀">' +
             '<input id="key-secret-input" type="password" autocomplete="new-password" placeholder="시크릿(선택)">' +
+            '<input id="key-sr" maxlength="64" placeholder="' + escapeHTML(((keys.sr_policy || {}).label || 'ITSM SR 번호') + ((keys.sr_policy || {}).required ? ' (필수)' : ' (선택)')) + '"' + ((keys.sr_policy || {}).required ? ' required' : '') + '>' +
             '<button type="submit">발급</button>' +
           '</form>' +
           '<div id="key-secret" class="secret-once"></div>' +
@@ -19311,9 +19312,11 @@ const adminHTML = `<!doctype html>
         name: document.getElementById('key-name').value.trim(),
         owner: document.getElementById('key-owner').value.trim(),
         team: document.getElementById('key-team').value.trim(),
-        key: document.getElementById('key-secret-input').value.trim()
+        key: document.getElementById('key-secret-input').value.trim(),
+        sr_number: (document.getElementById('key-sr') || { value: '' }).value.trim()
       };
       const result = await api('/admin/api-keys', { method: 'POST', success: 'API 키가 발급되었습니다', body: JSON.stringify(body) });
+      if (document.getElementById('key-sr')) document.getElementById('key-sr').value = '';
       const secret = document.getElementById('key-secret');
       secret.style.display = 'block';
       secret.textContent = '발급된 시크릿(한 번만 표시): ' + result.secret;

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 //   - text2sql_exec_connections.encrypted_dsn
 //   - admin_settings.value_json (only rows where is_secret=1)
 //   - sso_provider_config.client_secret_enc
+//   - itsm_sr_config.auth_key_enc
 func (s *SQLStore) RotateEncryptedColumns(
 	ctx context.Context,
 	decrypt func(string) (string, error),
@@ -254,6 +256,31 @@ func (s *SQLStore) rotateEncryptedColumns(
 				return nil, fmt.Errorf("sso_provider_config %q: update: %w", item.provider, err)
 			}
 			counts["sso_provider_config"]++
+		}
+	}
+
+	// The ITSM SR check credential. Bumping the version stops an editor that read
+	// the policy before rotation from saving over it.
+	{
+		var enc string
+		err := tx.QueryRowContext(ctx, `SELECT auth_key_enc FROM itsm_sr_config WHERE id = 1 AND auth_key_enc != ''`).Scan(&enc)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+		case err != nil:
+			return nil, fmt.Errorf("itsm_sr_config select: %w", err)
+		default:
+			plain, err := decrypt(enc)
+			if err != nil {
+				return nil, fmt.Errorf("itsm_sr_config: decrypt: %w", err)
+			}
+			newEnc, err := encrypt(plain)
+			if err != nil {
+				return nil, fmt.Errorf("itsm_sr_config: encrypt: %w", err)
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE itsm_sr_config SET auth_key_enc=?, version=version+1 WHERE id = 1`), newEnc); err != nil {
+				return nil, fmt.Errorf("itsm_sr_config: update: %w", err)
+			}
+			counts["itsm_sr_config"]++
 		}
 	}
 

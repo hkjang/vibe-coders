@@ -1,0 +1,151 @@
+/* ITSM SR settings (access.itsm_sr). Shared tokens only. */
+
+.itsm-sr-page {
+  min-width: 0;
+}
+.itsm-sr-form,
+.itsm-sr-fieldset-root {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.itsm-sr-fieldset-root {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.itsm-sr-stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.itsm-sr-fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.itsm-sr-fieldset > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+.itsm-sr-help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.itsm-sr-save-hint {
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.itsm-sr-example {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+}
+.itsm-sr-example > span {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+.itsm-sr-example pre,
+.itsm-sr-preview pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-muted-soft);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.itsm-sr-preview pre {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.itsm-sr-preview > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.itsm-sr-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Return fields table. A minimum width makes the region scroll sideways instead of
+   squeezing the action buttons into one character per line. */
+.itsm-sr-fields {
+  scroll-padding-inline: var(--space-2);
+}
+.itsm-sr-fields table {
+  min-width: 70rem;
+}
+.itsm-sr-fields .button,
+.itsm-sr-nowrap {
+  flex: none;
+  white-space: nowrap;
+}
+.itsm-sr-fields td {
+  vertical-align: top;
+}
+.itsm-sr-fields td .input {
+  min-width: 8rem;
+}
+.itsm-sr-fields td .select {
+  min-width: 9rem;
+}
+.itsm-sr-cell-error,
+.itsm-sr-cell-help {
+  display: block;
+  max-width: 16rem;
+  margin-top: var(--space-1);
+  font-size: 0.75rem;
+}
+.itsm-sr-field-actions {
+  flex-wrap: nowrap;
+}
+.itsm-sr-value-map {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.itsm-sr-value-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.itsm-sr-value-map-row .input {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+/* Connection test */
+.itsm-sr-test-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.itsm-sr-test-form .form-field {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.itsm-sr-test-result {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.itsm-sr-problems {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.itsm-sr-empty {
+  color: var(--color-muted);
+  text-align: center;
+}

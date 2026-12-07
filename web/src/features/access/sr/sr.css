@@ -1,0 +1,63 @@
+/* ITSM SR number on the key issue forms and on keys (docs/ADMIN_GUIDE.md "ITSM SR 연동"). */
+
+.sr-field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sr-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sr-input-row > .input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.sr-subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.sr-itsm-message {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+.sr-itsm-message > span {
+  margin-right: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.sr-values {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+}
+.sr-values > div {
+  display: contents;
+}
+.sr-values dt {
+  color: var(--color-muted);
+}
+.sr-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sr-field-error,
+.sr-values > div[data-invalid="true"] dt {
+  color: var(--color-danger);
+}
+.sr-issued {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.sr-issued > strong {
+  font-size: 0.875rem;
+}

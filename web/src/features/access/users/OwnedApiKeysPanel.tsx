@@ -1,26 +1,25 @@
-import { useMemo, useRef, useState } from "react";
-import { keyExpiryISO } from "../key-expiry";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/app/auth/AuthProvider";
+import { keySrRecord, keySrSearchText, type SrRecord } from "@/features/access/sr/sr-model";
+import { SrRecordViewLazy } from "@/features/access/sr/SrRecordViewLazy";
 
 import { QueryNotice, UpdatedAt } from "@/features/access/access-ui";
-import { ApiKeyCreateFields } from "@/features/access/users/ApiKeyCreateFields";
 import { ApiKeyScopesDialog } from "@/features/access/users/ApiKeyScopesDialog";
 import { apiKeyColumns } from "@/features/access/users/api-key-columns";
-import { createKeySchema, splitList, type CreateKeyForm } from "@/features/access/users/api-key-form";
 import { accessKeys, useApiKeysQuery } from "@/features/access/users/use-access-admin";
 import { useApiKeyScopeDraft } from "@/features/access/users/use-api-key-scope-draft";
 import { useKeyRowFocus } from "./use-key-row-focus";
 import { useKeyRevokeAttempts } from "./use-key-revoke-attempts";
+import { keyEditError } from "./key-edit-error";
 import { apiClient } from "@/shared/api/client";
-import type { CreateApiKeyBody, UpdateApiKeyBody } from "@/shared/api/domains/access";
+import type { UpdateApiKeyBody } from "@/shared/api/domains/access";
 import type { ApiKeyPublic } from "@/shared/api/domains/access.schemas";
 import { withPathParams } from "@/shared/api/endpoint-factory";
 import { endpoints } from "@/shared/api/endpoints";
 import { AppError } from "@/shared/api/error";
 import { tokenStore } from "@/shared/auth/token-store";
-import { FormDialog } from "@/shared/components/form/FormDialog";
 import { ApiKeyEditDialog } from "./ApiKeyEditDialog";
 import { useAdminKeyLifetime } from "./use-admin-key-lifetime";
-import { useZodForm } from "@/shared/components/form/use-zod-form";
 import { LoadingState } from "@/shared/components/state/PageStates";
 import { Button } from "@/shared/components/ui/Button";
 import { ApiKeyRevokeDialog, type KeyRevokeSubmission } from "./ApiKeyRevokeDialog";
@@ -45,6 +44,10 @@ import { featureOwnedKey, type FeatureReadOwner } from "@/shared/hooks/use-featu
 const access = endpoints.domains.access;
 const routeId = "access.users";
 const emptyKeys: ApiKeyPublic[] = [];
+// The issue form and its ITSM SR tools load when an administrator opens them.
+const ApiKeyCreateDialog = lazy(() =>
+  import("./ApiKeyCreateDialog").then((module) => ({ default: module.ApiKeyCreateDialog })),
+);
 
 interface ApiKeysTabProps {
   owner: string;
@@ -86,33 +89,15 @@ export function OwnedApiKeysPanel({
   const [revoking, setRevoking] = useState<ApiKeyPublic | undefined>();
   const { attempts: revokeAttempts, record, reject } = useKeyRevokeAttempts(ownsResult, () => keys.refetch());
   const [issuedSecret, setIssuedSecret] = useState("");
+  const [issuedSr, setIssuedSr] = useState<SrRecord | undefined>();
   const createTrigger = useRef<HTMLButtonElement>(null);
   const { returnFocusRef: rowTrigger, remember: rememberRowTrigger, bind: bindRowTrigger } = useKeyRowFocus();
 
-  const createForm = useZodForm<CreateKeyForm, CreateKeyForm>(createKeySchema, {
-    name: "",
-    owner: "",
-    team: "",
-    role: "",
-    allowed_ips: "",
-    allowed_models: "",
-    denied_models: "",
-    budget_limit_krw: "",
-    expires_at: "",
-    scopes: [],
-  });
+  const auth = useAuth();
+  const srPolicy = keys.data?.sr_policy ?? undefined;
+  // The administrator token (or no authentication) issues on the `api` SR route.
+  const adminToken = auth.mode === "legacy" || auth.mode === "open";
 
-  const createKey = useMutationFeedback({
-    observation: "save",
-    ownsResult,
-    mutate: (body: CreateApiKeyBody) => {
-      assertCurrent();
-      return apiClient.request(access.apiKeys.create, { body, routeId, retryUnauthorized: false });
-    },
-    invalidates: [accessKeys.apiKeys, accessKeys.users],
-    successMessage: "API 키를 발급했습니다.",
-    onSuccess: (result) => setIssuedSecret(result.secret),
-  });
   const updateKey = useMutationFeedback({
     observation: "save",
     ownsResult,
@@ -126,6 +111,8 @@ export function OwnedApiKeysPanel({
     },
     invalidates: [accessKeys.apiKeys, accessKeys.users],
     successMessage: "API 키를 변경했습니다.",
+    errorMessage: "API 키를 변경하지 못했습니다.",
+    errorFormatter: keyEditError,
   });
   const revokeKey = useMutationFeedback({
     observation: "revoke",
@@ -149,11 +136,19 @@ export function OwnedApiKeysPanel({
       if (statusFilter !== "all" && keyLifecycle(row, now).state !== statusFilter) return false;
       if (issueRouteFilter !== "all" && keyIssueRoute(row) !== issueRouteFilter) return false;
       if (!needle) return true;
-      return [row.id, row.name, row.owner, row.team, row.role, keyIssuerSearchText(row)].some((value) =>
-        value.toLowerCase().includes(needle),
-      );
+      return [
+        row.id,
+        row.name,
+        row.owner,
+        row.team,
+        row.role,
+        keyIssuerSearchText(row),
+        keySrSearchText(row),
+      ].some((value) => value.toLowerCase().includes(needle));
     });
   }, [all, issueRouteFilter, now, search, statusFilter]);
+  // A server that records SRs (v0.86.189+) sends `sr_status` on every key.
+  const showSr = srPolicy !== undefined || all.some((row) => keySrRecord(row) !== undefined);
 
   if (denied)
     return (
@@ -191,18 +186,6 @@ export function OwnedApiKeysPanel({
             disabled={!writeAccess.allowed}
             title={writeAccess.reason}
             onClick={() => {
-              createForm.reset({
-                name: "",
-                owner: "",
-                team: "",
-                role: "",
-                allowed_ips: "",
-                allowed_models: "",
-                denied_models: "",
-                budget_limit_krw: "",
-                expires_at: "",
-                scopes: [],
-              });
               setCreateOpen(true);
             }}
           >
@@ -218,7 +201,9 @@ export function OwnedApiKeysPanel({
               value={search}
               aria-invalid={searchError ? true : undefined}
               aria-describedby={searchError ? "access-key-search-error" : undefined}
-              placeholder="이름, 소유자, 발급자, 팀, 키 ID"
+              placeholder={
+                showSr ? "이름, 소유자, 발급자, 팀, 키 ID, SR 번호" : "이름, 소유자, 발급자, 팀, 키 ID"
+              }
               onChange={(event) => {
                 const next = event.target.value;
                 if (containsPotentialSecret(next)) {
@@ -278,6 +263,7 @@ export function OwnedApiKeysPanel({
             revokeAttempts,
             now,
             bindRowTrigger,
+            showSr,
           )}
           data={rows}
           getRowId={(row) => row.id}
@@ -286,34 +272,24 @@ export function OwnedApiKeysPanel({
         <UpdatedAt at={keys.dataUpdatedAt} />
       </SectionCard>
 
-      <FormDialog
-        form={createForm}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        returnFocusRef={createTrigger}
-        title="API 키 발급"
-        description="발급 후 비밀값은 한 번만 표시됩니다. 허용 IP와 모델 제한은 발급 시에만 설정할 수 있습니다."
-        submitLabel="발급"
-        submitDisabled={!writeAccess.allowed}
-        onSubmit={async (values) => {
-          const budget = Number(values.budget_limit_krw);
-          await createKey.mutateAsync({
-            name: values.name,
-            ...(values.owner ? { owner: values.owner } : {}),
-            ...(values.team ? { team: values.team } : {}),
-            ...(values.role ? { role: values.role } : {}),
-            ...(values.scopes.length > 0 ? { scopes: values.scopes } : {}),
-            ...(values.allowed_ips ? { allowed_ips: splitList(values.allowed_ips) } : {}),
-            ...(values.allowed_models ? { allowed_models: splitList(values.allowed_models) } : {}),
-            ...(values.denied_models ? { denied_models: splitList(values.denied_models) } : {}),
-            ...(Number.isFinite(budget) && budget > 0 ? { budget_limit_krw: budget } : {}),
-            ...(values.expires_at ? { expires_at: keyExpiryISO(values.expires_at) } : {}),
-          });
-        }}
-      >
-        {!writeAccess.allowed ? <InlineNotice tone="warning">{writeAccess.reason}</InlineNotice> : null}
-        <ApiKeyCreateFields form={createForm} />
-      </FormDialog>
+      {createOpen ? (
+        <Suspense fallback={<p role="status">키 발급 창을 불러오는 중입니다.</p>}>
+          <ApiKeyCreateDialog
+            returnFocusRef={createTrigger}
+            canWrite={writeAccess.allowed}
+            writeReason={writeAccess.reason}
+            srPolicy={srPolicy}
+            adminToken={adminToken}
+            assertCurrent={assertCurrent}
+            ownsResult={ownsResult}
+            onClose={() => setCreateOpen(false)}
+            onIssued={(secret, sr) => {
+              setIssuedSr(sr);
+              setIssuedSecret(secret);
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       {editing ? (
         <ApiKeyEditDialog
@@ -373,13 +349,22 @@ export function OwnedApiKeysPanel({
       <Dialog
         open={issuedSecret !== ""}
         onOpenChange={(open) => {
-          if (!open) setIssuedSecret("");
+          if (!open) {
+            setIssuedSecret("");
+            setIssuedSr(undefined);
+          }
         }}
         returnFocusRef={createTrigger}
         title="발급된 비밀값"
         description="이 값은 지금 한 번만 표시됩니다. 안전한 곳에 보관하세요."
         footer={
-          <Button variant="primary" onClick={() => setIssuedSecret("")}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setIssuedSecret("");
+              setIssuedSr(undefined);
+            }}
+          >
             확인했습니다
           </Button>
         }
@@ -388,6 +373,12 @@ export function OwnedApiKeysPanel({
           <code>{issuedSecret}</code>
           <CopyButton value={issuedSecret} label="비밀값 복사" />
         </div>
+        {issuedSr ? (
+          <section className="sr-issued" aria-label="이 키의 ITSM SR">
+            <strong>ITSM SR</strong>
+            <SrRecordViewLazy record={issuedSr} />
+          </section>
+        ) : null}
       </Dialog>
     </div>
   );

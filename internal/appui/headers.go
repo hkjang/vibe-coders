@@ -14,3 +14,9 @@ func setAppSecurityHeaders(header http.Header) {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("X-Frame-Options", "DENY")
 }
+
+// pdfContentSecurityPolicy replaces the app policy on PDF documents (the user guides).
+// Browsers render a PDF with a built-in viewer that the app policy's object-src 'none'
+// can block, so PDFs carry only the directives that still apply to a document that
+// runs no app code: no framing, no base or form targets.
+const pdfContentSecurityPolicy = "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"

@@ -15,6 +15,16 @@ describe("개인 키 오류 안내", () => {
     expect(meKeyErrorMessage(error, "작업 실패")).toContain(fragment);
     expect(meKeyErrorMessage(error, "작업 실패")).not.toContain(error.message);
   });
+  it("ITSM SR이 허용한 범위를 넘는 권한 변경은 서버 안내와 함께 알려 준다", () => {
+    const error = new AppError("SR이 허용한 범위: chat:completion", {
+      kind: "permission",
+      status: 403,
+      code: "sr_scope_exceeded",
+    });
+    expect(meKeyErrorMessage(error, "작업 실패")).toBe(
+      "ITSM SR이 허용한 API 범위를 넘을 수 없습니다. 서버 안내: SR이 허용한 범위: chat:completion",
+    );
+  });
   it("알 수 없는 코드와 원문은 표시하지 않고 공통 오류 처리를 유지한다", () => {
     const error = new AppError("SYNTHETIC_PRIVATE_SERVER_MESSAGE", { kind: "http", code: "unknown" });
     expect(meKeyErrorMessage(error, "작업 실패")).toBe("작업 실패");

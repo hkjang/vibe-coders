@@ -27,6 +27,7 @@ import { apiClient } from "@/shared/api/client";
 import { endpoints } from "@/shared/api/endpoints";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
+import { ApiKeyGuideLinks } from "@/shared/guides/ApiKeyGuideLinks";
 import { useReturnFocus } from "@/shared/hooks/use-return-focus";
 import { useDocumentLanguage, useLanguage, useT } from "@/shared/i18n";
 import { canOpenLegacyAdmin } from "@/shared/permissions/legacy-admin";
@@ -392,6 +393,7 @@ function AppShellFrame(): React.JSX.Element {
                   >
                     {t("내 권한 확인", "My permissions")}
                   </Button>
+                  <ApiKeyGuideLinks compact />
                   <RecentScreens
                     onNavigate={() => {
                       if (userMenuRef.current) userMenuRef.current.open = false;

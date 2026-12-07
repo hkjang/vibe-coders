@@ -2967,6 +2967,27 @@ func migrationStatements() []string {
 			updated_at TEXT NOT NULL,
 			PRIMARY KEY (scope, scope_value)
 		)`,
+		// ITSM SR backing each key (store/itsm_sr.go). sr_detail holds the return
+		// fields the ITSM answered and what was applied to the key, as JSON.
+		`ALTER TABLE api_keys ADD COLUMN sr_number TEXT`,
+		`ALTER TABLE api_keys ADD COLUMN sr_status TEXT`,
+		`ALTER TABLE api_keys ADD COLUMN sr_checked_at TEXT`,
+		`ALTER TABLE api_keys ADD COLUMN sr_detail TEXT`,
+		`CREATE INDEX IF NOT EXISTS idx_api_keys_sr_number ON api_keys(sr_number)`,
+		// One active key per SR compares numbers case-insensitively.
+		`CREATE INDEX IF NOT EXISTS idx_api_keys_sr_number_upper ON api_keys(UPPER(sr_number))`,
+		// One row: the administrator's ITSM SR policy. The check URL's credential is
+		// sealed with the gateway cipher like every other stored secret.
+		`CREATE TABLE IF NOT EXISTS itsm_sr_config (
+			id INTEGER PRIMARY KEY CHECK (id = 1),
+			config_json TEXT NOT NULL,
+			auth_key_enc TEXT NOT NULL DEFAULT '',
+			auth_key_host TEXT NOT NULL DEFAULT '',
+			version INTEGER NOT NULL DEFAULT 1,
+			updated_by TEXT NOT NULL DEFAULT '',
+			updated_at TEXT NOT NULL DEFAULT ''
+		)`,
+		`ALTER TABLE itsm_sr_config ADD COLUMN auth_key_host TEXT NOT NULL DEFAULT ''`,
 	}
 }
 
@@ -3128,7 +3149,8 @@ func (s *SQLStore) listAPIKeys(ctx context.Context, where string, args []any) ([
 		COALESCE((SELECT new_key_id FROM api_key_rotations WHERE old_key_id = api_keys.id), ''),
 		COALESCE((SELECT grace_ends_at FROM api_key_rotations WHERE old_key_id = api_keys.id), ''),
 		COALESCE(created_by, ''), COALESCE(created_by_label, ''), COALESCE(created_via, ''),
-		COALESCE((SELECT old_key_id FROM api_key_rotations WHERE new_key_id = api_keys.id), '')
+		COALESCE((SELECT old_key_id FROM api_key_rotations WHERE new_key_id = api_keys.id), ''),
+		COALESCE(sr_number, ''), COALESCE(sr_status, ''), COALESCE(sr_checked_at, ''), COALESCE(sr_detail, '')
 		FROM api_keys`+where+` ORDER BY created_at DESC`), args...)
 	if err != nil {
 		return nil, err
@@ -3139,13 +3161,15 @@ func (s *SQLStore) listAPIKeys(ctx context.Context, where string, args []any) ([
 	for rows.Next() {
 		var key APIKeyPublic
 		var hash string
-		var scopes, allowedIPs, allowedModels, deniedModels, allowedProviders, deniedProviders string
+		var scopes, allowedIPs, allowedModels, deniedModels, allowedProviders, deniedProviders, srDetail string
 		if err := rows.Scan(&key.ID, &key.Name, &key.Owner, &key.Team, &key.UserID, &key.ServiceAccountID, &key.Role, &key.Status,
 			&scopes, &allowedIPs, &allowedModels, &deniedModels, &allowedProviders, &deniedProviders, &key.BudgetLimitKRW,
 			&key.ExpiresAt, &key.RevokedAt, &key.CreatedAt, &hash, &key.ReplacedBy, &key.GraceEndsAt,
-			&key.CreatedBy, &key.CreatedByLabel, &key.CreatedVia, &key.RotatedFrom); err != nil {
+			&key.CreatedBy, &key.CreatedByLabel, &key.CreatedVia, &key.RotatedFrom,
+			&key.SRNumber, &key.SRStatus, &key.SRCheckedAt, &srDetail); err != nil {
 			return nil, err
 		}
+		key.SRFields, key.SRApplied = decodeAPIKeySRDetail(srDetail)
 		if key.CreatedVia == "" {
 			key.CreatedVia = APIKeyIssuedUnknown
 		}
@@ -3174,6 +3198,15 @@ func (s *SQLStore) listAPIKeys(ctx context.Context, where string, args []any) ([
 }
 
 func (s *SQLStore) UpsertAPIKey(ctx context.Context, key APIKeyRecord) error {
+	return s.upsertAPIKey(ctx, s.db, key)
+}
+
+// apiKeyExecer is what upsertAPIKey writes through: the pool or a transaction.
+type apiKeyExecer interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+func (s *SQLStore) upsertAPIKey(ctx context.Context, db apiKeyExecer, key APIKeyRecord) error {
 	if key.CreatedAt.IsZero() {
 		key.CreatedAt = time.Now().UTC()
 	}
@@ -3184,8 +3217,9 @@ func (s *SQLStore) UpsertAPIKey(ctx context.Context, key APIKeyRecord) error {
 	issuer := normalizeAPIKeyIssuer(key.Issuer)
 	query := s.bind(`INSERT INTO api_keys (id, name, key_hash, owner, team, user_id, service_account_id, role, status,
 			scopes, allowed_ips, allowed_models, denied_models, allowed_providers, denied_providers, budget_limit_krw,
-			expires_at, revoked_at, created_at, created_by, created_by_label, created_via)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			expires_at, revoked_at, created_at, created_by, created_by_label, created_via,
+			sr_number, sr_status, sr_checked_at, sr_detail)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			key_hash = excluded.key_hash,
@@ -3203,12 +3237,18 @@ func (s *SQLStore) UpsertAPIKey(ctx context.Context, key APIKeyRecord) error {
 			denied_providers = excluded.denied_providers,
 			budget_limit_krw = excluded.budget_limit_krw,
 			expires_at = excluded.expires_at,
-			revoked_at = excluded.revoked_at`)
-	_, err := s.db.ExecContext(ctx, query, key.ID, key.Name, key.KeyHash, key.Owner, key.Team, key.UserID, key.ServiceAccountID, key.Role, key.Status,
+			revoked_at = excluded.revoked_at,
+			sr_number = CASE WHEN COALESCE(excluded.sr_number, '') <> '' THEN excluded.sr_number ELSE api_keys.sr_number END,
+			sr_status = CASE WHEN COALESCE(excluded.sr_number, '') <> '' THEN excluded.sr_status ELSE api_keys.sr_status END,
+			sr_checked_at = CASE WHEN COALESCE(excluded.sr_number, '') <> '' THEN excluded.sr_checked_at ELSE api_keys.sr_checked_at END,
+			sr_detail = CASE WHEN COALESCE(excluded.sr_number, '') <> '' THEN excluded.sr_detail ELSE api_keys.sr_detail END`)
+	// A re-registration without an SR keeps the SR the key already carries.
+	srNumber, srStatus, srCheckedAt, srDetail := encodeAPIKeySR(key.SR)
+	_, err := db.ExecContext(ctx, query, key.ID, key.Name, key.KeyHash, key.Owner, key.Team, key.UserID, key.ServiceAccountID, key.Role, key.Status,
 		encodeStringList(key.Scopes), encodeStringList(key.AllowedIPs), encodeStringList(key.AllowedModels), encodeStringList(key.DeniedModels),
 		encodeStringList(key.AllowedProviders), encodeStringList(key.DeniedProviders), key.BudgetLimitKRW,
 		formatOptionalTime(key.ExpiresAt), formatOptionalTime(key.RevokedAt), formatTime(key.CreatedAt),
-		issuer.By, issuer.Label, issuer.Via)
+		issuer.By, issuer.Label, issuer.Via, srNumber, srStatus, srCheckedAt, srDetail)
 	return err
 }
 

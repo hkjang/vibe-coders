@@ -9,6 +9,7 @@ import { useAuth } from "@/app/auth/AuthProvider";
 import { uiLabels } from "@/config/ui-labels";
 import { tokenStore } from "@/shared/auth/token-store";
 import { Button } from "@/shared/components/ui/Button";
+import { ApiKeyGuideLinks } from "@/shared/guides/ApiKeyGuideLinks";
 import { safeAppErrorMessage } from "@/shared/errors/operational-messages";
 import { canOpenLegacyAdmin } from "@/shared/permissions/legacy-admin";
 import { safeReturnTo, stageSsoReturnTo } from "@/shared/utils/safe-return-to";
@@ -151,6 +152,8 @@ export function LoginPage(): React.JSX.Element {
             ) : null}
           </form>
         )}
+
+        <ApiKeyGuideLinks />
 
         <footer className="login-meta">
           <span>백엔드 {auth.backendVersion}</span>

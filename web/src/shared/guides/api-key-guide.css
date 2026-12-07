@@ -1,0 +1,27 @@
+/* The API key guide links of the login screen and the header's user menu. */
+.api-key-guide {
+  display: grid;
+  gap: var(--space-2);
+}
+.api-key-guide-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.api-key-guide-intro svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+}
+.api-key-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.api-key-guide-compact .api-key-guide-actions > a:first-child {
+  flex: 1 1 auto;
+}
