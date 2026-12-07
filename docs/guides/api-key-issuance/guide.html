@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI API 키 발급 가이드</title>
+<style>
+  @font-face { font-family: "GuideSans"; src: url("fonts/NanumBarunGothic.ttf") format("truetype"); font-weight: 100 500; }
+  @font-face { font-family: "GuideSans"; src: url("fonts/NanumBarunGothicBold.ttf") format("truetype"); font-weight: 600 900; }
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink: #1b1f24; --muted: #5b6573; --line: #d9dee5; --brand: #1d5fd1; --brand-soft: #eaf1fd; --ok: #18794e; --ok-soft: #e7f6ee; --warn: #9a5b00; --warn-soft: #fff4e0; --bad: #b42318; --bad-soft: #fdecea; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "GuideSans", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.62; margin: 0; word-break: keep-all; }
+  h1, h2, h3 { line-height: 1.3; margin: 0; }
+  h2 { font-size: 17pt; font-weight: 800; margin: 0 0 3mm; }
+  h3 { font-size: 12pt; font-weight: 700; margin: 5mm 0 2mm; }
+  p { margin: 0 0 2.5mm; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .cover { height: 262mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .kicker { color: var(--brand); font-weight: 700; font-size: 11pt; letter-spacing: .02em; }
+  .cover h1 { font-size: 34pt; font-weight: 900; margin: 6mm 0 5mm; letter-spacing: -.01em; }
+  .cover .lead { font-size: 13pt; color: var(--muted); max-width: 150mm; }
+  .cover .meta { color: var(--muted); font-size: 9.5pt; border-top: 1px solid var(--line); padding-top: 4mm; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 3mm; margin: 4mm 0 6mm; }
+  .flow .box { border: 1.4px solid var(--line); border-radius: 3mm; padding: 4mm; background: #fff; }
+  .flow .box b { display: block; font-size: 11.5pt; margin-bottom: 1.5mm; }
+  .flow .box .num { display: inline-flex; width: 7mm; height: 7mm; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; align-items: center; justify-content: center; font-size: 10pt; margin-bottom: 2mm; }
+  .flow .box small { color: var(--muted); font-size: 9pt; display: block; }
+  .flow .arrow { align-self: center; color: var(--brand); font-size: 16pt; font-weight: 800; }
+  .steps-title { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
+  .steps-title .num { width: 9mm; height: 9mm; border-radius: 50%; background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12pt; flex: none; }
+  .shot { border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; margin: 3mm 0 2mm; }
+  .shot img { display: block; width: 100%; }
+  .shot.crop { position: relative; }
+  .shot.crop img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .shot.narrow { width: 62%; margin-left: auto; margin-right: auto; }
+  .shot.mid { width: 78%; margin-left: auto; margin-right: auto; }
+  .caption { color: var(--muted); font-size: 8.8pt; margin-bottom: 3mm; }
+  .callout { border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
+  .callout.tip { background: var(--brand-soft); }
+  .callout.ok { background: var(--ok-soft); }
+  .callout.warn { background: var(--warn-soft); }
+  .callout.bad { background: var(--bad-soft); }
+  .callout b { display: block; margin-bottom: 1mm; }
+  ol.plain, ul.plain { margin: 0 0 3mm; padding-left: 5mm; }
+  ol.plain li, ul.plain li { margin-bottom: 1.2mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th, td { border: 1px solid var(--line); padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #f3f5f8; font-weight: 700; }
+  @font-face { font-family: "GuideMono"; src: url("fonts/NanumGothicCoding.ttf") format("truetype"); }
+  code, .mono, pre { font-family: "GuideMono", monospace; font-size: 9pt; }
+  pre { background: #0f1720; color: #e6edf3; border-radius: 2mm; padding: 3mm 4mm; font-size: 8.8pt; line-height: 1.5; white-space: pre-wrap; word-break: break-all; margin: 2mm 0 3mm; }
+  .check li { list-style: none; position: relative; padding-left: 6mm; }
+  .check li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 800; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .footer-note { color: var(--muted); font-size: 8.5pt; margin-top: 4mm; }
+  .badge { display: inline-block; border-radius: 1.2mm; padding: 0 1.8mm; font-size: 8.8pt; font-weight: 700; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.gray { background: #eef1f5; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div>
+    <div class="kicker">vibe-coders AI 게이트웨이 · 사용자 안내서</div>
+    <h1>AI API 키<br>발급 가이드</h1>
+    <p class="lead">ITSM 에서 SR 을 승인받고, 콘솔에서 내 API 키를 발급해 쓰기까지.<br>처음 하는 분도 이 순서대로 따라 하면 됩니다.</p>
+  </div>
+  <div>
+    <div class="flow">
+      <div class="box"><span class="num">1</span><b>SR 신청·승인</b><small>사내 ITSM 에 AI API 사용 요청을 올리고 승인받습니다</small></div>
+      <div class="arrow">→</div>
+      <div class="box"><span class="num">2</span><b>키 발급</b><small>콘솔에 SR 번호를 넣고 확인한 뒤 발급합니다</small></div>
+      <div class="arrow">→</div>
+      <div class="box"><span class="num">3</span><b>보관하고 사용</b><small>한 번만 보이는 키를 안전하게 보관해 씁니다</small></div>
+    </div>
+    <div class="meta">대상 버전 {{VERSION}} 이상 · {{DATE}} · 화면은 예시 데이터로 찍었습니다. 실제 메뉴 이름과 값은 운영 환경 설정에 따라 다를 수 있습니다.</div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>시작하기 전에</h2>
+  <p>AI API 키는 회사의 AI 게이트웨이를 쓰기 위한 개인 열쇠입니다. 키마다 <b>ITSM SR(서비스 요청) 번호</b>가 있어야 하며, 게이트웨이는 발급할 때 ITSM 에 그 SR 이 승인됐는지 물어보고 <b>승인된 SR 일 때만</b> 키를 만들어 줍니다.</p>
+  <h3>준비물</h3>
+  <ul class="plain check">
+    <li>콘솔 로그인 계정 (회사 계정 또는 SSO)</li>
+    <li><b>승인된</b> ITSM SR 번호 — 예: <span class="mono">SR-2026-000123</span></li>
+    <li>키를 안전하게 둘 곳 — 비밀번호 관리자나 회사가 정한 비밀 저장소</li>
+  </ul>
+  <h3>SR 에 무엇을 적나요?</h3>
+  <p>ITSM 의 AI API 사용 신청 양식에 <b>활용 목적</b>, <b>필요한 호출 수·토큰 양</b>, <b>사용할 API 종류</b>(채팅, 임베딩 등), <b>사용 기간</b>을 적습니다. 승인되면 이 값이 키에 그대로 적용됩니다. 예를 들어 SR 에 "분당 60회"라고 적혀 있으면 키도 분당 60회까지만 호출할 수 있습니다.</p>
+  <div class="callout tip"><b>한 줄 요약</b>키의 한도와 권한은 SR 에 적힌 범위보다 넓어지지 않습니다. 더 필요하면 SR 을 새로 올리세요.</div>
+  <h3>이 가이드는 어디서 다시 볼 수 있나요?</h3>
+  <p>콘솔 <b>로그인 화면</b>과 로그인 뒤 오른쪽 위 <b>프로필 메뉴</b>에 있는 <b>API 키 발급 가이드(PDF)</b>를 누르면 언제든 열거나 내려받을 수 있습니다.</p>
+  {{SHOT_MENU}}
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">1</span><h2>콘솔에 로그인하기</h2></div>
+  <p>브라우저에서 콘솔 주소(예: <span class="mono">https://ai-gateway.example.com/app</span>)를 열고 이메일과 비밀번호로 로그인합니다. 회사에서 SSO 를 쓰면 <b>SSO 로그인</b> 버튼을 누릅니다.</p>
+  {{SHOT_LOGIN}}
+  <div class="callout tip"><b>로그인이 안 되나요?</b>계정이 없거나 비밀번호를 잊었다면 운영 담당자에게 문의하세요. 로그인 화면 아래쪽의 <b>API 키 발급 가이드(PDF)</b> 링크는 로그인하지 않아도 열립니다.</div>
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">2</span><h2>API 키 화면 열기</h2></div>
+  <p>왼쪽 메뉴에서 <b>API 키</b>를 누릅니다. 지금까지 발급한 내 키가 보이고, <b>내 API 키</b> 상자 오른쪽 위에 <b>키 발급</b> 버튼이 있습니다.</p>
+  {{SHOT_KEYS_EMPTY}}
+  <div class="callout warn"><b>키 발급 버튼이 안 보이나요?</b>운영자가 직접 발급(셀프서비스)을 꺼 두었을 수 있습니다. 이때는 운영 담당자에게 SR 번호를 알려 주고 키 발급을 요청하세요.</div>
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">3</span><h2>SR 번호와 이름 넣기</h2></div>
+  <p><b>키 발급</b>을 누르면 발급 창이 열립니다. <b>*</b> 표시는 꼭 넣어야 하는 칸입니다.</p>
+  <ol class="plain">
+    <li><b>ITSM SR 번호</b> — 승인받은 SR 번호를 그대로 입력합니다 (예: <span class="mono">SR-2026-000123</span>).</li>
+    <li><b>키 이름</b> — 나중에 알아보기 쉬운 이름 (예: 상담 요약 봇)</li>
+    <li><b>만료</b>와 <b>키 권한</b>은 비워 두어도 됩니다. SR 에 적힌 사용 기간과 API 종류가 자동으로 적용됩니다.</li>
+  </ol>
+  {{SHOT_DIALOG}}
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">4</span><h2>SR 확인 누르기</h2></div>
+  <p><b>SR 확인</b>을 누르면 게이트웨이가 ITSM 에 물어보고 결과를 바로 보여 줍니다. 아직 키는 만들어지지 않습니다.</p>
+  {{SHOT_VERIFIED}}
+  <div class="callout ok"><b>"확인됨"이 보이면 성공입니다</b>아래에 SR 의 활용 목적과, 이 키에 걸릴 <b>호출 한도·토큰 한도·사용할 수 있는 API·만료일</b>이 표시됩니다. 값이 맞는지 한 번 확인하세요.</div>
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">5</span><h2>발급하고 키 보관하기</h2></div>
+  <p>창 아래쪽 <b>발급</b>을 누르면 서버가 SR 을 한 번 더 확인한 뒤 키를 만듭니다. 키 값(비밀값)은 <b>이 화면에서 단 한 번만</b> 보입니다. 아래에는 이 키에 기록된 SR 과 실제로 적용된 한도가 함께 나옵니다.</p>
+  {{SHOT_SECRET}}
+  <div class="callout bad"><b>꼭 지켜 주세요</b><b style="display:inline">비밀값 복사</b>를 눌러 바로 비밀번호 관리자에 저장한 뒤 <b style="display:inline">확인했습니다</b>를 누르세요. 메신저·메일·코드 저장소·문서에 붙여 넣지 마세요. 창을 닫으면 다시 볼 수 없으며, 잃어버리면 키를 폐기하고 새로 발급해야 합니다.</div>
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">6</span><h2>내 키 확인하기</h2></div>
+  <p>키 목록에서 방금 만든 키를 확인합니다. SR 번호와 상태가 함께 보입니다.</p>
+  {{SHOT_LIST}}
+  <table>
+    <tr><th style="width:32%">상태 표시</th><th>뜻</th></tr>
+    <tr><td><span class="badge ok">ITSM 확인됨</span></td><td>ITSM 이 승인한 SR 로 발급된 키입니다.</td></tr>
+    <tr><td><span class="badge gray">확인 없이 입력</span></td><td>운영자가 ITSM 확인을 꺼 둔 동안 SR 번호만 받아 발급한 키입니다.</td></tr>
+    <tr><td><span class="badge warn">ITSM 연결 불가</span></td><td>ITSM 이 응답하지 않아 확인 없이 발급된 키입니다(운영자가 허용한 경우만).</td></tr>
+    <tr><td><span class="badge gray">SR 없음</span></td><td>SR 기능 이전에 만든 키입니다.</td></tr>
+  </table>
+  <p><b>SR에서 받은 값 보기</b>를 누르면 SR 에서 받은 값(활용 목적 등)과 실제로 적용된 한도를 볼 수 있습니다. 키를 <b>회전(교체)</b>하면 새 키가 같은 SR 과 한도를 그대로 이어받습니다.</p>
+</section>
+
+<section class="page">
+  <div class="steps-title"><span class="num">7</span><h2>키 사용하기</h2></div>
+  <p>게이트웨이는 OpenAI 호환 API 를 제공합니다. 쓰던 도구의 <b>Base URL</b> 을 게이트웨이 주소로, <b>API Key</b> 를 발급받은 키로 바꾸면 됩니다.</p>
+  <h3>명령줄로 바로 시험하기</h3>
+<pre>curl https://ai-gateway.example.com/v1/chat/completions \
+  -H "Authorization: Bearer $VIBE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4.1-mini", "messages": [{"role": "user", "content": "안녕하세요"}]}'</pre>
+  <h3>Python (OpenAI SDK)</h3>
+<pre>import os
+from openai import OpenAI
+client = OpenAI(base_url="https://ai-gateway.example.com/v1", api_key=os.environ["VIBE_API_KEY"])
+print(client.chat.completions.create(model="gpt-4.1-mini",
+      messages=[{"role": "user", "content": "안녕하세요"}]).choices[0].message.content)</pre>
+  <div class="callout tip"><b>키는 환경 변수로</b>위 예처럼 키를 코드에 적지 말고 <span class="mono">VIBE_API_KEY</span> 같은 환경 변수에 넣어 쓰세요. 콘솔의 <b>API 키</b> 화면에는 Cursor·VS Code 같은 도구별 연결 예시도 있습니다.</div>
+  <p>호출이 <b>429</b> 로 거절되면 SR 에 정한 분당 한도나 토큰 한도에 닿은 것입니다. 잠시 뒤 다시 하거나, 한도가 더 필요하면 SR 을 새로 올리세요.</p>
+</section>
+
+<section class="page">
+  <h2>문제가 생겼을 때</h2>
+  <p>발급 창에 보이는 메시지에 따라 아래처럼 하세요.</p>
+  {{SHOT_REJECTED}}
+  <table>
+    <tr><th style="width:38%">화면 메시지</th><th>이렇게 하세요</th></tr>
+    <tr><td>SR 번호를 입력해야 키를 발급할 수 있습니다</td><td>SR 번호 칸을 채웁니다.</td></tr>
+    <tr><td>형식이 올바르지 않습니다</td><td>안내된 예시 형식대로 다시 넣습니다. 띄어쓰기와 <span class="mono">&amp;</span>·<span class="mono">?</span> 같은 기호는 쓸 수 없습니다.</td></tr>
+    <tr><td>ITSM 이 이 SR 을 승인하지 않았습니다</td><td>함께 보이는 사유(예: 결재 대기 중)를 확인하고, ITSM 에서 승인된 뒤 다시 시도합니다.</td></tr>
+    <tr><td>이 SR 로 이미 사용 중인 키가 있습니다</td><td>SR 하나로 키 하나만 쓰는 정책입니다. 기존 키를 쓰거나 SR 을 새로 올립니다.</td></tr>
+    <tr><td>ITSM 응답 값을 쓸 수 없어…</td><td>SR 에 적힌 값(사용 기간, API 종류 등)에 문제가 있습니다. 메시지에 나온 항목을 ITSM 담당자와 확인합니다.</td></tr>
+    <tr><td>ITSM 에서 SR 을 확인할 수 없어…</td><td>ITSM 연결 문제입니다. 잠시 뒤 다시 하고, 계속되면 운영 담당자에게 알립니다.</td></tr>
+    <tr><td>SR 확인을 너무 자주 요청했습니다</td><td>1분 뒤 다시 시도합니다.</td></tr>
+  </table>
+  <h3>자주 묻는 질문</h3>
+  <p><b>Q. SR 이 아직 승인되지 않았는데 미리 키를 받을 수 있나요?</b><br>아니요. 승인된 SR 이어야 발급됩니다.</p>
+  <p><b>Q. 키를 잃어버렸어요.</b><br>키 값은 다시 볼 수 없습니다. 목록에서 그 키를 <b>폐기</b>하고 같은 SR(또는 새 SR)로 새 키를 발급하세요.</p>
+  <p><b>Q. 한도를 늘리고 싶어요.</b><br>더 큰 한도를 적은 SR 을 새로 올려 승인받은 뒤, 그 SR 로 새 키를 발급하세요.</p>
+</section>
+
+<section class="page">
+  <h2>부록 · 운영자용: ITSM SR 연동 설정</h2>
+  <p>운영자는 콘솔 <b>접근 관리 → ITSM SR 연동</b>에서 SR 필수 여부, 확인 URL, 인증, ITSM 응답에서 읽을 값을 정합니다. 자세한 설명은 관리자 가이드 4.1절에 있습니다.</p>
+  {{SHOT_ADMIN}}
+  <div class="two">
+    <div>
+      <h3>게이트웨이가 ITSM 에 보내는 요청</h3>
+<pre>GET https://itsm.example.com/api/sr/check?sr_id=SR-2026-000123
+Authorization: Bearer &lt;인증 키&gt;</pre>
+      <p>POST 로 바꾸면 JSON 본문 <span class="mono">{"sr_id": "…"}</span> 로 보냅니다.</p>
+    </div>
+    <div>
+      <h3>ITSM 이 돌려줄 응답 예</h3>
+<pre>{"result": true, "message": "승인 완료",
+ "data": {"purpose": "고객 상담 내용 요약",
+  "rpm": 60, "monthly_tokens": 5000000,
+  "apis": ["chat", "embedding"],
+  "until": "2027-06-30"}}</pre>
+    </div>
+  </div>
+  <p><span class="mono">result</span> 가 JSON <span class="mono">true</span> 일 때만 발급됩니다. <span class="mono">data</span> 안의 값은 다음 쪽의 <b>반환 필드</b>로 읽어 키에 적용합니다.</p>
+</section>
+
+<section class="page">
+  <h2>부록 · 운영자용: 반환 필드 정하기</h2>
+  <p>ITSM 응답에서 읽을 값을 한 줄에 하나씩 정합니다. <b>응답 경로</b>는 점으로 이은 JSON 위치(예: <span class="mono">data.rpm</span>), <b>적용 대상</b>은 그 값을 키의 어디에 반영할지입니다.</p>
+  {{SHOT_FIELDS}}
+  <table>
+    <tr><th style="width:30%">적용 대상</th><th>키에 일어나는 일</th></tr>
+    <tr><td>기록만</td><td>키 상세에 값만 남깁니다 (예: 활용 목적, 신청 부서).</td></tr>
+    <tr><td>분당 요청 수 · 분당 토큰</td><td>키의 속도 제한. 지금 물려받는 한도보다 작을 때만 겁니다.</td></tr>
+    <tr><td>일·월 토큰 · 일·월 금액 한도</td><td>키의 지출 한도로 등록합니다.</td></tr>
+    <tr><td>권한 범위 (활용 API 종류)</td><td>키 권한을 SR 이 허용한 API 로 좁힙니다. ITSM 값이 <span class="mono">chat</span> 처럼 다르면 <b>값 매핑</b>으로 <span class="mono">chat:completion</span> 에 연결합니다.</td></tr>
+    <tr><td>허용 모델 · 만료일</td><td>허용 모델을 좁히고, 사용 기간이 끝나는 날 23:59:59(서울)에 키가 만료됩니다.</td></tr>
+  </table>
+  <p>화면 아래 <b>연결 테스트</b>에 SR 번호를 넣으면 실제 호출 주소·응답·필드별 값과 적용될 한도를 바로 확인할 수 있습니다.</p>
+  <p class="footer-note">vibe-coders {{VERSION}} 안내서 · 자세한 설정 설명은 관리자 가이드 4.1절</p>
+</section>
+
+</body>
+</html>
