@@ -258,7 +258,7 @@ export function VerifySection({ draft, errors, update }: SectionProps): React.JS
           </FormField>
           <FormField
             label="ITSM에 연결할 수 없을 때"
-            description="시간 초과, 연결 실패, ITSM의 5xx·429 응답일 때의 처리입니다."
+            description="시간 초과, 연결 실패, ITSM의 5xx 응답일 때의 처리입니다. ITSM의 429 응답이나 동시 확인 한도 초과는 어느 쪽이든 발급하지 않습니다."
             error={errors.onError}
           >
             {(control) => (

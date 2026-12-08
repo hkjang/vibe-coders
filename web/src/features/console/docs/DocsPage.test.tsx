@@ -73,8 +73,10 @@ describe("문서 화면", () => {
     const errors = within(screen.getByRole("table", { name: "오류 코드" }));
     expect(errors.getByRole("rowheader", { name: "invalid_api_key" })).toBeInTheDocument();
     expect(errors.getByRole("rowheader", { name: "rate_limit_exceeded" })).toBeInTheDocument();
-    expect(errors.getByRole("rowheader", { name: "quota_error" })).toBeInTheDocument();
-    expect(errors.getByRole("rowheader", { name: "model_denied · scope_denied" })).toBeInTheDocument();
+    expect(
+      errors.getByRole("rowheader", { name: "token_limit_exceeded · krw_limit_exceeded" }),
+    ).toBeInTheDocument();
+    expect(errors.getByRole("rowheader", { name: "model_denied" })).toBeInTheDocument();
     expect(errors.getAllByText("429")).toHaveLength(2);
   });
 

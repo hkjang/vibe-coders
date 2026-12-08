@@ -94,12 +94,12 @@ function DocsContent(): React.JSX.Element {
       status: "401",
       code: "invalid_api_key",
       meaning: t(
-        "키가 없거나, 틀렸거나, 폐기·만료됐습니다.",
-        "The key is missing, wrong, revoked or expired.",
+        "키가 없거나, 틀렸거나, 폐기·만료됐거나, 이 API 를 부를 권한이 키에 없습니다.",
+        "The key is missing, wrong, revoked or expired, or it lacks the permission for this API.",
       ),
       action: t(
-        "Authorization 헤더와 키 상태를 확인하세요.",
-        "Check the Authorization header and the state of the key.",
+        "Authorization 헤더와 API 키 화면의 키 상태·권한을 확인하세요.",
+        "Check the Authorization header, and the key's state and permissions on API keys.",
       ),
     },
     {
@@ -113,7 +113,7 @@ function DocsContent(): React.JSX.Element {
     },
     {
       status: "429",
-      code: "quota_error",
+      code: "token_limit_exceeded · krw_limit_exceeded",
       meaning: t(
         "기간(일·월) 쿼터나 예산을 다 썼습니다.",
         "The quota or budget of the period (day or month) is used up.",
@@ -125,14 +125,11 @@ function DocsContent(): React.JSX.Element {
     },
     {
       status: "403",
-      code: "model_denied · scope_denied",
-      meaning: t(
-        "정책이 요청을 막았습니다(허용되지 않은 모델, 키에 없는 권한).",
-        "A policy refused the request (model not allowed, scope missing on the key).",
-      ),
+      code: "model_denied",
+      meaning: t("이 키나 팀에 허용되지 않은 모델입니다.", "The model is not allowed for this key or team."),
       action: t(
-        "응답의 message 를 읽고 모델을 바꾸거나 키 권한을 확인하세요.",
-        "Read the message in the response, then change the model or check the key's scopes.",
+        "응답의 message 를 읽고 허용된 모델로 바꾸세요. 필요하면 관리자에게 요청하세요.",
+        "Read the message in the response and switch to an allowed model, or ask an administrator.",
       ),
     },
     {

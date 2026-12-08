@@ -24,6 +24,7 @@ const eventLabels: Record<string, string> = {
   secret: "비밀정보 탐지",
   approval: "승인 요청",
   provider: "공급자 상태",
+  inquiry: "새 문의",
 };
 
 function fromConfig(config: NotificationConfig) {

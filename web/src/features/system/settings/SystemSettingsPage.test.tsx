@@ -559,8 +559,20 @@ describe("SystemSettingsPage — 데이터·알림 운영", () => {
     webhook_url: "https://mm.example.com/hooks/abcdefghijklmnop",
     channel: "ops",
     events: ["cost"],
-    available_events: ["cost", "secret", "approval", "provider"],
+    available_events: ["cost", "secret", "approval", "provider", "inquiry"],
   };
+
+  it("names the opt-in inquiry event in Korean", async () => {
+    mockApi({
+      "GET /admin/retention": () => retention,
+      "GET /admin/fallback": () => fallback,
+      "GET /admin/notifications/mattermost": () => notifications,
+    });
+    renderPage("/system/settings?tab=operations");
+
+    expect(await screen.findByRole("checkbox", { name: "새 문의" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "비용 경보" })).toBeChecked();
+  });
 
   it("runs the retention sweep with a reason and never shows the stored webhook", async () => {
     const api = mockApi({
