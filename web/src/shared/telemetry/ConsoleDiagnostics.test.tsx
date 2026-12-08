@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useSyncExternalStore } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -129,7 +129,10 @@ it("observes a still-visible cold route failure only after opt-in resolves, with
     </ConsoleDiagnostics>
   );
   const view = render(tree());
-  await screen.findByRole("heading", { name: "화면 오류" });
+  const heading = await screen.findByRole("heading", { name: "화면 오류" });
+  // The error page focuses its heading in an effect that can run after the heading is
+  // on screen; let that settle so only focus changes caused later are measured.
+  await waitFor(() => expect(heading).toHaveFocus());
   expect(request).not.toHaveBeenCalled();
   const retry = screen.getByRole("button", { name: "다시 시도" });
   retry.focus();
