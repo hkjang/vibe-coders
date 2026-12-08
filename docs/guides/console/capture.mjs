@@ -68,14 +68,20 @@ async function scrollToHeading(page, text, offset = 70) {
 }
 
 const VIEWPORT = { width: 1280, height: 960 };
-const userMenu = (page) => page.locator("header details").filter({ hasText: "내 권한 확인" }).first().locator("summary");
+const userMenu = (page) => page.locator("header details").filter({ hasText: "내 권한 확인" }).first().locator(":scope > summary");
+// The menu's guide list starts folded; the guides show it open.
+const openMenuGuides = async (page) => {
+  await userMenu(page).click();
+  await page.locator("header summary.guide-links-summary").click();
+  await page.locator("header .user-card strong").hover(); // no hover tint on the row
+};
 
 // file: <guide>-<nn>-<screen>. who: anon | user | admin.
 const shots = [
   // ---- user guide ----
   { file: "u01-login", who: "anon", path: "/app/login" },
   { file: "u02-dashboard", who: "user", path: "/app/console", keepNotice: true },
-  { file: "u03-menu", who: "user", path: "/app/console", keepNotice: true, act: async (p) => { await userMenu(p).click(); await p.getByRole("link", { name: /사용자 가이드 열기/ }).waitFor(); } },
+  { file: "u03-menu", who: "user", path: "/app/console", keepNotice: true, act: async (p) => { await openMenuGuides(p); await p.getByRole("link", { name: /사용자 가이드 열기/ }).waitFor(); } },
   { file: "u04-palette", who: "user", path: "/app/console", act: async (p) => { await p.keyboard.press("Control+k"); await p.getByRole("dialog").first().waitFor(); await p.keyboard.type("사용"); } },
   { file: "u05-keys", who: "user", path: "/app/console/keys" },
   { file: "u06-key-dialog", who: "user", path: "/app/console/keys", viewport: { width: 1280, height: 1100 }, act: async (p) => {
@@ -117,7 +123,7 @@ const shots = [
   // ---- admin guide ----
   { file: "a01-overview", who: "admin", path: "/app/overview" },
   { file: "a02-palette", who: "admin", path: "/app/overview", act: async (p) => { await p.keyboard.press("Control+k"); await p.getByRole("dialog").first().waitFor(); await p.keyboard.type("한도"); } },
-  { file: "a03-menu", who: "admin", path: "/app/overview", act: async (p) => { await userMenu(p).click(); await p.getByRole("link", { name: /관리자 가이드 열기/ }).waitFor(); } },
+  { file: "a03-menu", who: "admin", path: "/app/overview", act: async (p) => { await openMenuGuides(p); await p.getByRole("link", { name: /관리자 가이드 열기/ }).waitFor(); } },
   { file: "a03b-user-mode", who: "admin", path: "/app/overview", act: async (p) => { await p.getByRole("button", { name: /사용자 모드로 보기/ }).first().click(); await p.waitForTimeout(800); }, after: async (p) => { const back = p.getByRole("button", { name: /관리자 모드|관리자 화면으로|사용자 모드 끝/ }); if (await back.count()) await back.first().click(); } },
   { file: "a05-me", who: "admin", path: "/app/me" },
   { file: "a80-team", who: "admin", path: "/app/team?team=고객지원팀" },

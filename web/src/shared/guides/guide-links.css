@@ -17,9 +17,40 @@
   height: 1rem;
   margin-top: 0.125rem;
 }
-.guide-links-label {
+/* Two classes outrank the header menu's own `.user-menu summary` icon button. */
+.guide-links-compact > .guide-links-summary {
+  display: flex;
+  width: auto;
+  height: auto;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  list-style: none;
+}
+.guide-links-compact > .guide-links-summary:hover {
+  background: var(--color-muted-soft);
+  color: var(--color-foreground);
+}
+.guide-links-summary::-webkit-details-marker {
+  display: none;
+}
+.guide-links-summary svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transition: transform 120ms ease;
+}
+.guide-links-compact[open] > .guide-links-summary svg {
+  transform: rotate(180deg);
+}
+.guide-links-compact[open] > .guide-links-list {
+  margin-top: var(--space-1);
 }
 .guide-links-list {
   display: grid;

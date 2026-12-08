@@ -295,6 +295,7 @@ describe("AppShell", () => {
     const user = userEvent.setup();
     renderShell();
     await user.click(screen.getByLabelText("사용자 메뉴"));
+    await user.click(screen.getByText("가이드 (PDF)"));
     const open = screen.getByRole("link", { name: "API 키 발급 가이드 열기 (PDF, 새 탭)" });
     expect(open).toHaveAttribute("href", "/app/guides/api-key-issuance-guide.pdf");
     expect(open).toHaveAttribute("target", "_blank");
@@ -316,11 +317,25 @@ describe("AppShell", () => {
     );
   });
 
+  it("keeps the guide list folded so the sign-out button stays near the top of the menu", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByLabelText("사용자 메뉴"));
+    const guides = screen.getByText("가이드 (PDF)");
+    expect(guides.tagName).toBe("SUMMARY");
+    expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).not.toBeVisible();
+    expect(screen.getByRole("button", { name: "로그아웃" })).toBeVisible();
+    await user.click(guides);
+    expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toBeVisible();
+    expect(screen.getByLabelText("사용자 메뉴").closest("details")).toHaveAttribute("open");
+  });
+
   it("offers the administrator guide only to accounts that can open the admin screens", async () => {
     authRuntime.scopes = ["routing:read"];
     const user = userEvent.setup();
     renderShell();
     await user.click(screen.getByLabelText("사용자 메뉴"));
+    await user.click(screen.getByText("가이드 (PDF)"));
     expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "관리자 가이드 열기 (PDF, 새 탭)" })).toBeNull();
   });
