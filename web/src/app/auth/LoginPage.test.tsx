@@ -93,6 +93,18 @@ describe("LoginPage API key guide", () => {
       const download = screen.getByRole("link", { name: "API 키 발급 가이드 내려받기 (PDF)" });
       expect(download).toHaveAttribute("href", "/app/guides/api-key-issuance-guide.pdf");
       expect(download).toHaveAttribute("download", "API-키-발급-가이드.pdf");
+      expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+        "href",
+        "/app/guides/console-user-guide.pdf",
+      );
+      expect(screen.getByRole("link", { name: "사용자 가이드 내려받기 (PDF)" })).toHaveAttribute(
+        "download",
+        "콘솔-사용자-가이드.pdf",
+      );
+      expect(screen.getByRole("link", { name: "관리자 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+        "href",
+        "/app/guides/console-admin-guide.pdf",
+      );
     },
   );
 });

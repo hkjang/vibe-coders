@@ -1,0 +1,38 @@
+/* The PDF guide links of the login screen and the header's user menu. */
+.guide-links {
+  display: grid;
+  gap: var(--space-2);
+}
+.guide-links-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.guide-links-intro svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+}
+.guide-links-label {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+.guide-links-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-links-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.guide-links-actions > a:first-child {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}

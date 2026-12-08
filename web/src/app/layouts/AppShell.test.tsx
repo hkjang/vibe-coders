@@ -302,6 +302,27 @@ describe("AppShell", () => {
       "download",
       "API-키-발급-가이드.pdf",
     );
+    expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+      "href",
+      "/app/guides/console-user-guide.pdf",
+    );
+    expect(screen.getByRole("link", { name: "관리자 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+      "href",
+      "/app/guides/console-admin-guide.pdf",
+    );
+    expect(screen.getByRole("link", { name: "관리자 가이드 내려받기 (PDF)" })).toHaveAttribute(
+      "download",
+      "콘솔-관리자-가이드.pdf",
+    );
+  });
+
+  it("offers the administrator guide only to accounts that can open the admin screens", async () => {
+    authRuntime.scopes = ["routing:read"];
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByLabelText("사용자 메뉴"));
+    expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "관리자 가이드 열기 (PDF, 새 탭)" })).toBeNull();
   });
 
   it("does not expose an unknown role code in the user menu", async () => {
