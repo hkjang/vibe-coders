@@ -663,9 +663,14 @@ for (const outcome of ["성공", "실패"] as const) {
     await other.getByLabel("사용자 메뉴").click();
     await other.getByRole("button", { name: "로그아웃", exact: true }).click();
     await signIn(page, secondEmail);
-    // Returning to the existing deep link can reopen the detail Sheet automatically.
-    if (!(await sheet(page).isVisible()))
-      await page.getByRole("button", { name: `${firstName} 상세 열기`, exact: true }).click();
+    // Returning to the existing deep link can reopen the detail Sheet on its own, a moment
+    // after the list renders (and the open Sheet hides the list's buttons). Open it by hand
+    // only while it stays closed, and retry until it is open either way.
+    const detail = page.getByRole("button", { name: `${firstName} 상세 열기`, exact: true });
+    await expect(async () => {
+      if (!(await sheet(page).isVisible())) await detail.click({ timeout: 2_000 });
+      await expect(sheet(page)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await sheet(page).getByRole("button", { name: "적합성 근거", exact: true }).click();
     const fresh = await open(page);
     await edit(fresh, "new-session-reference");
