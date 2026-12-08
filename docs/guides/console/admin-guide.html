@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 관리자 가이드</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<section class="cover">
+  <div>
+    <div class="kicker">vibe-coders AI 게이트웨이 · 관리자 안내서</div>
+    <h1>콘솔 관리자<br>가이드</h1>
+    <p class="lead">차세대 콘솔(<span class="mono">/app</span>)의 관리자 화면을 처음 쓰는 분을 위한 안내서입니다. 메뉴마다 무엇을 하는 화면인지, 언제 쓰는지, 어떻게 쓰는지를 그림과 함께 설명합니다.</p>
+  </div>
+  <div>
+    <div class="flow">
+      <div class="box"><span class="num">1</span><b>연결하기</b><small>AI 공급자와 모델을 등록하고 첫 호출을 확인합니다</small></div>
+      <div class="box"><span class="num">2</span><b>길 정하기</b><small>요청을 어느 모델로 보낼지 라우팅을 정합니다</small></div>
+      <div class="box"><span class="num">3</span><b>사람과 키</b><small>팀·사용자를 만들고 SR 로 API 키를 내줍니다</small></div>
+      <div class="box"><span class="num">4</span><b>지켜보기</b><small>요청·비용·보안을 관측하고 문제를 찾습니다</small></div>
+    </div>
+    <div class="meta">대상 버전 {{VERSION}} 이상 · {{DATE}} · 화면은 예시 데이터로 찍었습니다. 실제 메뉴와 값은 운영 환경 설정과 내 역할에 따라 다를 수 있습니다.</div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>이 가이드의 구성</h2>
+  <p>관리자 사이드바의 메뉴 묶음 순서를 따라 장을 나누었습니다. 처음이라면 1장을 먼저 읽고, 필요한 장을 찾아 읽으세요.</p>
+  <div class="toc">
+    <ol>
+      <li><b>시작하기</b><span class="sub">역할과 권한, 화면 구성, 검색, 사용자 모드, 처음 설정 순서</span></li>
+      <li><b>개요</b><span class="sub">통합 현황, 팀 대시보드, 내 홈</span></li>
+      <li><b>AI 게이트웨이</b><span class="sub">게이트웨이 상태, AI 공급자, 모델, 채팅 테스트</span></li>
+      <li><b>라우팅</b><span class="sub">복잡도 기반 규칙, 동적 라우팅</span></li>
+      <li><b>관측</b><span class="sub">요청·추적·세션 찾기, 입출력, XView, LLM 관측, 진단 프로브</span></li>
+      <li><b>접근 관리</b><span class="sub">사용자와 팀, API 키, ITSM SR 연동</span></li>
+      <li><b>비용과 한도</b><span class="sub">비용 관리, 한도 관리</span></li>
+      <li><b>보안</b><span class="sub">보안, 데이터 유출 방지, 레드팀 자동화, 민감 샌드박스</span></li>
+      <li><b>거버넌스</b><span class="sub">정책, 자동 조치, 운영 리포트, AI 자산</span></li>
+      <li><b>프롬프트 및 평가</b><span class="sub">프롬프트 실험실, 라이브러리, 회귀 검증 세트</span></li>
+      <li><b>MCP 및 에이전트</b><span class="sub">MCP 서버, 게이트웨이 MCP, 에이전트, 워크플로, 앱, 스킬</span></li>
+      <li><b>Text2SQL 및 데이터</b><span class="sub">자연어 SQL, DW 대시보드, 데이터 상품</span></li>
+      <li><b>업무 활용 분석</b><span class="sub">업무 활용 분석, 업무 분류 관리</span></li>
+      <li><b>시스템</b><span class="sub">시스템 상태, 비밀키 교체, 시스템 설정, 공지·문의 관리</span></li>
+      <li><b>자주 하는 일</b><span class="sub">관리자가 자주 하는 작업을 순서대로</span></li>
+      <li><b>문제 해결</b><span class="sub">증상별로 볼 화면과 조치</span></li>
+    </ol>
+  </div>
+
+  <h3>그림 읽는 법</h3>
+  <p>그림 위의 주황색 번호 <span class="m">1</span> <span class="m">2</span> 는 그림 아래 설명의 번호와 같습니다. 화면 이름은 <b>굵은 글씨</b>로, 메뉴 위치는 <span class="mono">개요 → 통합 현황</span>처럼 적었습니다.</p>
+
+  <h3>먼저 알아 둘 말</h3>
+  <table>
+    <tr><th style="width:24%">말</th><th>뜻</th></tr>
+    <tr><td>게이트웨이</td><td>사내 사용자와 AI 서비스 사이에 있는 중계 서버입니다. 모든 AI 호출이 여기를 지나가므로 기록·비용·보안을 한곳에서 관리할 수 있습니다.</td></tr>
+    <tr><td>공급자 (provider)</td><td>OpenAI 처럼 실제 AI 모델을 제공하는 곳, 또는 그 연결 정보입니다.</td></tr>
+    <tr><td>모델</td><td><span class="mono">gpt-4.1-mini</span> 같은 AI 모델 이름입니다. 사용자는 호출할 때 모델 이름을 적습니다.</td></tr>
+    <tr><td>라우팅</td><td>들어온 요청을 어느 공급자·모델로 보낼지 정하는 일입니다.</td></tr>
+    <tr><td>토큰</td><td>AI 가 글을 세는 단위입니다. 비용과 한도는 대부분 토큰 수로 계산합니다.</td></tr>
+    <tr><td>지연 · P95</td><td>지연은 응답까지 걸린 시간입니다. P95 는 "100건 중 95건이 이 시간 안에 끝났다"는 뜻입니다.</td></tr>
+    <tr><td>권한 범위 (scope)</td><td><span class="mono">admin:read</span> 처럼 계정이 할 수 있는 일을 나타내는 이름입니다. 역할마다 정해진 묶음이 있습니다(1장).</td></tr>
+    <tr><td>추적 ID</td><td>요청마다 붙는 꼬리표입니다. 응답 헤더 <span class="mono">X-Request-ID</span> 로 돌려주므로, 문제가 난 요청을 찾을 때 씁니다(5장).</td></tr>
+  </table>
+</section>
+
+<!-- ===================================================== 1장 -->
+<section class="page">
+  <h2><span class="chapter">1장</span>시작하기</h2>
+
+  <h3>이 가이드는 누구를 위한 것인가요</h3>
+  <p>게이트웨이를 운영하는 관리자를 위한 안내서입니다. 공급자 연결, 라우팅, 사용자·키 발급, 비용·보안 관리처럼 <b>관리자 사이드바</b>에서 하는 일을 다룹니다.</p>
+  <p>API 키를 받아 AI 를 쓰기만 하는 개발자·직원은 <b>사용자 가이드</b>를, 키 발급 절차는 <b>API 키 발급 가이드</b>를 보세요. 세 가이드 모두 로그인 화면과 프로필 메뉴에서 PDF 로 열 수 있습니다.</p>
+
+  <h3>역할과 권한</h3>
+  <p>계정마다 <b>역할</b>이 하나 있고, 역할마다 할 수 있는 일(권한 범위)이 정해져 있습니다. <span class="mono">admin:read</span> 가 있는 역할은 로그인하면 관리자 사이드바가 보이고, 없는 역할은 사용자용 <b>내 콘솔</b>만 보입니다.</p>
+  <table>
+    <tr><th style="width:34%">역할 <span class="muted">(영문 ID)</span></th><th style="width:13%">관리자 화면</th><th>할 수 있는 일</th></tr>
+    <tr><td>최고 관리자 <span class="muted mono">super_admin</span></td><td>보기·바꾸기</td><td>모든 권한. 어떤 역할이든 줄 수 있습니다.</td></tr>
+    <tr><td>관리자 <span class="muted mono">admin</span></td><td>보기·바꾸기</td><td>모든 권한. 자기보다 낮은 역할만 줄 수 있습니다.</td></tr>
+    <tr><td>운영 관리자 <span class="muted mono">ops_admin</span></td><td>보기</td><td>관측·비용 조회, 운영 분야 설정 변경*</td></tr>
+    <tr><td>AI 관리자 <span class="muted mono">ai_admin</span></td><td>보기</td><td>모델·라우팅·관측 조회, AI 분야 설정 변경*</td></tr>
+    <tr><td>보안 관리자 <span class="muted mono">security_admin</span></td><td>보기</td><td>보안 화면 조회, 보안 분야 설정 변경*</td></tr>
+    <tr><td>비용 관리자 <span class="muted mono">billing_admin</span></td><td>보기</td><td>비용·관측·모델 조회</td></tr>
+    <tr><td>읽기 전용 관리자 <span class="muted mono">readonly_admin</span></td><td>보기</td><td>관측·비용·보안 조회만</td></tr>
+    <tr><td>팀 관리자 <span class="muted mono">team_admin</span></td><td>보기</td><td>팀·운영 화면 조회, AI API 호출</td></tr>
+    <tr><td>조회자 <span class="muted mono">viewer</span></td><td>보기</td><td>관리자 화면 조회만 (AI API 호출 불가)</td></tr>
+    <tr><td>팀 운영자 <span class="muted mono">team_manager</span></td><td>없음</td><td>내 콘솔, 팀 대시보드, AI API 호출</td></tr>
+    <tr><td>개발자 <span class="muted mono">developer</span></td><td>없음</td><td>내 콘솔에서 키 받기, AI API 호출</td></tr>
+    <tr><td>서비스 계정 <span class="muted mono">service_account</span></td><td>없음</td><td>프로그램용 계정. AI API 호출, MCP 사용</td></tr>
+  </table>
+  <p class="muted">* 시스템 설정에서 자기 분야만 바꿀 수 있습니다. 운영: 보존 기간·캐시·한도 등, AI: Text2SQL·MCP, 보안: 비밀값·로그 저장 등.</p>
+
+  <h4>자주 보는 권한 범위</h4>
+  <table>
+    <tr><th style="width:34%">권한 범위</th><th>뜻</th></tr>
+    <tr><td class="mono">admin:read</td><td>관리자 화면을 엽니다. 대부분의 관리자 메뉴가 이 권한을 요구합니다.</td></tr>
+    <tr><td class="mono">admin:write</td><td>관리자 화면에서 설정을 바꿉니다. 공급자 추가, 키 발급, 한도 저장 같은 일입니다. 최고 관리자·관리자만 가집니다.</td></tr>
+    <tr><td class="mono">routing:read / routing:write</td><td>라우팅 규칙과 게이트웨이 상태를 봅니다 / 바꿉니다. <b>write</b> 는 최고 관리자·관리자만 가집니다.</td></tr>
+    <tr><td class="mono">observability:read</td><td>요청 기록과 사용 통계를 봅니다.</td></tr>
+    <tr><td class="mono">costs:read · security:read</td><td>비용 화면 / 보안·정책 화면을 봅니다.</td></tr>
+    <tr><td class="mono">team:read</td><td>팀 대시보드를 봅니다.</td></tr>
+    <tr><td class="mono">chat:completion · embeddings:create</td><td>AI API(채팅·임베딩)를 호출합니다.</td></tr>
+    <tr><td class="mono">mcp:use / mcp:admin</td><td>MCP 도구를 씁니다 / MCP 서버를 관리합니다.</td></tr>
+  </table>
+
+  <h4>일부 화면은 정해진 역할에게만 새 화면으로 열립니다</h4>
+  <p>차세대 콘솔의 화면은 단계적으로 바뀌고 있어, 아래 화면은 기본값으로 표의 역할에게만 새 화면이 열립니다. 다른 역할에게는 메뉴에 <span class="badge warn">기존 화면</span> 배지가 붙고, 누르면 같은 기능의 기존 관리자 화면(<span class="mono">/admin</span>)으로 안내합니다.</p>
+  <table>
+    <tr><th style="width:40%">화면</th><th>새 화면이 열리는 역할 (기본값)</th></tr>
+    <tr><td>통합 현황</td><td>최고 관리자, 관리자, 운영·AI·보안·비용·읽기 전용 관리자, 조회자</td></tr>
+    <tr><td>게이트웨이 상태, AI 공급자, 모델</td><td>최고 관리자, 관리자, AI 관리자</td></tr>
+    <tr><td>요청 탐색기, 추적 탐색기, 시스템 상태</td><td>최고 관리자, 관리자, 운영·AI·보안·비용·읽기 전용 관리자</td></tr>
+  </table>
+  <div class="callout tip"><b>역할 목록과 화면 전환은 바꿀 수 있습니다</b>표의 역할은 <b>시스템 → 시스템 설정 → 콘솔 전환</b>에서 바꿉니다(14장). 사용자에게 역할을 주는 일은 <b>접근 관리 → 사용자와 팀</b>에서 합니다(6장).</div>
+
+  <h3>로그인</h3>
+  <p>브라우저에서 콘솔 주소(예: <span class="mono">https://ai-gateway.example.com/app</span>)를 열고 이메일과 비밀번호로 로그인합니다. 회사가 Keycloak SSO 를 쓰면 SSO 버튼을 누릅니다. 관리자는 로그인하면 보통 <b>통합 현황</b>이 먼저 열립니다. 로그인 화면은 사용자 가이드에서 자세히 설명합니다.</p>
+
+  <div class="keep">
+  <h3>화면 구성</h3>
+  <p>모든 관리자 화면은 같은 틀을 씁니다. 왼쪽에 메뉴(사이드바), 위에 머리글, 가운데에 화면 본문이 있습니다.</p>
+  <figure class="shot" data-shot="a01-overview" data-crop="0,0,1280,410" data-marks="62,191;264,27;412,92;820,97;540,381">
+    <figcaption>그림 1-1 · 관리자 화면의 기본 틀 (개요 → 통합 현황)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>사이드바</b> — 맨 위 <b>즐겨찾기</b> 아래로 메뉴 묶음(그룹)이 이어집니다. 그룹 이름을 누르면 접히고 펼쳐집니다. 맨 아래 <b>사이드바 접기</b>로 메뉴를 좁힐 수 있습니다.</li>
+    <li><span class="m">2</span><b>머리글</b> — 현재 위치(예: Vibe Coders / 개요 / 통합 현황)와 검색, 모드 전환, 상태 표시가 있습니다. 아래 "머리글"에서 설명합니다.</li>
+    <li><span class="m">3</span><b>화면 제목</b> — 제목 위 작은 글씨는 화면 상태입니다(<span class="badge brand">미리보기</span>, 읽기 전용 미리보기 등).</li>
+    <li><span class="m">4</span><b>배지와 버튼</b> — <span class="badge brand">읽기 전용</span> 같은 배지, <b>기존 화면에서 열기</b>, 새로고침 같은 화면 단위 버튼이 오른쪽 위에 모입니다.</li>
+    <li><span class="m">5</span><b>탭과 본문</b> — 한 화면 안의 여러 내용은 탭으로 나뉩니다.</li>
+  </ul>
+
+  <h4>사이드바 메뉴와 이 가이드의 장</h4>
+  <table>
+    <tr><th style="width:21%">사이드바 그룹</th><th>메뉴</th><th style="width:12%">설명</th></tr>
+    <tr><td>개요</td><td>통합 현황, 내 홈, 팀 대시보드</td><td>2장</td></tr>
+    <tr><td>내 콘솔</td><td>대시보드, 플레이그라운드, API 키, 사용량, 비용 등 내 계정용 화면</td><td>사용자 가이드</td></tr>
+    <tr><td>AI 게이트웨이</td><td>게이트웨이 상태, AI 공급자, 모델, 채팅 테스트</td><td>3장</td></tr>
+    <tr><td>라우팅</td><td>라우팅, 동적 라우팅</td><td>4장</td></tr>
+    <tr><td>관측</td><td>요청 탐색기, 추적 탐색기, 세션 비행기록, 입출력 모니터, XView 실시간, LLM 관측, 진단 프로브</td><td>5장</td></tr>
+    <tr><td>프롬프트 및 평가</td><td>프롬프트 실험실, 프롬프트 라이브러리, 회귀 검증 세트</td><td>10장</td></tr>
+    <tr><td>접근 관리</td><td>사용자와 팀, ITSM SR 연동</td><td>6장</td></tr>
+    <tr><td>거버넌스</td><td>정책 및 거버넌스, 자동 조치, 운영 리포트, AI 자산</td><td>9장</td></tr>
+    <tr><td>MCP 및 에이전트</td><td>MCP 및 에이전트, 게이트웨이 MCP, 에이전트, 워크플로, AI 업무 앱, 스킬</td><td>11장</td></tr>
+    <tr><td>Text2SQL 및 데이터</td><td>Text2SQL 및 데이터, DW 대시보드, 데이터 상품</td><td>12장</td></tr>
+    <tr><td>업무 활용 분석</td><td>업무 활용 분석, 업무 분류 관리</td><td>13장</td></tr>
+    <tr><td>비용 및 보안</td><td>비용 관리, 한도 관리 <span class="muted">(7장)</span> · 보안, 데이터 유출 방지, 레드팀 자동화, 민감 샌드박스 <span class="muted">(8장)</span></td><td>7장·8장</td></tr>
+    <tr><td>시스템</td><td>시스템 상태, 비밀키 교체, 시스템 설정, 공지·문의 관리</td><td>14장</td></tr>
+  </table>
+  <p class="muted">메뉴는 내 역할이 열 수 있는 화면만 보입니다. 그래서 역할에 따라 그룹이나 메뉴가 빠져 있을 수 있습니다.</p>
+
+  <div class="keep">
+  <h3>머리글</h3>
+  <p>화면 맨 위 줄에는 어느 화면에서나 쓰는 도구가 있습니다.</p>
+  <figure class="shot" data-shot="a01-overview" data-crop="440,0,840,78" data-marks="509,64;585,64;760,64;938,64;995,64">
+    <figcaption>그림 1-2 · 머리글 (가운데에서 오른쪽)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>즐겨찾기 별</b> — 지금 화면을 사이드바 맨 위 <b>즐겨찾기</b>에 고정합니다. 다시 누르면 해제합니다. 사이드바의 <b>즐겨찾기</b> 옆 별 버튼으로 순서를 바꾸거나 모두 지울 수 있습니다. 즐겨찾기는 이 브라우저에 저장됩니다.</li>
+    <li><span class="m">2</span><b>검색</b> — 명령 팔레트를 엽니다. 키보드로는 <kbd>Ctrl</kbd>+<kbd>K</kbd> (Mac 은 <kbd>Command</kbd>+<kbd>K</kbd>)입니다. 아래 "명령 팔레트"에서 설명합니다.</li>
+    <li><span class="m">3</span><b>사용자 모드로 보기</b> — 일반 사용자가 보는 화면으로 바꿔 봅니다. 아래 "사용자 모드"에서 설명합니다.</li>
+    <li><span class="m">4</span><b>상태 배지</b> — 게이트웨이가 응답하는지 보여 줍니다. <span class="badge ok">정상</span>이 보통이고, 문제가 있으면 <span class="badge warn">저하</span>나 <span class="badge bad">연결 끊김</span>으로 바뀝니다. 자세한 상태는 <b>게이트웨이 상태</b>(3장)에서 봅니다.</li>
+    <li><span class="m">5</span><b>자동 갱신</b> — 화면 데이터를 다시 불러오는 주기입니다. <b>자동 갱신 끔</b>, <b>1분</b>, <b>5분</b> 중에서 고릅니다. 상황실처럼 화면을 띄워 둘 때 켜 두세요.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>기존 화면 링크와 프로필 메뉴</h3>
+  <div class="two">
+    <div>
+      <p>자동 갱신 오른쪽의 모니터 모양 아이콘(<b>화면 표시 설정</b>)에서는 테마, 정보 밀도, 자동 갱신 주기, 언어(한국어·English)를 바꿉니다. 그 오른쪽에 <b>기존 화면</b> 링크와 프로필 버튼이 있습니다.</p>
+      <ul class="marks">
+        <li><span class="m">1</span><b>기존 화면</b> — 이전 관리자 콘솔(<span class="mono">/admin</span>)을 엽니다. 차세대 콘솔에 아직 없는 기능을 쓸 때 누릅니다.</li>
+        <li><span class="m">2</span><b>프로필 버튼</b> — 메뉴를 엽니다. 맨 위에 이름, 역할, 팀, 백엔드·UI·API 버전이 보입니다. 문의할 때 이 버전을 함께 알려 주세요.</li>
+        <li><span class="m">3</span><b>내 권한 확인</b> — 지금 로그인에 주어진 권한 범위 목록과 설명을 보여 줍니다. "이 버튼이 왜 안 눌리지?" 싶을 때 확인하세요.</li>
+        <li><span class="m">4</span><b>가이드 (PDF)</b> — 사용자 가이드, 관리자 가이드, API 키 발급 가이드를 새 탭으로 열거나(이름 버튼) 내려받습니다(화살표 버튼). 관리자 가이드는 관리자 화면 권한이 있는 계정에만 보입니다.</li>
+        <li><span class="m">5</span><b>최근 방문 화면</b> — 최근에 연 화면으로 바로 갑니다. <b>최근 화면 기록 지우기</b>로 목록을 비웁니다.</li>
+      </ul>
+      <p>메뉴 아래쪽에는 <b>기존 관리자 화면 열기</b>와 <b>로그아웃</b>이 있습니다.</p>
+    </div>
+    <div style="width:76%;margin-left:auto">
+    <figure class="shot" data-shot="a03-menu" data-crop="880,0,400,700" data-marks="1179,50;1246,52;1030,286;1030,360;1016,488">
+      <figcaption>그림 1-3 · 머리글 오른쪽과 프로필 메뉴</figcaption>
+    </figure>
+    </div>
+  </div>
+  </div>
+
+  <div class="keep">
+  <h3>명령 팔레트</h3>
+  <p>메뉴 이름을 몰라도 화면을 찾아가는 검색 창입니다. 머리글의 <b>검색</b>이나 <kbd>Ctrl</kbd>+<kbd>K</kbd> 로 엽니다.</p>
+  <figure class="shot narrow" data-shot="a02-palette" data-crop="290,115,700,395" data-marks="312,237;872,237;314,289;314,352;826,475">
+    <figcaption>그림 1-4 · 명령 팔레트에서 "한도" 검색</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>메뉴·명령</b> — 기본 검색 범위입니다. 메뉴 이름과 명령(지금 새로고침, 테마 전환, 사이드바 접기/펼치기, 사용자 모드로 보기, 단축키 도움말 등)을 찾습니다.</li>
+    <li><span class="m">2</span><b>자원 검색</b> — 화면이 아니라 이름으로 대상을 찾습니다. 모델, AI 공급자, 라우팅 규칙, API 키, 시스템 설정, 프롬프트, MCP 서버 같은 대상의 상세 화면을 바로 엽니다.</li>
+    <li><span class="m">3</span><b>검색어</b> — 한글 메뉴 이름이나 영어 단어로 입력합니다. 검색어 없이 열면 즐겨찾기와 최근 화면이 먼저 나옵니다.</li>
+    <li><span class="m">4</span><b>결과</b> — 아래 작은 글씨는 메뉴가 속한 그룹입니다. 예를 들어 "지출 한도"는 <b>내 콘솔</b>의 내 한도이고, "한도 관리"는 <b>비용 및 보안</b>의 관리자 화면입니다. 위·아래 화살표 키로 고르고 <kbd>Enter</kbd> 로 이동합니다.</li>
+    <li><span class="m">5</span><b>기존 관리자 화면</b> — 이전 콘솔을 엽니다.</li>
+  </ul>
+  <div class="callout tip"><b>ID 를 붙여 넣으면 바로 찾아갑니다</b>요청 ID, 추적 ID, 세션 ID 를 팔레트에 붙여 넣으면 <b>요청 ID로 이동</b>, <b>추적 ID로 이동</b>, <b>세션 ID로 이동</b>이 나타납니다. 고르면 요청 탐색기가 그 조건으로 열립니다(5장). 입력한 값이 API 키처럼 보이면 이 항목을 보여 주지 않습니다.</div>
+  <p>입력 칸 밖에서 <kbd>?</kbd> 를 누르면 <b>단축키 도움말</b>이 열립니다. <kbd>Esc</kbd> 는 팔레트와 대화상자를 닫습니다.</p>
+
+  <div class="keep">
+  <h3>사용자 모드</h3>
+  <p>머리글의 <b>사용자 모드로 보기</b>를 누르면, 고른 역할의 사용자가 보는 메뉴와 화면으로 콘솔이 바뀝니다. 다른 사람으로 로그인하는 기능이 아닙니다. 화면에 나오는 데이터는 <b>내 계정의 데이터</b>입니다.</p>
+  <figure class="shot" data-shot="a03b-user-mode" data-crop="0,0,1280,450" data-marks="264,20;625,20;1040,20;235,86;935,114">
+    <figcaption>그림 1-5 · 사용자 모드 (역할: 개발자)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>사용자 모드로 보는 중</b> — 맨 위 띠는 사용자 모드인 동안 모든 화면에 남아 있어, 실제 관리자 화면과 헷갈리지 않습니다.</li>
+    <li><span class="m">2</span><b>역할</b> — 미리 볼 역할을 고릅니다(예: 개발자, 팀 운영자, 서비스 계정). 고른 역할이 열 수 없는 화면은 "사용자 모드에서는 볼 수 없는 화면입니다"로 바뀝니다.</li>
+    <li><span class="m">3</span><b>도움말(?)과 관리자 모드로 돌아가기</b> — 물음표는 사용자 모드의 규칙을 보여 줍니다. 오른쪽 버튼으로 관리자 화면에 돌아갑니다.</li>
+    <li><span class="m">4</span><b>사용자 사이드바</b> — 일반 사용자의 <b>내 콘솔</b> 메뉴입니다(대시보드, 플레이그라운드, API 키, 분석, 관리, 공지 등).</li>
+    <li><span class="m">5</span><b>관리자 모드</b> — 머리글에서도 같은 일을 하는 버튼입니다.</li>
+  </ul>
+
+  <h4>관리자가 사용자 모드를 쓰는 때</h4>
+  <ul class="plain">
+    <li>개발자에게 키 발급이나 사용량 확인 방법을 안내하기 전에, 그 사람이 실제로 보는 화면을 확인할 때</li>
+    <li><b>콘솔 전환</b> 설정이나 역할을 바꾼 뒤, 그 역할의 메뉴가 의도대로 보이는지 확인할 때</li>
+    <li>관리자 본인의 API 키를 사용자 콘솔에서 만들 때</li>
+  </ul>
+  <div class="callout warn"><b>사용자 모드에서 한 일은 내 계정에 그대로 적용됩니다</b>예를 들어 사용자 모드에서 API 키를 만들면 내 계정의 키가 생깁니다. 관리자 권한은 그대로이며, 관리자 모드로 돌아가면 관리자 화면이 다시 보입니다. 사용자 모드는 이 브라우저의 내 계정에만 기억됩니다.</div>
+
+  <h3>배지와 "기존 화면에서 열기"</h3>
+  <p>차세대 콘솔은 이전 관리자 콘솔(<span class="mono">/admin</span>)을 화면 단위로 옮기는 중입니다. 화면 제목 위 작은 글씨와 배지가 각 화면의 전환 상태를 알려 줍니다.</p>
+  <table>
+    <tr><th style="width:30%">표시</th><th>뜻</th></tr>
+    <tr><td><span class="badge brand">미리보기</span></td><td>새로 옮긴 화면입니다. 보기와 바꾸기 모두 됩니다(내 권한 안에서).</td></tr>
+    <tr><td><span class="badge brand">읽기 전용 미리보기</span> · <span class="badge brand">읽기 전용</span></td><td>보기만 되는 화면입니다. 사이드바 메뉴 아래에는 <b>읽기 전용</b>으로 짧게 표시합니다(예: 통합 현황, 추적 탐색기). 설정을 바꾸려면 기존 화면을 씁니다.</td></tr>
+    <tr><td><span class="badge warn">기존 화면</span></td><td>내 역할에는 아직 새 화면이 열리지 않는 기능입니다. 누르면 안내 화면이 나오고, <b>기존 화면에서 … 열기</b>로 이동합니다.</td></tr>
+    <tr><td>카탈로그 조회 전용, 요청 기록 읽기 전용 등</td><td>화면마다 붙는 안내 배지입니다. 그 화면이 원래 조회용이라는 뜻입니다.</td></tr>
+  </table>
+  <p>대부분의 화면 오른쪽 위에는 <b>기존 화면에서 열기</b> 버튼이 있습니다. 같은 기능의 이전 관리자 화면으로 이동합니다. 새 화면에 아직 없는 설정을 바꾸거나 결과를 비교할 때 씁니다. 운영자가 기존 화면 연결을 끄면 이 버튼과 머리글의 <b>기존 화면</b> 링크는 보이지 않습니다.</p>
+
+  <h3>처음 설치 후 설정 순서</h3>
+  <p>새 게이트웨이를 처음 열었다면 아래 순서로 설정하세요. 요청이 한 건도 없을 때는 <b>통합 현황</b> 맨 위에 <b>게이트웨이 시작하기</b> 점검표(AI 공급자 연결, 인증 켜기, 모델 가격 설정, 첫 요청 보내기)도 나타납니다.</p>
+  <ol class="steps">
+    <li><b>공급자·모델 연결</b> — <b>AI 공급자</b>에서 공급자를 추가하고 연결 테스트를 합니다. <b>모델</b>에서 모델과 가격을 확인하고, <b>채팅 테스트</b>로 첫 호출을 보냅니다. <span class="muted">3장</span></li>
+    <li><b>라우팅</b> — 비용을 줄이거나 장애에 대비할 규칙이 필요하면 만듭니다. 규칙이 없어도 요청은 모델 이름대로 처리됩니다. <span class="muted">4장</span></li>
+    <li><b>팀·사용자</b> — 팀을 만들고 사용자를 초대해 역할을 줍니다. <span class="muted">6장</span></li>
+    <li><b>ITSM SR 연동</b> — 키 발급에 SR(ITSM 서비스 요청) 번호를 받을지, ITSM 에 어떻게 확인할지 정합니다. <span class="muted">6장</span></li>
+    <li><b>한도</b> — 사용자·키·팀별 지출 한도와 속도 제한(분당 요청 수 RPM, 분당 토큰 수 TPM)을 정합니다. <span class="muted">7장</span></li>
+    <li><b>공지</b> — 사용자 콘솔에 보일 공지를 올립니다. <span class="muted">14장</span></li>
+  </ol>
+</section>
+
+<!-- ===================================================== 2장 -->
+<section class="page">
+  <h2><span class="chapter">2장</span>개요</h2>
+  <p>게이트웨이 전체, 팀 하나, 내 계정의 상황을 한눈에 보는 세 화면입니다. 하루를 시작할 때 이 화면들부터 확인하세요.</p>
+
+  <div class="keep">
+  <h3>통합 현황 <span class="path">개요 → 통합 현황</span></h3>
+  <p>게이트웨이 상태, 트래픽, 비용과 위험 신호를 한 화면에 모은 첫 화면입니다. 보기만 되는 <b>읽기 전용</b> 화면입니다. 필요 권한은 <span class="mono">admin:read</span> 입니다.</p>
+  <figure class="shot" data-shot="a01-overview" data-crop="260,75,1020,382" data-marks="522,211;282,264;1187,134;540,381;392,438">
+    <figcaption>그림 2-1 · 통합 현황 (운영 개요)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>기간</b> — 1시간, 24시간, 7일, 30일 중 볼 기간을 고릅니다. 오른쪽에는 백엔드 버전과 게이트웨이가 마지막으로 응답한 시각이 보입니다.</li>
+    <li><span class="m">2</span><b>게이트웨이 상태</b> — 연결·라우팅·운영 기반이 모두 괜찮으면 <span class="badge ok">정상</span>입니다. 아니면 무엇이 문제인지 한 줄로 알려 줍니다.</li>
+    <li><span class="m">3</span><b>전체 새로고침</b> — 화면의 모든 숫자를 다시 불러옵니다.</li>
+    <li><span class="m">4</span><b>탭</b> — <b>운영 상태</b>(연결 서비스, 보존 트래픽과 비용, 라우팅, 운영 위험), <b>사용 현황</b>(요청이 많은 API 키·모델·IP·언어. 보관 중인 기록 기준), <b>기능 맵</b>(기능별 API·화면)입니다.</li>
+    <li><span class="m">5</span><b>연결 서비스</b> — MCP 도구 호출과 자연어 SQL 처리 현황입니다. 쓰지 않으면 <span class="badge">미설정</span>으로 보입니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>팀 대시보드 <span class="path">개요 → 팀 대시보드</span></h3>
+  <p>팀 하나의 사용량, 비용, 실패, 위험 신호를 봅니다. 한 팀의 비용이 갑자기 늘었을 때 씁니다. 필요 권한은 <span class="mono">team:read</span> 입니다.</p>
+  <figure class="shot" data-shot="a80-team" data-crop="260,180,1020,310" data-marks="322,194;1075,216;1117,290;470,360;282,408">
+    <figcaption>그림 2-2 · 팀 대시보드 (고객지원팀, 최근 30일)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>팀</b> — 팀의 한글 이름(예: 고객지원팀)이나 팀 ID 를 넣습니다. 비우면 내 팀을 봅니다.</li>
+    <li><span class="m">2</span><b>사용량 조회 기간</b> — 볼 기간을 고릅니다(예: 최근 30일).</li>
+    <li><span class="m">3</span><b>팀 적용</b> — 입력한 팀으로 다시 조회합니다. 옆의 <b>내 팀 보기</b>는 내 팀으로 돌아갑니다.</li>
+    <li><span class="m">4</span><b>탭</b> — <b>팀 대시보드</b>는 사용량·팀원별 사용량·모델·최근 실패·위험 신호를, <b>팀 포털</b>은 팀 예산 소진과 팀 API 키 목록을 보여 줍니다.</li>
+    <li><span class="m">5</span><b>요약 카드</b> — 요청 수, 성공률, 오류, 비용, 평균 지연입니다.</li>
+  </ul>
+  <p>관리자 계정처럼 팀이 없는 계정으로 열면 "배정된 팀이 없습니다" 안내가 나옵니다. 이때는 <span class="m">1</span>에 볼 팀 이름을 넣고 <b>팀 적용</b>을 누르세요.</p>
+
+  <div class="keep">
+  <h3>내 홈 <span class="path">개요 → 내 홈</span></h3>
+  <p>관리자 <b>본인 계정</b>의 사용량, 요청 영수증, API 키와 연결 상태를 봅니다. 관리자도 AI 를 직접 쓴다면 여기서 내 사용 현황을 확인합니다.</p>
+  <figure class="shot" data-shot="a05-me" data-crop="260,180,1020,420" data-marks="637,203;282,286;282,535;778,535">
+    <figcaption>그림 2-3 · 내 홈</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>탭</b> — <b>내 홈</b>(요약), <b>요청·영수증</b>(내 요청 한 건씩의 기록), <b>스킬·추천</b>, <b>내 키·연결</b>(내 API 키 발급·회전과 개발 도구 연결 진단)으로 나뉩니다.</li>
+    <li><span class="m">2</span><b>요약 카드</b> — 오늘 요청·오류, 이번 달 비용·성공률, 절감 가능 금액, 개인 위험 점수입니다. 오늘과 이번 달은 UTC 날짜 기준입니다.</li>
+    <li><span class="m">3</span><b>내 할 일</b> — 비용·오류·키 만료처럼 처리할 신호를 모읍니다.</li>
+    <li><span class="m">4</span><b>알림 센터</b> — 추천·키·실패·정책·비밀정보 신호를 모은 목록입니다. 읽음 표시를 하는 알림함은 아닙니다.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== 3장 -->
+<section class="page">
+  <h2><span class="chapter">3장</span>AI 게이트웨이</h2>
+  <p>게이트웨이가 요청을 넘겨줄 <b>공급자</b>를 연결하고, 쓸 수 있는 <b>모델</b>을 확인하고, 실제로 호출해 보는 곳입니다. 게이트웨이를 새로 열었다면 이 장부터 설정합니다.</p>
+
+  <div class="keep">
+  <h3>게이트웨이 상태 <span class="path">AI 게이트웨이 → 게이트웨이 상태</span></h3>
+  <p>게이트웨이가 살아 있는지, 요청을 받을 준비가 됐는지, 공급자별 상태가 어떤지 봅니다. 사용자가 "AI 가 안 돼요"라고 할 때 가장 먼저 여는 화면입니다. 필요 권한은 <span class="mono">routing:read</span> 입니다.</p>
+  <figure class="shot" data-shot="a10-gateway-health" data-crop="260,185,1020,630" data-marks="522,204;282,249;779,249;390,617;392,797">
+    <figcaption>그림 3-1 · 게이트웨이 상태</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>기간</b> — 공급자 점수·순위와 라우팅 알림에 쓸 기간입니다.</li>
+    <li><span class="m">2</span><b>게이트웨이 연결</b> — 게이트웨이 프로세스가 응답하면 <span class="badge ok">정상</span>입니다.</li>
+    <li><span class="m">3</span><b>요청 준비 상태</b> — 요청 처리에 필요한 것(데이터베이스 등)이 준비되면 <span class="badge ok">준비 완료</span>입니다.</li>
+    <li><span class="m">4</span><b>공급자 순위</b> — 공급자별 점수, 요청 수, P95 지연, 장애 전환 비율입니다. 점수 70 미만이면 "저하"로 봅니다. <span class="mono">aggregate</span> 는 모델 목록 조회(<span class="mono">/v1/models</span>)를 게이트웨이가 모아서 답한 기록입니다.</li>
+    <li><span class="m">5</span><b>회로 차단기</b> — 공급자가 계속 실패하면 게이트웨이가 잠시 그 공급자에 요청을 보내지 않는 장치입니다. 실패 임계값(예: 5회 연속 실패)과 복구 대기 시간(예: 30초)이 보입니다. 차단된 공급자가 없으면 <b>전체 해제</b>는 흐리게 보입니다.</li>
+  </ul>
+  <div class="callout warn"><b>전체 해제는 실제 트래픽에 바로 영향을 줍니다</b>차단기를 풀면 막혀 있던 공급자로 다시 요청이 갑니다. 공급자가 정말 복구됐는지 확인한 뒤 누르세요. 해제에는 <span class="mono">routing:write</span> 권한이 필요합니다.</div>
+
+  <div class="keep">
+  <h3>AI 공급자 <span class="path">AI 게이트웨이 → AI 공급자</span></h3>
+  <p>공급자 연결(주소, API 키, 받을 모델)을 등록·수정하고 운영 상태를 봅니다. 화면 제목은 <b>공급자</b>입니다. 보기는 <span class="mono">admin:read</span>, 추가·수정은 <span class="mono">admin:write</span> 권한이 필요합니다.</p>
+  <figure class="shot" data-shot="a11-providers" data-crop="260,80,1020,440" data-marks="1080,134;282,186;282,305;430,441">
+    <figcaption>그림 3-2 · 공급자 목록</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>공급자 추가</b> — 새 공급자를 등록합니다. 아래 순서를 따르세요.</li>
+    <li><span class="m">2</span><b>요약</b> — 전체 공급자, 활성, 저하, 상태 미확인 수입니다.</li>
+    <li><span class="m">3</span><b>검색과 필터</b> — 이름·URL·모델 패턴으로 찾고, 상태와 조회 기간을 고릅니다.</li>
+    <li><span class="m">4</span><b>CSV 내보내기</b> — 지금 필터와 정렬의 전체 목록을 파일로 받습니다.</li>
+  </ul>
+  <p>아래 <b>공급자 목록</b>에는 공급자, 설정 상태(<span class="badge ok">활성</span>이면 켜짐), 운영 상태(<span class="badge ok">정상</span>이면 잘 응답함), P95 지연, 모델 패턴, 장애 전환 정보가 나옵니다. 공급자 이름을 누르면 설정, 서비스 수준 목표(SLO), 라우팅 상태가 담긴 상세가 열립니다.</p>
+
+  <h4>공급자 추가하기</h4>
+  <ol class="steps">
+    <li><b>공급자 추가</b>를 누릅니다.</li>
+    <li><b>이름</b>과 <b>기본 URL</b>(공급자 API 주소)을 넣고, <b>API 키</b>를 넣습니다. 키는 저장 후 다시 볼 수 없습니다.</li>
+    <li><b>모델 패턴</b>에 이 공급자로 보낼 모델 이름을 적습니다(예: <span class="mono">gpt-*</span>, 쉼표나 줄바꿈으로 구분). 비우면 모든 모델을 받습니다.</li>
+    <li>필요하면 <b>장애 전환 그룹</b>(같은 그룹끼리 서로 대신 처리), <b>우선순위</b>, <b>제한 시간(ms)</b>을 정합니다.</li>
+    <li><b>연결 테스트</b>를 눌러 공급자가 응답하는지 확인합니다.</li>
+    <li><b>변경 내용 검토</b>에서 바뀌는 값을 확인한 뒤 <b>검토한 내용 저장</b>을 누릅니다.</li>
+  </ol>
+  <div class="callout warn"><b>저장하면 바로 실제 요청에 쓰입니다</b>활성 공급자는 저장 즉시 라우팅 후보가 됩니다. 모델 패턴을 잘못 넣으면 다른 공급자로 가던 요청이 이쪽으로 올 수 있습니다. 저장 전에 연결 테스트와 변경 내용 검토로 값을 꼭 확인하고, 사용자가 적은 시간에 바꾸세요. 비활성 공급자는 라우팅 후보에서 빠집니다.</div>
+
+  <div class="keep">
+  <h3>모델 <span class="path">AI 게이트웨이 → 모델</span></h3>
+  <p>공급자별로 쓸 수 있는 모델과 모델의 품질·성공률·가격(<b>입력 / 100만 토큰</b>, <b>출력 / 100만 토큰</b>)을 봅니다. 사용자가 "어떤 모델을 쓸 수 있나요?"라고 물을 때, 또는 비용이 0 으로 나올 때(가격 미설정) 확인합니다.</p>
+  <figure class="shot" data-shot="a12-models" data-crop="260,80,1020,480" data-marks="828,97;282,186;585,320;282,367;385,467">
+    <figcaption>그림 3-3 · 모델 카탈로그</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>카탈로그 조회 전용</b> — 모델 목록은 공급자에서 받아 오므로 이 화면에서 지우거나 만들지 않습니다.</li>
+    <li><span class="m">2</span><b>요약</b> — 받은 모델, 사용 가능, 가상(공급자 모델이 아니라 게이트웨이가 제공하는 이름), 확인 필요 수입니다.</li>
+    <li><span class="m">3</span><b>탭</b> — <b>모델 카탈로그</b>(목록), <b>모델 계약</b>(작업 유형별 품질·지연·비용 기준), <b>지원 종료</b>(종료일이 정해진 모델을 경고하거나 다른 모델로 바꾸는 정책)입니다. 상태가 <span class="badge warn">지원 종료 예정</span>인 모델은 사용자에게 대체 모델을 미리 알리세요.</li>
+    <li><span class="m">4</span><b>검색과 필터</b> — 모델 ID, 공급자, 상태로 좁힙니다.</li>
+    <li><span class="m">5</span><b>품질 기간</b> — 목록의 품질·성공률을 계산할 기간입니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>채팅 테스트 <span class="path">AI 게이트웨이 → 채팅 테스트</span></h3>
+  <p>게이트웨이를 거쳐 모델을 직접 호출해 봅니다. 새 공급자나 라우팅 동작을 확인할 때 씁니다.</p>
+  <figure class="shot mid" data-shot="a13-chat" data-crop="260,300,1020,540" data-marks="700,319;410,476;610,476;650,703;388,745">
+    <figcaption>그림 3-4 · 채팅 테스트 (단일 호출)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>탭</b> — <b>단일 호출</b>, <b>멀티 모델 비교</b>(같은 질문을 여러 모델에 보내 비교), <b>리더보드</b>, <b>모델 용도 태그</b>(모델마다 잘 맞는 작업과 위험 기록)입니다.</li>
+    <li><span class="m">2</span><b>테스트 대상</b> — 목록에서 고르거나 <b>직접 입력</b>합니다.</li>
+    <li><span class="m">3</span><b>모델</b> — 호출할 모델입니다. 기본값 <span class="mono">vibe/auto</span> 는 게이트웨이가 질문에 맞는 모델을 자동으로 고르는 이름입니다. <b>공급자</b>를 비우면 라우터가 고릅니다.</li>
+    <li><span class="m">4</span><b>라우팅 우회</b> — 켜면 자동 선택과 라우팅 규칙을 건너뛰고 입력한 모델을 그대로 호출합니다.</li>
+    <li><span class="m">5</span><b>프롬프트</b> — 보낼 질문입니다. 그 아래 <b>모델 호출</b>은 실제로 보내고, <b>라우팅 미리보기</b>는 호출 없이 어떤 모델·공급자를 고를지만 계산합니다.</li>
+  </ul>
+
+  <h4>첫 호출 확인하기</h4>
+  <ol class="steps">
+    <li><b>모델</b>에 확인할 모델(예: <span class="mono">gpt-4.1-mini</span>)을 넣습니다.</li>
+    <li><b>프롬프트</b>에 짧은 질문을 넣습니다.</li>
+    <li>먼저 <b>라우팅 미리보기</b>로 선택 모델과 공급자를 확인합니다.</li>
+    <li><b>모델 호출</b>을 누릅니다. 아래 <b>응답</b>에 답이 차례로 나타나고, <b>디버그</b>에 입력·출력 토큰이 나옵니다.</li>
+  </ol>
+  <p>특정 키의 정책(허용 모델, 한도)으로 시험하려면 <b>API 키 ID</b>에 키의 식별자를 넣습니다. 키 값(비밀값)이 아니라 ID 입니다. <b>프록시 인증 토큰 (Bearer)</b>은 입력 전용이며 저장하지 않습니다.</p>
+  <div class="callout warn"><b>채팅 테스트도 실제 호출입니다</b>요청이 실제 공급자로 가므로 비용이 생기고, 서버의 요청 기록에도 남습니다. 개인정보나 비밀값을 프롬프트에 넣지 마세요.</div>
+
+</section>
+
+<!-- ===================================================== 4장 -->
+<section class="page">
+  <h2><span class="chapter">4장</span>라우팅</h2>
+  <p><b>라우팅</b>은 들어온 요청을 어느 모델·공급자로 보낼지 정하는 일입니다. 아무 규칙이 없으면 게이트웨이는 사용자가 적은 모델 이름 그대로, 그 모델 패턴을 가진 공급자로 보냅니다. 라우팅 메뉴에서는 이 기본 동작 위에 규칙을 더합니다.</p>
+  <div class="flow">
+    <div class="box"><span class="num">1</span><b>요청 도착</b><small>사용자가 모델 이름을 적어 호출합니다</small></div>
+    <div class="box"><span class="num">2</span><b>규칙 확인</b><small>우선순위 순서로 규칙을 보고, 처음 맞는 규칙 하나만 씁니다</small></div>
+    <div class="box"><span class="num">3</span><b>공급자 선택</b><small>정해진 모델을 받을 공급자 중 상태가 좋은 곳을 고릅니다</small></div>
+    <div class="box"><span class="num">4</span><b>실패하면</b><small>조건이 맞으면 같은 그룹의 다른 공급자로 다시 보냅니다(장애 전환)</small></div>
+  </div>
+  <h4>라우팅 규칙이 하는 일</h4>
+  <p>게이트웨이는 요청마다 <b>복잡도</b>를 0~100 점으로 어림합니다. 질문 길이, 코드 양, 대화 길이, 도구 수 같은 단서로 계산한 추정치입니다. 라우팅 규칙은 "<b>이 모델로 온 요청 중 복잡도가 이 범위면, 대신 저 모델로 보낸다</b>"는 약속입니다.</p>
+  <p class="muted">예: 모델 패턴 <span class="mono">gpt-*</span>, 복잡도 0~34, 대상 모델 <span class="mono">gpt-4.1-mini</span> → 간단한 질문은 값싼 모델로 보내 비용을 줄입니다.</p>
+  <p>규칙은 사용자가 공급자를 직접 지정했거나(<span class="mono">X-Proxy-Provider</span> 헤더), <span class="mono">X-Proxy-No-Route: 1</span> 헤더를 보냈거나, 모델을 <span class="mono">vibe/auto</span>(자동 선택)나 <span class="mono">dynamic/…</span>(동적 경로)로 적었을 때는 쓰이지 않습니다.</p>
+
+  <div class="keep">
+  <h3>라우팅 <span class="path">라우팅 → 라우팅</span></h3>
+  <p>복잡도 기반 규칙, 라우팅 미리보기, 결정 이력, 장애 전환, 회로 차단기를 한곳에서 운영합니다. 보기는 <span class="mono">routing:read</span>, 바꾸기는 <span class="mono">routing:write</span> 권한이 필요합니다.</p>
+  <figure class="shot" data-shot="a14-routing" data-crop="260,180,1020,360" data-marks="835,203;1184,318;1061,318;282,352">
+    <figcaption>그림 4-1 · 라우팅 규칙 탭 (아직 규칙 없음)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>탭</b> — 아래 표를 보세요.</li>
+    <li><span class="m">2</span><b>규칙 추가</b> — 새 규칙을 만듭니다.</li>
+    <li><span class="m">3</span><b>규칙 순서 변경</b> — 규칙의 평가 순서(우선순위)를 바꿉니다.</li>
+    <li><span class="m">4</span><b>규칙 목록</b> — 우선순위, 모델 패턴, 복잡도 범위, 대상 모델, 대상 공급자, 상태, 메모가 보입니다. 규칙을 고르면 사용·중지를 바꿀 수 있습니다.</li>
+  </ul>
+  <div class="keep">
+  <table>
+    <tr><th style="width:22%">탭</th><th>할 수 있는 일</th></tr>
+    <tr><td>라우팅 규칙</td><td>복잡도 기반 규칙을 만들고, 순서를 바꾸고, 사용·중지합니다.</td></tr>
+    <tr><td>미리보기</td><td>모델·키 ID·샘플을 넣고, 실제 호출 없이 어느 모델·공급자로 갈지 계산합니다. 비용 예측도 여기서 합니다.</td></tr>
+    <tr><td>결정 이력</td><td>요청마다 실제로 고른 모델·공급자와 그 이유를 봅니다.</td></tr>
+    <tr><td>장애 전환</td><td>모델 이름별 경로와 대체 공급자가 있는지 확인하고, "이 공급자가 죽으면 누가 받나"를 계산하는 <b>폴백 리허설</b>을 합니다(실제 호출 없음).</td></tr>
+    <tr><td>학습 엔진</td><td>작업 유형과 복잡도별로 실제 결과가 좋았던 모델을 추천받습니다. 추천은 자동으로 적용되지 않습니다.</td></tr>
+    <tr><td>상태·차단기</td><td>공급자 상태와 회로 차단기를 봅니다(3장 게이트웨이 상태와 같은 정보).</td></tr>
+  </table>
+  </div>
+
+  <div class="keep">
+  <h3>라우팅 규칙 추가하기</h3>
+  <div class="two">
+    <div>
+      <p><b>규칙 추가</b>를 누르면 <b>라우팅 규칙 추가</b> 창이 열립니다.</p>
+      <ul class="marks">
+        <li><span class="m">1</span><b>모델 패턴</b> — 이 규칙을 적용할, 사용자가 적은 모델 이름입니다. <span class="mono">*</span> 는 "아무 글자"라는 뜻입니다(예: <span class="mono">gpt-*</span>). 비우면 모든 모델(<span class="mono">*</span>)입니다.</li>
+        <li><span class="m">2</span><b>대상 모델</b> (필수) — 대신 보낼 모델입니다.</li>
+        <li><span class="m">3</span><b>대상 공급자</b> — 비우면 공급자를 자동으로 고릅니다.</li>
+        <li><span class="m">4</span><b>최소·최대 복잡도</b> — 0~100 사이 범위입니다. 이 범위에 든 요청에만 적용합니다.</li>
+        <li><span class="m">5</span><b>우선순위</b> — 숫자가 작을수록 먼저 평가합니다. 처음 맞은 규칙 하나만 적용됩니다.</li>
+      </ul>
+      <ol class="steps">
+        <li>값을 넣고 필요하면 <b>메모</b>에 이유를 적습니다.</li>
+        <li><b>생성 내용 검토</b>를 누릅니다.</li>
+        <li>검토 화면에서 값을 확인하고 생성합니다.</li>
+        <li><b>미리보기</b> 탭에서 예시 요청이 의도대로 바뀌는지 확인합니다.</li>
+      </ol>
+    </div>
+    <figure class="shot" data-shot="a81-rule-dialog" data-crop="330,20,620,920" data-marks="445,256;458,361;459,442;471,546;454,708">
+      <figcaption>그림 4-2 · 라우팅 규칙 추가 창</figcaption>
+    </figure>
+  </div>
+  </div>
+  <div class="callout warn"><b>새 규칙은 "사용 중"으로 만들어지고 바로 실제 요청에 적용됩니다</b>모델 패턴을 넓게(<span class="mono">*</span>) 잡으면 모든 사용자의 요청 모델이 바뀝니다. 처음에는 좁은 패턴과 좁은 복잡도 범위로 시작하고, 결정 이력에서 결과를 확인하세요. 여러 서버를 쓰면 모든 서버에 반영되기까지 잠시 걸릴 수 있습니다.</div>
+
+  <div class="keep">
+  <h3>동적 라우팅 <span class="path">라우팅 → 동적 라우팅</span></h3>
+  <p>조건·비율·한도·폴백을 흐름도처럼 엮은 <b>경로</b>를 만들고, 버전별로 배포하고 되돌립니다. 복잡도 규칙보다 세밀하게 나눠야 할 때 씁니다(예: A/B 시험, 요금제별 모델, 사용자별 비용 한도). 사용자는 모델 이름만 <span class="mono">dynamic/&lt;경로 이름&gt;</span> 으로 바꾸면 됩니다.</p>
+  <figure class="shot" data-shot="a15-routing-dynamic" data-crop="260,170,1020,480" data-marks="507,194;282,238;282,355;857,612">
+    <figcaption>그림 4-3 · 동적 라우팅 (아직 경로 없음)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>새 경로</b> — 경로를 만듭니다.</li>
+    <li><span class="m">2</span><b>호출 방법</b> — 사용자는 <span class="mono">"model": "dynamic/&lt;경로 이름&gt;"</span> 으로 호출하고, 분기에 쓸 값은 <span class="mono">X-Vibe-Metadata</span> 헤더에 JSON 으로 보냅니다. 응답의 <span class="mono">X-Dynamic-Route-Path</span> 헤더가 실제로 지난 경로를 알려 줍니다.</li>
+    <li><span class="m">3</span><b>경로 목록</b> — 경로마다 배포된 버전, 최근 24시간 요청, 실패·폴백, 최근 변경이 나옵니다.</li>
+    <li><span class="m">4</span><b>첫 경로 만들기</b> — 경로가 없을 때 보이는 버튼으로, <b>새 경로</b>와 같습니다.</li>
+  </ul>
+  <h4>경로 만들고 배포하기</h4>
+  <ol class="steps">
+    <li><b>새 경로</b>를 누르고 <b>경로 이름</b>을 넣습니다(영문 소문자·숫자로 시작, 예: <span class="mono">support</span>). 호출 이름은 <span class="mono">dynamic/support</span> 가 됩니다.</li>
+    <li><b>시작 방식</b>에서 <b>템플릿에서 시작</b>을 고르고 템플릿(장애 대비 폴백, A/B 비율 분배, 요금제별 분기, 사용자별 비용 한도, 빈 경로)을 고릅니다. <b>기본 모델</b>과 <b>보조 모델</b>을 넣습니다.</li>
+    <li><b>만든 직후 버전 1을 배포합니다</b>는 처음에는 끈 채 <b>만들기</b>를 누릅니다.</li>
+    <li>편집기의 <b>흐름 편집</b>에서 다듬고 저장합니다. 저장할 때마다 새 버전이 생기지만, 배포하기 전에는 트래픽에 영향이 없습니다.</li>
+    <li><b>시뮬레이션</b>으로 예시 요청이 어느 길로 가는지 확인합니다.</li>
+    <li><b>버전·배포</b>에서 버전을 <b>배포</b>합니다. 문제가 생기면 같은 곳에서 이전 버전으로 <b>롤백</b>합니다. 배포 뒤에는 <b>트래픽</b> 탭에서 결과를 봅니다.</li>
+  </ol>
+  <div class="callout warn"><b>배포하면 곧바로 트래픽을 받습니다</b>그 경로 이름으로 호출하는 모든 요청에 즉시 적용됩니다. 배포 전에 반드시 시뮬레이션으로 확인하세요. 동적 경로 요청에는 복잡도 규칙과 자동 선택이 다시 적용되지 않습니다.</div>
+</section>
+
+<!-- ===================================================== 5장 -->
+<section class="page">
+  <h2><span class="chapter">5장</span>관측</h2>
+  <p>게이트웨이를 지난 요청을 찾아보고 원인을 추적하는 메뉴입니다. 모든 관측 화면은 <span class="mono">admin:read</span> 권한이 필요합니다. 프롬프트와 응답 원문은 기본적으로 가려서(마스킹) 보여 줍니다.</p>
+  <h4>이럴 땐 이 화면</h4>
+  <table>
+    <tr><th>이럴 때</th><th style="width:26%">이 화면</th></tr>
+    <tr><td>개발자가 <span class="mono">X-Request-ID</span> 값을 주며 "이 요청이 왜 실패했나요?"라고 물을 때</td><td><b>요청 탐색기</b></td></tr>
+    <tr><td>한 작업에서 이어진 요청 여러 건의 흐름을 볼 때</td><td><b>추적 탐색기</b></td></tr>
+    <tr><td>한 사람의 코딩 대화(세션)를 처음부터 시간순으로 다시 볼 때</td><td><b>세션 비행기록</b></td></tr>
+    <tr><td>실제로 무엇을 묻고 무엇을 답했는지 볼 때</td><td><b>입출력 모니터</b></td></tr>
+    <tr><td>지금 느리거나 오류가 몰리는 요청이 있는지 한눈에 볼 때</td><td><b>XView 실시간</b></td></tr>
+    <tr><td>답변 품질, 자동 평가, 사용자 피드백을 볼 때</td><td><b>LLM 관측</b></td></tr>
+    <tr><td>"Cursor 에서 연결이 안 돼요" 같은 개발 도구 연결 문제를 점검할 때</td><td><b>진단 프로브</b></td></tr>
+  </table>
+
+  <div class="keep">
+  <h3>요청 탐색기 <span class="path">관측 → 요청 탐색기</span></h3>
+  <p>최근 요청의 운영 정보(시각, 상태, 모델, 공급자, 지연, 토큰, 비용)를 조건으로 찾습니다. 프롬프트와 원시 오류는 보여 주지 않습니다. 조건과 페이지 위치는 주소(URL)에 남으므로 주소를 복사해 동료와 공유할 수 있습니다.</p>
+  <figure class="shot" data-shot="a20-requests" data-crop="260,190,1020,460" data-marks="276,215;775,340;692,492;392,562;281,607">
+    <figcaption>그림 5-1 · 요청 탐색기의 조회 필터</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>공유 필터</b> — 자주 쓰는 조건을 관리자끼리 공유합니다. 오른쪽 <b>현재 조건 저장</b>으로 저장합니다.</li>
+    <li><span class="m">2</span><b>기간 빠른 입력</b> — 최근 1시간·24시간·7일·30일을 시작·종료 시각에 채웁니다. <b>조회</b>를 눌러야 적용됩니다.</li>
+    <li><span class="m">3</span><b>요청 ID</b> — 게이트웨이 요청 기록의 ID(<span class="mono">req_</span> 로 시작)로 찾습니다. 상태, 모델, 공급자 참조로도 좁힐 수 있습니다.</li>
+    <li><span class="m">4</span><b>고급 필터</b> — 추적 ID, 세션 ID, API 키 ID, 클라이언트 IP, 언어, 표시 건수, 시간대를 넣습니다.</li>
+    <li><span class="m">5</span><b>조회</b> — 조건을 적용합니다. 아래 목록에서 행의 <b>상세</b>를 누르면 한 건의 상세가 열립니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>요청 한 건 찾기 (X-Request-ID 로)</h3>
+  <div class="two">
+    <div>
+      <p>게이트웨이는 모든 응답에 <span class="mono">X-Request-ID</span> 헤더를 붙입니다. 이 값이 <b>추적 ID</b>입니다(예: <span class="mono">trace_8c55…</span>). 호출한 쪽이 이 헤더를 보냈다면 그 값을 그대로 씁니다.</p>
+      <ol class="steps">
+        <li>개발자에게 응답 헤더의 <span class="mono">X-Request-ID</span> 값과 대략의 시각을 받습니다.</li>
+        <li><kbd>Ctrl</kbd>+<kbd>K</kbd> 로 명령 팔레트를 열고 값을 붙여 넣은 뒤 <b>추적 ID로 이동</b>을 고릅니다. 요청 탐색기의 <b>고급 필터 → 추적 ID</b>에 넣고 <b>조회</b>해도 됩니다.</li>
+        <li>목록에 나온 요청의 <b>상세</b>를 눌러 상태, 모델, 지연, 종료 사유를 봅니다. 입력과 답은 창 아래 <b>입력·출력 보기</b>로, 이어진 요청은 <b>이 요청의 추적 보기</b>로 봅니다.</li>
+      </ol>
+      <ul class="marks">
+        <li><span class="m">1</span><b>요청 ID</b> — 이 기록의 ID(<span class="mono">req_…</span>)입니다.</li>
+        <li><span class="m">2</span><b>상태·모델·공급자</b> — HTTP 상태(200 이면 성공)와 실제로 쓴 모델·공급자입니다.</li>
+        <li><span class="m">3</span><b>지연·토큰·비용</b> — 전체 지연, 첫 청크 지연, 토큰, 추정 비용입니다.</li>
+        <li><span class="m">4</span><b>추적·세션·API 키 ID</b> — 다른 화면에서 이어 볼 때 씁니다.</li>
+        <li><span class="m">5</span><b>처리 단계 보기</b> — 라우팅·안전 검사 같은 처리 단계를 불러옵니다. 옆의 <b>다른 요청과 비교</b>로 두 요청을 견줍니다.</li>
+      </ul>
+    </div>
+    <figure class="shot" data-shot="a82-request-detail" data-crop="320,20,630,930" data-marks="850,42;345,279;345,444;345,609;500,932">
+      <figcaption>그림 5-2 · 요청 상세 창</figcaption>
+    </figure>
+  </div>
+  </div>
+  <div class="callout tip"><b>"요청 ID"와 "추적 ID"는 다릅니다</b>요청 탐색기의 <b>요청 ID</b> 칸은 <span class="mono">req_</span> 로 시작하는 기록 ID 를 받습니다. 개발자가 주는 <span class="mono">X-Request-ID</span> 값은 <b>추적 ID</b> 칸이나 팔레트의 <b>추적 ID로 이동</b>으로 찾으세요.</div>
+
+  <div class="keep">
+  <h3>추적 탐색기 <span class="path">관측 → 추적 탐색기</span></h3>
+  <p>같은 추적 ID 로 이어진 요청들의 시각과 지연을 봅니다. 한 작업이 여러 번 호출할 때 흐름을 따라갑니다. <b>읽기 전용</b> 화면입니다.</p>
+  <figure class="shot" data-shot="a21-traces" data-crop="260,180,1020,348" data-marks="418,222;370,325;830,325;522,509">
+    <figcaption>그림 5-3 · 추적 탐색기</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>요청 탐색기</b> — 같은 조건으로 요청 탐색기를 엽니다.</li>
+    <li><span class="m">2</span><b>추적 ID</b> — 볼 추적 ID 를 넣습니다. 비워 두면 최근 요청의 추적 흐름을 보여 줍니다.</li>
+    <li><span class="m">3</span><b>상태·모델</b> — 결과를 좁힙니다. 아래 줄에서 시작·종료 시각, 표시 건수, 시간대를 정합니다.</li>
+    <li><span class="m">4</span><b>흐름 조회 · 필터 초기화</b> — 왼쪽 <b>흐름 조회</b>로 조건을 적용하고, <b>필터 초기화</b>로 조건을 비웁니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>세션 비행기록 <span class="path">관측 → 세션 비행기록</span></h3>
+  <p><b>세션</b>은 한 사람이 개발 도구에서 이어 간 대화 묶음입니다. 도구가 세션 ID 를 보내면 그 값으로, 보내지 않으면 게이트웨이가 같은 사용자의 이어진 요청을 한 세션으로 추정해 묶습니다. 이 화면은 세션을 찾고, 비행기록처럼 시간순으로 다시 봅니다.</p>
+  <figure class="shot" data-shot="a22-sessions" data-crop="260,180,1020,300" data-marks="397,194;562,194;1108,228;282,316">
+    <figcaption>그림 5-4 · 세션 비행기록 (최근 7일)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>조회 기간(일)</b> — 며칠 동안의 세션을 볼지 숫자로 넣습니다.</li>
+    <li><span class="m">2</span><b>세션 ID 검색</b> — 세션 ID 의 일부로 찾습니다. 메시지 내용은 검색하지 않습니다.</li>
+    <li><span class="m">3</span><b>조회</b> — 조건을 적용합니다. <b>초기화</b>는 처음 조건으로 돌립니다.</li>
+    <li><span class="m">4</span><b>합계</b> — 전체 세션, 요청, 오류, 비용입니다.</li>
+  </ul>
+  <p>아래 세션 목록에는 세션 ID, 마지막 메시지, 요청·오류 수, 모델 수, 토큰이 나옵니다. 표를 오른쪽 끝으로 밀면 <b>비행기록 보기</b>가 있습니다. 누르면 그 세션의 도구 호출, 위험 신호, 시간순 기록이 열립니다.</p>
+
+  <div class="keep">
+  <h3>입출력 모니터 <span class="path">관측 → 입출력 모니터</span></h3>
+  <p>요청의 입력(질문)과 출력(답)을 나란히 봅니다. 민감정보는 역할과 관계없이 가려서 보여 줍니다.</p>
+  <figure class="shot" data-shot="a23-io" data-crop="260,170,1020,440" data-marks="885,194;282,227;822,340;282,408;680,408">
+    <figcaption>그림 5-5 · 입출력 모니터</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>실시간 · 지금 새로고침</b> — <b>실시간</b>을 켜 두면 새 요청이 들어오는 대로 목록에 추가됩니다. <b>모델 목록 조회 포함</b>을 켜면 모델 목록 조회 요청도 보여 줍니다.</li>
+    <li><span class="m">2</span><b>저장 안내</b> — 응답 본문 저장(<span class="mono">LOG_RESPONSE_TEXT</span>)이 꺼져 있으면 출력이 비어 보인다는 안내입니다. <b>저장 설정 열기</b>로 설정을 바꿉니다. 켜면 그 뒤 요청부터 출력이 저장됩니다.</li>
+    <li><span class="m">3</span><b>찾기</b> — 결과(성공·실패)와 모델로 좁히고, <b>표시된 요청에서 찾기</b>에 입출력 내용·모델·요청 ID 를 넣어 찾습니다.</li>
+    <li><span class="m">4</span><b>요청 목록</b> — 상태, 모델, 시각, 지연, 토큰(입력 → 출력), 비용과 입력·출력 첫 줄이 보입니다. 고르면 오른쪽에 상세가 나옵니다.</li>
+    <li><span class="m">5</span><b>상세</b> — 결과, 토큰, 지연, 비용, 모델, 공급자와 입력·출력 전체입니다. <b>기존 화면에서 같은 요청 열기</b>도 있습니다.</li>
+  </ul>
+  <div class="callout warn"><b>응답 본문 저장은 신중하게 켜세요</b>출력을 저장하면 답 속의 민감한 내용도 데이터베이스에 남습니다. 회사 보안 정책을 먼저 확인하세요.</div>
+
+  <div class="keep">
+  <h3>XView 실시간 <span class="path">관측 → XView 실시간</span></h3>
+  <p>최근 요청을 점(산점도)으로 찍어 느린 요청과 오류가 몰리는 곳을 실시간으로 봅니다. 약 1.5초마다 새 요청을 불러옵니다.</p>
+  <figure class="shot" data-shot="a24-xview" data-crop="260,250,1020,510" data-marks="412,266;276,372;592,494;455,700;1112,558">
+    <figcaption>그림 5-6 · XView 실시간 (최근 1시간, 응답 지연)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>보기 설정</b> — 상대 조회 구간(예: 최근 1시간), 세로축 지표(예: 응답 지연), 축 스케일, 점 구분 방식(예: 상태별)을 고릅니다. <b>상세 필터와 저장된 뷰</b>에서 더 좁힐 수 있습니다.</li>
+    <li><span class="m">2</span><b>요약</b> — 분석 요청, 오류(옆의 <b>보기</b>로 오류만 봄), 폴백, 정책 신호, 지연 P95 입니다.</li>
+    <li><span class="m">3</span><b>탭</b> — <b>실시간 산점도</b>, <b>모델 집계</b>, <b>세션 워터폴</b>입니다.</li>
+    <li><span class="m">4</span><b>산점도</b> — 점 하나가 요청 하나입니다. 점을 누르면 그 요청의 입력과 출력을, 끌어서 영역을 고르면 그 구간의 요청을 봅니다. 점선은 P95 지연입니다.</li>
+    <li><span class="m">5</span><b>최근 25건 선택</b> — 가장 최근 요청 25건을 한 번에 고릅니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>LLM 관측 <span class="path">관측 → LLM 관측</span></h3>
+  <p>모델 호출의 품질 평가, 사용자 피드백, 프롬프트별 성능을 함께 봅니다. "요즘 답 품질이 떨어졌다"는 말이 나올 때 확인합니다.</p>
+  <figure class="shot" data-shot="a25-llm" data-crop="260,180,1020,300" data-marks="377,194;1137,262;276,262;737,389">
+    <figcaption>그림 5-7 · LLM 관측</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>조회 조건</b> — 조회 구간, API 키 ID, 팀, 모델로 좁힙니다.</li>
+    <li><span class="m">2</span><b>적용</b> — 조건을 적용합니다. <b>초기화</b>는 조건을 비웁니다.</li>
+    <li><span class="m">3</span><b>요약</b> — 평가 수, 평가 실패, 피드백, 부정 피드백, 정렬률(사람의 평가와 자동 평가가 일치하는 비율)입니다.</li>
+    <li><span class="m">4</span><b>탭</b> — <b>요약·추이</b>(호출량·품질 추이, 상위 인사이트), <b>평가</b>(평가 이름별 통과·실패, 최근 평가), <b>피드백</b>, <b>프롬프트</b>(프롬프트 이름·버전별 호출량·비용·실패율), <b>인사이트</b>입니다. 프롬프트별 통계는 요청에 <span class="mono">prompt_name</span>, <span class="mono">prompt_version</span> 이 함께 와야 나옵니다.</li>
+  </ul>
+
+  <div class="keep">
+  <h3>진단 프로브 <span class="path">관측 → 진단 프로브</span></h3>
+  <p>Cursor 같은 개발 도구가 게이트웨이에 제대로 연결되는지 대신 점검하고, 게이트웨이 서버(파드) 상태를 봅니다. 실제 채팅 호출은 하지 않아 비용이 들지 않습니다.</p>
+  <figure class="shot" data-shot="a26-probes" data-crop="260,185,1020,390" data-marks="482,203;397,338;440,443;425,554">
+    <figcaption>그림 5-8 · 진단 프로브 (연결 점검)</figcaption>
+  </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>탭</b> — <b>연결 점검</b>과 <b>파드 운영 맵</b>(하트비트를 보내는 게이트웨이 파드 목록)입니다.</li>
+    <li><span class="m">2</span><b>Proxy API 키</b> — 점검에 쓸 API 키를 넣습니다. 점검에만 쓰고 저장하지 않습니다. 본인 키나 시험용 키를 쓰고, 다른 사람의 키 값을 메신저로 받지 마세요.</li>
+    <li><span class="m">3</span><b>점검할 개발도구</b> — 확인할 도구를 고릅니다.</li>
+    <li><span class="m">4</span><b>점검 실행</b> — 키로 모델 목록 조회와 MCP 연결 호출을 실행하고, 도구별 연결 상태를 보여 줍니다. 실행에는 <span class="mono">admin:write</span> 권한이 필요합니다.</li>
+  </ul>
+</section>
+
+<!-- include: admin-part2.html -->
+</body>
+</html>

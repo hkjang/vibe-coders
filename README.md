@@ -9,7 +9,8 @@ Roo Code / Cursor / Continue 등 OpenAI 호환 API 를 호출하는 VS Code 확�
 ## 문서
 
 - **[운영 가이드](docs/OPERATIONS.md)** — 기동/종료, 헬스체크, 백업·복구, 장애 대응 런북
-- **[사용자 가이드](docs/USER_GUIDE.md)** ([PDF](docs/USER_GUIDE.pdf)) — 처음 5분, 화면별 사용법, Roo Code / Cline / Cursor / OpenAI SDK 연결, 막혔을 때
+- **차세대 콘솔 가이드 (PDF, 화면 캡처로 따라 하기)** — [사용자 가이드](web/public/guides/console-user-guide.pdf) · [관리자 가이드](web/public/guides/console-admin-guide.pdf) · [API 키 발급 가이드](web/public/guides/api-key-issuance-guide.pdf). 콘솔 로그인 화면과 프로필 메뉴에서도 열거나 내려받을 수 있습니다(`/app/guides/…`). 원본과 다시 만드는 방법은 [docs/guides/console](docs/guides/console/README.md).
+- **[사용자 가이드](docs/USER_GUIDE.md)** ([v0.85.1 PDF 보관본](docs/USER_GUIDE.pdf)) — 처음 5분, 화면별 사용법, Roo Code / Cline / Cursor / OpenAI SDK 연결, 막혔을 때
 - **[관리자 가이드](docs/ADMIN_GUIDE.md)** ([PDF 화면 보관본 · v0.85.3](docs/ADMIN_GUIDE.pdf)) — 설치·환경 변수 전수 표·역할·장애 대응, 콘솔 화면 레퍼런스. 현재 설치·업그레이드 명령은 Markdown을 기준으로 합니다.
 - **[안전 및 보안 거버넌스 가이드](docs/SAFETY_GUIDE.md)** — 정책 엔진, Secret Firewall, 승인 워크플로우 운영
 - **[릴리즈 가이드](docs/RELEASE_GUIDE.md)** — 빌드·태깅·GitHub 릴리즈·오프라인 패키지 산출·롤백 절차

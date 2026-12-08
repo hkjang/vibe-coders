@@ -1,0 +1,8 @@
+shots
+shots/
+fonts/
+build/
+*.built.html
+*.pdf
+seed-state.json
+admin-part2-preview.html

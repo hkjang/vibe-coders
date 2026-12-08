@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 사용자 가이드</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<!-- ============================== 표지 ============================== -->
+<section class="page cover">
+  <div>
+    <div class="kicker">vibe-coders AI 게이트웨이 · 차세대 콘솔</div>
+    <h1>콘솔<br>사용자 가이드</h1>
+    <p class="lead">API 키를 받고, 쓰던 도구에 연결하고, 내 사용량과 한도를 살피기까지.<br>콘솔을 처음 여는 분도 이 순서대로 따라 하면 됩니다.</p>
+  </div>
+  <div>
+    <div class="flow">
+      <div class="box"><span class="num">1</span><b>키 받기</b><small>승인된 SR 번호로 내 API 키를 발급합니다</small></div>
+      <div class="box"><span class="num">2</span><b>연결하기</b><small>주소와 키를 도구에 넣고 첫 요청을 보냅니다</small></div>
+      <div class="box"><span class="num">3</span><b>살피기</b><small>사용량·비용·한도를 콘솔에서 확인합니다</small></div>
+    </div>
+    <div class="meta">대상 버전 {{VERSION}} 이상 · {{DATE}} · 화면은 예시 데이터로 찍었습니다. 보이는 메뉴와 값은 내 역할과 회사 설정에 따라 조금 다를 수 있습니다.</div>
+  </div>
+</section>
+
+<!-- ============================== 구성 ============================== -->
+<section class="page">
+  <h2>이 가이드의 구성</h2>
+  <div class="toc">
+    <ol>
+      <li><b>시작하기</b><span class="sub">로그인, 화면 구성, 프로필 메뉴, 검색</span></li>
+      <li><b>처음 10분</b><span class="sub">키 발급부터 첫 요청 확인까지</span></li>
+      <li><b>대시보드</b><span class="sub">첫 화면과 고정 공지 띠</span></li>
+      <li><b>플레이그라운드</b><span class="sub">코드 없이 모델 써 보기</span></li>
+      <li><b>API 키</b><span class="sub">발급, 권한 수정, 회전, 폐기, 안전한 보관</span></li>
+      <li><b>내 사용 현황</b><span class="sub">사용량, 비용, 용량, 로그</span></li>
+      <li><b>한도</b><span class="sub">지출 한도와 속도 제한, 한도에 닿았을 때</span></li>
+      <li><b>공지·피드백·문의</b><span class="sub">소식 보기와 의견·문의 보내기</span></li>
+      <li><b>문서와 도구 연결</b><span class="sub">curl, Python, 개발 도구 설정</span></li>
+      <li><b>문제가 생겼을 때</b><span class="sub">오류 코드별 대처와 자주 묻는 질문</span></li>
+    </ol>
+  </div>
+
+  <h3>이 가이드를 읽는 법</h3>
+  <ul class="plain">
+    <li>그림 위의 주황색 번호 <span class="m">1</span>은 그림 바로 아래 설명의 번호와 같습니다.</li>
+    <li>메뉴 위치는 <b>분석 → 사용량</b>처럼 적습니다. 왼쪽 사이드바의 묶음 이름과 메뉴 이름입니다.</li>
+    <li>화면은 예시 계정(개발자 <b>홍길동</b>, 고객지원팀)과 예시 데이터로 찍었습니다.</li>
+    <li>키 발급의 자세한 순서와 SR 관련 메시지는 별도 PDF <b>API 키 발급 가이드</b>에 있습니다. 이 가이드에서는 짧게만 다룹니다.</li>
+  </ul>
+
+  <h3>먼저 알아 둘 말</h3>
+  <table>
+    <tr><th style="width:24%">말</th><th>뜻</th></tr>
+    <tr><td>게이트웨이</td><td>회사의 AI 관문입니다. 내 프로그램이 보낸 요청을 받아 AI 모델에 전달하고, 누가 얼마나 썼는지 기록합니다.</td></tr>
+    <tr><td>모델 · 공급자</td><td>모델은 답을 만드는 AI 엔진(예: gpt-4.1-mini), 공급자는 그 모델을 제공하는 곳(예: openai)입니다.</td></tr>
+    <tr><td>API 키</td><td>프로그램이 게이트웨이에 "나"임을 알리는 비밀 열쇠입니다. 비밀값은 <span class="mono">vc_sk_</span>로 시작합니다.</td></tr>
+    <tr><td>SR</td><td>ITSM(사내 IT 서비스 요청 시스템)에 올리는 서비스 요청입니다. 키를 발급하려면 <b>승인된</b> SR 번호가 있어야 합니다.</td></tr>
+    <tr><td>토큰</td><td>AI가 글을 잘게 나눠 세는 단위입니다. 보낸 글은 <b>입력 토큰</b>, 받은 답은 <b>출력 토큰</b>으로 셉니다. 토큰이 많을수록 비용이 늘어납니다.</td></tr>
+    <tr><td>권한(스코프)</td><td>키로 할 수 있는 일의 범위입니다. 예: 대화 생성(<span class="mono">chat:completion</span>)</td></tr>
+    <tr><td>RPM · TPM</td><td>1분 동안 보낼 수 있는 요청 수(Requests Per Minute)와 토큰 수(Tokens Per Minute)입니다.</td></tr>
+    <tr><td>한도</td><td>쓸 수 있는 양의 상한입니다. 하루·한 달 단위의 <b>지출 한도</b>와 1분 단위의 <b>속도 제한</b>이 있습니다.</td></tr>
+    <tr><td>Base URL</td><td>도구가 요청을 보낼 기본 주소입니다. 게이트웨이 주소 뒤에 <span class="mono">/v1</span>이 붙습니다.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 1장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">1장</span>시작하기</h2>
+
+  <h3>게이트웨이는 무엇을 하나요?</h3>
+  <p>vibe-coders 게이트웨이는 회사 안의 AI 관문입니다. 개발 도구나 프로그램이 보낸 요청을 받아 AI 모델에 전달하고, 사용량과 비용을 사람과 키별로 기록합니다. OpenAI 호환 API라서 쓰던 도구의 <b>주소와 키만 바꾸면</b> 그대로 쓸 수 있습니다.</p>
+  <p>콘솔(내 콘솔)에서는 내 API 키를 만들고, 내가 쓴 양과 비용, 나에게 걸린 한도를 직접 확인합니다.</p>
+
+  <h3>준비물</h3>
+  <ul class="plain check">
+    <li><b>콘솔 주소와 로그인 계정</b> — 이메일·비밀번호 또는 회사 SSO. 운영 담당자에게 받습니다.</li>
+    <li><b>승인된 ITSM SR 번호</b> — 키를 발급할 때 필요합니다(예: <span class="mono">SR-2026-000123</span>).</li>
+    <li><b>키를 안전하게 둘 곳</b> — 비밀번호 관리자나 회사가 정한 비밀 저장소.</li>
+    <li>(선택) <b>curl이나 Python이 있는 PC</b> — 첫 요청을 시험해 볼 때 씁니다.</li>
+  </ul>
+
+  <div class="keep">
+    <h3>로그인하기</h3>
+    <p>브라우저에서 콘솔 주소(예: <span class="mono">https://&lt;게이트웨이 주소&gt;/app</span>)를 엽니다. 이메일과 비밀번호를 넣고 <b>로그인</b>을 누릅니다.</p>
+    <figure class="shot small" data-shot="u01-login" data-crop="405,240,470,490" data-marks="428,278;428,392;428,527;428,633">
+      <figcaption>로그인 화면</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>관리자 로그인</b> — 화면 제목은 이렇지만, 사용자도 같은 화면으로 들어옵니다. 로그인하면 내 역할에 맞는 메뉴만 열립니다.</li>
+    <li><span class="m">2</span><b>이메일 · 비밀번호</b> — 받은 계정을 넣습니다. 회사가 SSO를 켰다면 로그인 단추 아래에 <b>Keycloak SSO</b> 단추가 보이니 그것을 누릅니다.</li>
+    <li><span class="m">3</span><b>로그인</b> — 들어가면 대시보드가 열립니다.</li>
+    <li><span class="m">4</span><b>가이드 PDF</b> — 이 사용자 가이드와 API 키 발급 가이드를 <b>로그인하지 않아도</b> 열 수 있습니다. 오른쪽 <b>내려받기</b>는 PDF 파일을 저장합니다.</li>
+  </ul>
+  <div class="callout tip"><b>로그인이 안 되나요?</b>계정이 없거나 비밀번호를 잊었다면 운영 담당자에게 문의하세요.</div>
+</section>
+
+<section class="page">
+  <div class="keep">
+    <h3 style="margin-top:0">화면은 이렇게 생겼습니다</h3>
+    <p>왼쪽은 메뉴(사이드바), 위쪽은 머리글, 가운데는 본문입니다. 사이드바의 메뉴는 묶음으로 나뉩니다.</p>
+    <figure class="shot mid" data-shot="u02-dashboard" data-marks="232,123;150,204;150,394;232,697;120,801">
+      <figcaption>내 콘솔 전체 화면 (대시보드)</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>맨 위 묶음</b> — 대시보드, 플레이그라운드, API 키. 가장 자주 쓰는 세 화면입니다.</li>
+    <li><span class="m">2</span><b>분석</b> — 사용량, 비용, 용량, 로그. 내가 쓴 양과 기록을 봅니다(6장).</li>
+    <li><span class="m">3</span><b>관리</b> — 지출 한도, 속도 제한. 나에게 걸린 한도를 봅니다(7장).</li>
+    <li><span class="m">4</span><b>도움 묶음</b> — 공지, 피드백, 문의하기(8장).</li>
+    <li><span class="m">5</span><b>언어 · 테마</b> — 한국어/영어(KO/EN)와 밝게/어둡게를 바꿉니다. 바로 아래 <b>문서</b>에는 호출 주소와 예제가 있습니다(9장).</li>
+  </ul>
+  <p>묶음 제목(분석, 관리)을 누르면 접고 펼 수 있습니다. <b>더 보기</b>를 펼치면 내 역할로 열 수 있는 그 밖의 화면이 나옵니다. 맨 아래에는 내 이름·역할·팀이 보이고, 오른쪽 <b>&lt;</b> 단추로 사이드바를 아이콘만 보이게 접을 수 있습니다.</p>
+
+  <h4>머리글</h4>
+  <figure class="shot" data-shot="u02-dashboard" data-crop="660,0,620,78" data-marks="845,66;1026,66;1117,66;1202,66;1246,66">
+    <figcaption>화면 위쪽 머리글의 오른쪽 부분</figcaption>
+  </figure>
+  <ul class="marks">
+    <li><span class="m">1</span><b>검색</b> — 메뉴와 명령을 이름으로 찾습니다. 아래 "검색으로 빨리 이동하기"를 보세요.</li>
+    <li><span class="m">2</span><b>상태</b> — 게이트웨이 연결 상태입니다. <span class="badge ok">정상</span>이 아니면(저하, 연결 끊김 등) 잠시 뒤 다시 확인하세요.</li>
+    <li><span class="m">3</span><b>자동 갱신</b> — 화면의 숫자를 1분이나 5분마다 새로 불러올지 고릅니다. 기본은 꺼져 있습니다.</li>
+    <li><span class="m">4</span><b>화면 표시 설정</b> — 테마, 밀도(화면 간격), 자동 갱신 주기, 언어를 한곳에서 바꿉니다.</li>
+    <li><span class="m">5</span><b>프로필</b> — 내 이름 첫 글자입니다. 누르면 프로필 메뉴가 열립니다.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">프로필 메뉴와 가이드 PDF</h3>
+  <div class="two keep">
+    <div>
+      <p>머리글 오른쪽 끝의 내 이름 첫 글자(예: <b>홍</b>)를 누르면 열립니다.</p>
+      <ul class="marks">
+        <li><span class="m">1</span><b>내 정보</b> — 이름, 역할(예: 개발자), 팀과 버전(백엔드·UI·API)입니다. 문의할 때 버전을 함께 적으면 도움이 됩니다.</li>
+        <li><span class="m">2</span><b>내 권한 확인</b> — 지금 로그인에 주어진 권한 목록을 봅니다.</li>
+        <li><span class="m">3</span><b>가이드 (PDF)</b> — 사용자 가이드와 API 키 발급 가이드입니다. 이름을 누르면 새 탭에서 열리고, 오른쪽 아이콘은 내려받기입니다.</li>
+        <li><span class="m">4</span><b>최근 방문 화면</b> — 최근에 연 화면으로 바로 갑니다. <b>최근 화면 기록 지우기</b>로 목록을 비웁니다.</li>
+        <li><span class="m">5</span><b>로그아웃</b> — 공용 PC에서는 꼭 로그아웃하세요.</li>
+      </ul>
+    </div>
+    <figure class="shot" data-shot="u03-menu" data-crop="800,62,480,545" data-marks="1005,113;1005,286;1005,360;1005,447;1005,573">
+      <figcaption>머리글 → 프로필 메뉴</figcaption>
+    </figure>
+  </div>
+
+  <div class="keep">
+    <h3>검색으로 빨리 이동하기</h3>
+    <p><kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac은 <kbd>Cmd</kbd>+<kbd>K</kbd>)를 누르거나 머리글의 <b>검색</b> 칸을 누르면 <b>명령 팔레트</b>가 열립니다. 메뉴를 찾아 헤매지 않고 이름 일부만 쳐서 이동합니다.</p>
+    <figure class="shot narrow" data-shot="u04-palette" data-crop="290,110,700,465" data-marks="316,290;886,414;886,476;532,537">
+      <figcaption>Ctrl+K → 명령 팔레트에 "사용"을 입력한 모습</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>검색 칸</b> — 화면 이름 일부를 칩니다. 예: "사용"을 치면 사용량 화면이 나옵니다.</li>
+    <li><span class="m">2</span><b>이동</b> — 그 화면으로 갑니다. 아래 작은 글씨(내 콘솔)는 화면이 속한 곳입니다.</li>
+    <li><span class="m">3</span><b>명령</b> — 화면 이동 대신 동작을 실행합니다. 예: 자동 갱신 주기 전환.</li>
+    <li><span class="m">4</span><b>키보드 안내</b> — 위·아래 화살표 키로 고르고 <kbd>Enter</kbd>로 실행, <kbd>Esc</kbd>로 닫습니다. 입력 칸 밖에서 <kbd>?</kbd>를 누르면 단축키 목록이 열립니다.</li>
+  </ul>
+</section>
+
+<!-- ============================== 2장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">2장</span>처음 10분</h2>
+  <p>키를 만들고, 첫 요청을 보내고, 기록까지 확인하는 가장 짧은 길입니다. 화면별 자세한 설명은 괄호 안의 장에 있습니다.</p>
+  <div class="flow">
+    <div class="box"><span class="num">1</span><b>키 받기</b><small>API 키 화면에서 SR 번호로 발급</small></div>
+    <div class="box"><span class="num">2</span><b>주소·예제 복사</b><small>문서 화면에서 Base URL과 예제</small></div>
+    <div class="box"><span class="num">3</span><b>첫 요청</b><small>터미널에서 curl로 보내기</small></div>
+    <div class="box"><span class="num">4</span><b>기록 확인</b><small>로그와 사용량에서 확인</small></div>
+  </div>
+
+  <h3>1단계 · 키 받기 <span class="path">5장</span></h3>
+  <ol class="steps">
+    <li>사이드바에서 <b>API 키</b>를 누르고, <b>내 API 키</b> 상자 오른쪽 위의 <b>키 발급</b>을 누릅니다.</li>
+    <li><b>ITSM SR 번호</b>를 넣고 <b>SR 확인</b>을 누릅니다. <span class="badge ok">확인됨</span>이 보이면 됩니다.</li>
+    <li><b>키 이름</b>(예: 로컬 개발용)을 넣고 창 아래의 <b>발급</b>을 누릅니다.</li>
+    <li>비밀값(<span class="mono">vc_sk_…</span>)이 <b>한 번만</b> 보입니다. <b>비밀값 복사</b>로 비밀번호 관리자에 저장한 뒤 <b>확인했습니다</b>를 누릅니다. 막히면 <b>API 키 발급 가이드(PDF)</b>를 보세요.</li>
+  </ol>
+
+  <h3>2단계 · 주소와 예제 복사 <span class="path">9장</span></h3>
+  <ol class="steps">
+    <li>사이드바 맨 아래의 <b>문서</b>를 누릅니다.</li>
+    <li><b>빠른 시작 → 기본 주소(Base URL)</b> 옆의 <b>복사</b>를 누릅니다. 이것이 회사 게이트웨이 주소입니다.</li>
+    <li><b>첫 요청 보내기</b>의 <b>curl</b> 탭에서 예제를 복사합니다.</li>
+  </ol>
+
+  <h3>3단계 · 첫 요청 보내기</h3>
+  <p>키는 <b>환경 변수</b>에 넣어 씁니다. macOS·Linux 터미널(Windows는 WSL이나 Git Bash) 기준이며, 주소는 2단계에서 복사한 것으로 바꿉니다.</p>
+<pre>export VIBE_API_KEY="vc_sk_…"     # 1단계에서 저장한 비밀값
+
+curl https://&lt;게이트웨이 주소&gt;/v1/chat/completions \
+  -H "Authorization: Bearer $VIBE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4.1-mini", "messages": [{"role": "user", "content": "안녕하세요"}]}'</pre>
+  <p>응답에 <span class="mono">"choices"</span>와 답이 보이면 성공입니다. 모델 이름은 문서 화면 예제나 플레이그라운드 목록의 것으로 바꿀 수 있고, 오류가 나오면 10장을 보세요.</p>
+
+  <h3>4단계 · 기록 확인 <span class="path">6장</span></h3>
+  <p><b>분석 → 로그</b>를 열면 맨 위 줄에 방금 보낸 요청이 <span class="badge ok">성공 200</span>으로 보입니다. <b>분석 → 사용량</b>에서는 요청 수와 토큰이 늘어난 것을 확인합니다.</p>
+  <div class="callout ok"><b>여기까지 되면 연결은 끝입니다</b>이제 9장을 보고 평소 쓰는 개발 도구(Cursor, Cline 등)에 같은 주소와 키를 넣으세요.</div>
+</section>
+
+<!-- ============================== 3장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">3장</span>대시보드</h2>
+  <p>로그인하면 처음 보이는 화면입니다. 최근 30일 동안의 내 사용 현황을 한눈에 보고, 자주 쓰는 화면으로 바로 갑니다.</p>
+  <figure class="shot" data-shot="u02-dashboard" data-crop="256,64,1024,682" data-marks="281,101;1205,101;387,233;378,383;506,540">
+    <figcaption>사이드바 → 대시보드</figcaption>
+  </figure>
+  <ul class="marks">
+    <li><span class="m">1</span><b>고정 공지 띠</b> — 운영자가 <b>고정</b>한 공지 가운데 내가 아직 읽지 않은 가장 최근 것 하나가 화면 위쪽에 띠로 보입니다. 앞의 "안내"는 공지 등급입니다. 공지에 링크가 있으면 띠 끝에 <b>자세히 보기</b>가 붙습니다.</li>
+    <li><span class="m">2</span><b>닫기(×)</b> — 띠를 닫으면 그 공지는 <b>읽음</b>으로 표시되어 다시 뜨지 않습니다. 내용은 <b>공지</b> 화면에서 언제든 다시 볼 수 있습니다(8장).</li>
+    <li><span class="m">3</span><b>최근 30일</b> — 요청 수, 입력 토큰(보낸 글), 출력 토큰(받은 답), 캐시 적중률(입력 토큰 가운데 캐시로 처리된 비율)입니다. 숫자는 1.1천(약 1,100)처럼 줄여 보일 수 있습니다.</li>
+    <li><span class="m">4</span><b>시작하기</b> — API 키, 사용량, 플레이그라운드로 바로 가는 카드입니다.</li>
+    <li><span class="m">5</span><b>모델 — 최근 30일 사용량</b> — 내가 쓴 모델과 공급자, 처음 사용일, 요청 수, 총 토큰, 단가입니다. 단가는 토큰 100만 개(1M)당 원화 금액이며, 캐시 단가는 캐시로 처리된 입력에 붙는 값입니다. 열 제목을 누르면 정렬됩니다.</li>
+  </ul>
+  <div class="callout tip"><b>키가 아직 없다면</b>대시보드 맨 위에 "먼저 API 키를 만드세요" 안내와 <b>API 키 만들기</b> 단추가 보입니다. 2장의 순서대로 키부터 만드세요.</div>
+</section>
+
+<!-- ============================== 4장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">4장</span>플레이그라운드</h2>
+  <p>코드를 쓰기 전에 브라우저에서 모델과 대화해 봅니다. 요청은 <b>내 API 키</b>로 보내므로 키의 권한과 한도가 그대로 적용되고, 여기서 보낸 요청도 사용량과 비용에 잡힙니다.</p>
+  <figure class="shot mid" data-shot="u07-playground" data-crop="256,75,1024,790" data-marks="288,818;865,359;1016,97;1017,227;1026,361">
+    <figcaption>사이드바 → 플레이그라운드 (질문을 하나 보내고 답을 받은 모습)</figcaption>
+  </figure>
+  <ul class="marks">
+    <li><span class="m">1</span><b>메시지 칸</b> — 질문을 쓰고 <kbd>Enter</kbd> 또는 오른쪽 화살표 단추로 보냅니다. 줄을 바꾸려면 <kbd>Shift</kbd>+<kbd>Enter</kbd>입니다.</li>
+    <li><span class="m">2</span><b>답 아래 정보</b> — 응답 시간, 첫 토큰까지 걸린 시간, 입력·출력 토큰, 모델 이름입니다. <b>로그에서 보기</b>를 누르면 이 요청의 기록이 열립니다. 아래 아이콘은 답 복사와 다시 생성입니다.</li>
+    <li><span class="m">3</span><b>대화 지우기 · 설정</b> — 대화를 비우거나, 오른쪽 <b>대화 설정</b> 패널을 숨기고 펼칩니다.</li>
+    <li><span class="m">4</span><b>모델</b> — 대화할 모델을 고릅니다. 아래에 공급자(예: openai)와 1M 토큰당 입력·출력 단가가 보입니다.</li>
+    <li><span class="m">5</span><b>API 키</b> — 어느 키로 보낼지 고릅니다. 기본값 <b>자동 (최근에 쓴 키)</b>를 그대로 둬도 됩니다. 사용량은 고른 키에 기록됩니다.</li>
+  </ul>
+  <p>그 아래 <b>시스템 프롬프트</b>(모델의 역할과 말투, 비워 둬도 됨), <b>온도</b>(낮을수록 일정한 답, 높을수록 다양한 답), <b>Top P</b>, <b>최대 출력 토큰</b>(답 길이의 상한)이 있습니다. 처음에는 기본값 그대로 쓰세요.</p>
+  <div class="callout warn"><b>"API 키가 필요합니다"가 보이나요?</b>쓸 수 있는 키가 없거나, 키에 대화 생성(<span class="mono">chat:completion</span>) 권한이 없을 때 나오는 안내입니다. <b>API 키로 이동</b>을 눌러 키를 발급하거나 권한을 고치세요(5장).</div>
+</section>
+
+<!-- ============================== 5장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">5장</span>API 키</h2>
+  <p>사이드바의 <b>API 키</b> 화면에서 내 키를 발급하고, 권한을 고치고, 교체(회전)하거나 폐기합니다.</p>
+
+  <h3>키 목록 읽기</h3>
+  <figure class="shot mid" data-shot="u05-keys" data-crop="256,140,1024,405" data-marks="1137,292;470,342;749,421;691,470;735,510">
+    <figcaption>사이드바 → API 키 → 내 API 키</figcaption>
+  </figure>
+  <ul class="marks">
+    <li><span class="m">1</span><b>키 발급</b> — 새 키를 만듭니다. 위쪽 카드는 전체 키, 사용 중, 30일 내 만료, 내 역할 요약입니다.</li>
+    <li><span class="m">2</span><b>이름과 상태</b> — <span class="badge ok">사용</span>은 지금 쓸 수 있는 키입니다(그 밖에 만료, 폐기, 교체 유예 중). 아래 <span class="mono">key_…</span>는 <b>키 식별자</b>로, 비밀값이 아닙니다. 로그나 문의에서 키를 가리킬 때 씁니다.</li>
+    <li><span class="m">3</span><b>ITSM SR</b> — 키를 만들 때 쓴 SR 번호와 확인 결과, 시각입니다. <b>SR에서 받은 값 보기</b>로 활용 목적과 적용된 한도를 봅니다.</li>
+    <li><span class="m">4</span><b>권한</b> — 이 키로 할 수 있는 일입니다. 예: 대화 생성(<span class="mono">chat:completion</span>), 임베딩 생성(<span class="mono">embeddings:create</span>).</li>
+    <li><span class="m">5</span><b>만료와 작업 단추</b> — 만료 시각과 <b>권한 수정 · 회전 · 폐기</b>입니다. 만료 30일 전부터 이름 옆에 "N일 후 만료"가 붙습니다.</li>
+  </ul>
+
+  <h3>키 발급하기</h3>
+  <div class="two keep">
+    <div>
+      <p><b>키 발급</b>을 누르면 발급 창이 열립니다. 여기서는 순서만 짧게 적었습니다. 메시지별 설명은 <b>API 키 발급 가이드(PDF)</b>를 보세요.</p>
+      <ul class="marks">
+        <li><span class="m">1</span><b>ITSM SR 번호</b> — 승인받은 SR 번호를 그대로 넣습니다.</li>
+        <li><span class="m">2</span><b>SR 확인</b> — 발급 전에 ITSM에 미리 물어봅니다. 아직 키는 만들어지지 않습니다.</li>
+        <li><span class="m">3</span><b>SR 확인 결과</b> — <span class="badge ok">확인됨</span>이면 이 SR로 발급할 수 있습니다. SR의 활용 목적, 신청 부서, 호출 한도, 사용 기간이 보입니다.</li>
+        <li><span class="m">4</span><b>발급하면 키에 적용될 값</b> — SR에서 온 토큰 한도, 권한 범위, 만료 시각입니다. SR 값은 키를 <b>좁히기만</b> 합니다.</li>
+        <li><span class="m">5</span><b>키 이름</b> — 나중에 알아보기 쉬운 이름을 넣습니다.</li>
+      </ul>
+    </div>
+    <figure class="shot" data-shot="u06-key-dialog" data-crop="335,135,615,625" data-marks="493,161;826,196;580,282;665,548;455,731">
+      <figcaption>키 발급 → SR 확인을 누른 모습</figcaption>
+    </figure>
+  </div>
+  <p>그 아래 <b>만료</b>와 <b>키 권한</b>은 비워 두어도 됩니다. 권한을 고르지 않으면 지금 내가 가진 권한으로 발급되고, SR이 허용한 범위로 좁혀집니다. 창 아래 <b>발급</b>을 누르면 비밀값(<span class="mono">vc_sk_…</span>)이 <b>한 번만</b> 보이니, 바로 복사해 보관하고 <b>확인했습니다</b>를 누릅니다.</p>
+  <div class="callout warn"><b>키 발급 단추를 쓸 수 없나요?</b>"셀프 서비스 키 발급이 꺼져 있습니다"라는 안내가 보이면 운영자가 직접 발급을 꺼 둔 것입니다. 운영 담당자에게 SR 번호를 알려 주고 발급을 요청하세요.</div>
+
+  <h3>권한 수정</h3>
+  <p><b>권한 수정</b>을 누르면 <b>내 API 키 권한 수정</b> 창이 열립니다. 체크 상자로 이 키가 쓸 권한을 고르고 <b>권한 저장</b>을 누릅니다.</p>
+  <ul class="plain">
+    <li>내가 가진 권한 안에서만 고를 수 있습니다. SR로 발급한 키는 SR이 허용한 API 범위도 넘을 수 없습니다.</li>
+    <li>모두 해제하고 저장하면 권한이 없는 키가 되어 요청이 거부됩니다. 키를 그만 쓰려면 권한을 비우지 말고 <b>폐기</b>를 쓰세요.</li>
+    <li>만료·폐기되었거나 이미 교체된 키는 고칠 수 없습니다.</li>
+  </ul>
+
+  <h3>회전 — 비밀값 바꾸기</h3>
+  <p><b>회전</b>은 같은 설정의 키를 새 비밀값으로 바꾸는 일입니다. 비밀값이 새어 나갔을지 모를 때, 잃어버렸을 때, 정기적으로 바꿀 때 씁니다. 새 키는 원래 키의 권한, 접근 제한, 만료일, SR을 그대로 이어받습니다.</p>
+  <div class="two keep">
+    <div>
+      <ul class="marks">
+        <li><span class="m">1</span><b>이전 키 유예 기간</b> — 즉시 폐기, 5분, 1시간, 24시간 중에서 고릅니다. 새 키를 도구에 바꿔 넣는 동안 이전 키를 잠시 더 쓸 수 있게 합니다.</li>
+        <li><span class="m">2</span><b>주의 안내</b> — 회전해도 일간·월간 한도는 <b>초기화되지 않습니다</b>(이전 키와 새 키의 사용량을 함께 셉니다). 새 비밀값은 한 번만 보입니다.</li>
+        <li><span class="m">3</span><b>확인 문구</b> — 실수를 막으려고 키 식별자(<span class="mono">key_…</span>)를 그대로 입력합니다.</li>
+        <li><span class="m">4</span><b>변경 사유</b> — 기록에 남길 사유를 적습니다(예: 정기 교체).</li>
+      </ul>
+      <p>모두 채우고 <b>회전</b>을 누르면 <b>회전된 비밀값</b> 창에 새 비밀값이 한 번 보입니다. 목록에는 새 키가 생기고, 이전 키에는 대체 키와 유예 종료 시각이 표시됩니다.</p>
+    </div>
+    <figure class="shot" data-shot="u91-key-rotate" data-crop="330,85,620,795" data-marks="850,363;356,500;850,628;850,735">
+      <figcaption>API 키 → 키의 회전 단추 → 키 회전 창</figcaption>
+    </figure>
+  </div>
+  <div class="callout warn"><b>응답을 못 받았다면 다시 누르지 마세요</b>회전 결과를 확인하지 못했다면 같은 키를 또 회전하지 말고, 목록을 새로고침해 대체 키가 생겼는지 먼저 확인하세요.</div>
+
+  <h3>폐기</h3>
+  <p><b>폐기</b>를 누르고 확인 창에서 한 번 더 <b>폐기</b>를 누르면 키가 바로 막힙니다. 이 키를 쓰는 도구는 <b>즉시 인증에 실패</b>합니다(401). 콘솔에는 폐기를 되돌리는 단추가 없으니, 쓰는 곳이 없는지 먼저 확인하세요.</p>
+
+  <h3>비밀값을 안전하게 지키기</h3>
+  <ul class="plain check">
+    <li>비밀값은 비밀번호 관리자나 회사가 정한 비밀 저장소에만 둡니다.</li>
+    <li>코드, 설정 파일, Git 저장소에 직접 적지 말고 <b>환경 변수</b>로 넘깁니다.</li>
+    <li>메신저, 메일, 문서, 피드백·문의 글에 붙여 넣지 않습니다. 키를 가리킬 때는 이름이나 식별자(<span class="mono">key_…</span>)를 씁니다.</li>
+    <li>새어 나갔다고 의심되면 바로 <b>회전(즉시 폐기)</b>하거나 <b>폐기</b>합니다.</li>
+    <li>용도별로 키를 나눠 두면 문제가 생긴 키만 바꿀 수 있습니다. 같은 SR로는 사용 중인 키를 하나만 둘 수 있으니, 키마다 SR이 따로 필요합니다.</li>
+  </ul>
+  <h4>로그인 세션</h4>
+  <p>API 키 화면 아래쪽 <b>로그인 세션</b>에서는 지금 내 계정으로 로그인된 기기를 봅니다. 공용 PC에서 로그아웃을 잊었다면 <b>다른 세션 모두 종료</b>를 누릅니다. 지금 쓰는 세션은 그대로 유지됩니다.</p>
+</section>
+
+<!-- ============================== 6장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">6장</span>내 사용 현황</h2>
+  <p>사이드바 <b>분석</b> 묶음의 네 화면에서 내 키로 보낸 요청을 봅니다. <b>사용량</b>은 양, <b>비용</b>은 돈, <b>용량</b>은 속도와 최대치, <b>로그</b>는 요청 한 건 한 건입니다.</p>
+
+  <div class="keep">
+    <h3>사용량 <span class="path">분석 → 사용량</span></h3>
+    <figure class="shot" data-shot="u08-usage" data-crop="256,150,1024,438" data-marks="354,189;1055,224;354,306;684,433;402,566">
+      <figcaption>분석 → 사용량</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>모델 · API 키</b> — 특정 모델이나 키만 골라 봅니다. 기본은 모든 모델, 모든 키입니다.</li>
+    <li><span class="m">2</span><b>기간</b> — 7일, 30일, 90일 중에서 고릅니다.</li>
+    <li><span class="m">3</span><b>합계 카드</b> — 요청, 입력·출력 토큰, 캐시된 토큰입니다. 작은 글씨는 바로 앞 같은 길이 기간과의 비교입니다.</li>
+    <li><span class="m">4</span><b>오류</b> — 실패한 요청 수와 오류율입니다. 오른쪽은 평균 응답 시간입니다.</li>
+    <li><span class="m">5</span><b>일별 토큰</b> — 날짜별 그래프입니다. 오른쪽에서 토큰과 요청 중 무엇을 그릴지 고릅니다. 날짜는 한국 시간(Asia/Seoul) 기준입니다.</li>
+  </ul>
+  <p>아래로 내리면 모델별 일별 토큰 그래프와 <b>모델별</b>·<b>키별</b> 사용량 표가 이어집니다.</p>
+
+  <div class="keep">
+    <h3>비용 <span class="path">분석 → 비용</span></h3>
+    <figure class="shot" data-shot="u09-cost" data-crop="256,150,1024,328" data-marks="372,306;632,306;866,306;1139,306;402,458">
+      <figcaption>분석 → 비용 (금액은 원화)</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>총 비용</b> — 고른 기간에 내 키로 쓴 금액입니다.</li>
+    <li><span class="m">2</span><b>이전 기간</b> — 바로 앞 같은 길이의 기간에 쓴 금액입니다.</li>
+    <li><span class="m">3</span><b>일 평균</b> — 하루 평균 금액입니다.</li>
+    <li><span class="m">4</span><b>요청당 평균</b> — 요청 한 건의 평균 금액입니다.</li>
+    <li><span class="m">5</span><b>일별 비용</b> — 날짜별 금액 그래프입니다. 그래프 아래 <b>표로 보기</b>를 누르면 숫자를 표로 봅니다.</li>
+  </ul>
+  <p>필터와 기간은 사용량 화면과 같습니다. 아래에는 <b>모델별 비용</b>(비중, 단가)과 <b>키별 비용</b>이 이어집니다. 단가가 등록되지 않은 모델은 "단가 미등록"으로 보입니다.</p>
+
+  <div class="keep">
+    <h3>용량 <span class="path">분석 → 용량</span></h3>
+    <p>내가 쓴 모델이 얼마나 빨리 답하는지, 그리고 내가 1분 동안 가장 많이 보낸 양이 한도에 얼마나 가까운지 봅니다.</p>
+    <figure class="shot mid" data-shot="u10-capacity" data-crop="256,60,1024,680" data-marks="1064,123;748,193;446,322;424,478;508,615">
+      <figcaption>분석 → 용량</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>조회 범위</b> — 최근 24시간, 3일, 7일 중에서 고릅니다.</li>
+    <li><span class="m">2</span><b>최대 분당 요청</b> — 가장 바빴던 1분 동안 보낸 요청 수입니다. 아래 "한도 30"은 나에게 걸린 분당 한도입니다. 오른쪽은 같은 값을 토큰으로 센 것입니다.</li>
+    <li><span class="m">3</span><b>한도 대비 여유</b> — 관측된 최대치가 분당 한도의 몇 %인지 보여 줍니다. 100%에 가까우면 곧 429 거절을 받을 수 있습니다(7장).</li>
+    <li><span class="m">4</span><b>모델별 성능</b> — 요청 수, 오류율, 응답 시간, 첫 토큰까지 걸린 시간, 초당 출력 토큰입니다. <b>P50</b>은 절반이 이보다 빨랐다는 뜻이고, <b>P95</b>는 100번 중 95번이 이보다 빨랐다는 뜻입니다.</li>
+    <li><span class="m">5</span><b>상태</b> — 공급자 상태 점검 결과입니다.</li>
+  </ul>
+  <p>아래 <b>시간대별 요청</b> 그래프는 요청, 최대 RPM, 최대 TPM으로 바꿔 볼 수 있습니다.</p>
+
+  <div class="keep">
+    <h3>로그 <span class="path">분석 → 로그</span></h3>
+    <p>내 키로 보낸 요청이 한 줄씩 남습니다. 모델, 토큰, 비용 같은 정보만 있고, <b>질문과 답의 원문은 남지 않습니다.</b></p>
+    <figure class="shot mid" data-shot="u11-logs" data-crop="256,60,1024,730" data-marks="1118,123;372,189;376,263;509,377;798,377">
+      <figcaption>분석 → 로그</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>CSV 내려받기</b> — 지금 조건에 맞는 로그를 최대 10,000줄까지 CSV 파일로 받습니다.</li>
+    <li><span class="m">2</span><b>조건</b> — 시작일, 종료일, 모델, 상태, API 키로 좁힙니다.</li>
+    <li><span class="m">3</span><b>요청 ID</b> — 로그 목록에 보이는 요청 ID(<span class="mono">req_…</span>)의 앞부분을 넣고 <b>찾기</b>를 누릅니다. 응답 헤더 <span class="mono">X-Request-ID</span> 값은 추적 ID라서 여기서는 찾을 수 없습니다(문의할 때 적어 주면 운영자가 찾습니다).</li>
+    <li><span class="m">4</span><b>요청 ID 링크</b> — 누르면 <b>요청 영수증</b>이 열립니다. 모델, 공급자, 상태 코드, 지연, 비용, 토큰, 라우팅(실제로 어느 모델로 보냈는지)과 정책 판정이 보입니다.</li>
+    <li><span class="m">5</span><b>상태</b> — <span class="badge ok">성공</span>은 2xx, <span class="badge warn">차단</span>은 4xx(한도·권한·정책으로 막힘), <span class="badge bad">오류</span>는 그 밖의 실패입니다. 예: "오류 503 upstream_503"은 공급자가 503을 돌려준 경우입니다.</li>
+  </ul>
+  <p>표 오른쪽에는 응답 시간 열도 있습니다. 표 아래 <b>처음 · 이전 · 다음</b>으로 페이지를 넘깁니다.</p>
+  <div class="callout tip"><b>문의할 때는 요청 ID를</b>오류를 문의할 때 요청 ID(<span class="mono">req_…</span>)와 시각을 함께 적으면 운영자가 바로 찾을 수 있습니다.</div>
+</section>
+
+<!-- ============================== 7장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">7장</span>한도</h2>
+  <p>한도는 너무 많이, 또는 너무 빨리 쓰는 것을 막는 안전장치입니다. <b>지출 한도</b>는 하루·한 달 동안 쓸 수 있는 양, <b>속도 제한</b>은 1분 동안 보낼 수 있는 양입니다. 한도는 <b>관리자가 정하며</b>, SR로 발급한 키에는 SR에 적힌 한도가 더해집니다. 두 화면은 보기 전용입니다.</p>
+
+  <div class="keep">
+    <h3>지출 한도 <span class="path">관리 → 지출 한도</span></h3>
+    <figure class="shot mid" data-shot="u12-limits" data-crop="256,150,1024,720" data-marks="430,190;516,408;1173,408;537,552;407,729">
+      <figcaption>관리 → 지출 한도</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>이번 달</b> — 이번 달 지출, 월말 예상(지금까지의 일 평균으로 계산), 이번 달 요청, 최근 30일 차단 수입니다.</li>
+    <li><span class="m">2</span><b>키 한도</b> — "API 키 로컬 개발용 · 월간"은 이 키의 한 달 토큰 한도와 지금까지 쓴 양입니다. SR에 적힌 월 토큰 한도가 여기에 걸립니다.</li>
+    <li><span class="m">3</span><b>내 계정 · 모든 키 합계 · 일간</b> — 내 모든 키를 합친 하루 금액 한도입니다(예: ₩3,000).</li>
+    <li><span class="m">4</span><b>내 계정 · 모든 키 합계 · 월간</b> — 한 달 금액 한도입니다(예: ₩50,000). 카드 아래 <b>초기화</b> 시각이 되면 0부터 다시 셉니다.</li>
+    <li><span class="m">5</span><b>키별 제한</b> — 키마다 요청당 비용 상한, 허용 모델, 차단 모델, 만료일입니다.</li>
+  </ul>
+  <p>한 카드에 토큰과 금액이 함께 있으면 <b>먼저 닿는 쪽</b>이 적용됩니다. "알림만" 표시가 붙은 한도는 넘어도 막지 않고 알리기만 합니다. 팀 예산이 있으면 <b>팀 예산</b> 카드가, 맨 아래에는 <b>최근 차단</b> 목록(시각, 모델, 사유)이 이어집니다.</p>
+  <h4>지출 한도에 닿으면</h4>
+  <p>요청은 <b>HTTP 429</b>로 거절됩니다. 응답 본문은 다음과 같습니다. 토큰 한도라면 <span class="mono">krw_limit_exceeded</span> 대신 <span class="mono">token_limit_exceeded</span>입니다.</p>
+<pre>{"error": {"message": "quota exceeded: krw_limit_exceeded",
+           "type": "quota_error", "code": "krw_limit_exceeded"}}</pre>
+  <p>응답 헤더 <span class="mono">Retry-After</span>는 그 기간이 끝날 때까지 남은 초입니다. 카드의 초기화 시각이 지나면 다시 쓸 수 있습니다.</p>
+
+  <div class="keep">
+    <h3>속도 제한 <span class="path">관리 → 속도 제한</span></h3>
+    <figure class="shot mid" data-shot="u13-rate-limits" data-crop="256,150,1024,700" data-marks="458,193;927,193;940,338;492,424;528,590">
+      <figcaption>관리 → 속도 제한</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>분당 요청 한도(RPM)</b> — 1분에 보낼 수 있는 요청 수와 지금까지 관측된 최대치입니다. 옆의 TPM은 같은 것을 토큰으로 센 값입니다.</li>
+    <li><span class="m">2</span><b>최근 24시간 · 7일 429</b> — 속도 제한으로 거절된 횟수입니다.</li>
+    <li><span class="m">3</span><b>계정 한도</b> — 관리자가 내 계정에 정한 한도입니다. 내 <b>모든 키를 합쳐</b> 분당 몇 번까지 보낼 수 있는지 알려 줍니다.</li>
+    <li><span class="m">4</span><b>요청 크기 제한</b> — 요청 한 건의 본문 크기, 메시지 수, 최대 출력 토큰입니다.</li>
+    <li><span class="m">5</span><b>키별 현재 사용량</b> — 방금 1분 동안 키마다 보낸 요청과 그 키의 분당 한도입니다(예: 0 / 60).</li>
+  </ul>
+  <p>예시에서는 키 하나가 분당 60번(SR 값)까지 되지만 계정 전체가 분당 30번으로 묶여 있습니다. 두 한도 중 <b>먼저 닿는 쪽</b>이 적용되므로, 실제로는 1분에 30번을 넘기면 거절됩니다.</p>
+  <h4>속도 제한에 닿으면</h4>
+  <p>요청은 <b>HTTP 429</b>로 거절되고, <span class="mono">Retry-After</span> 헤더가 몇 초 뒤에 다시 보내면 되는지 알려 줍니다.</p>
+<pre>HTTP 429   Retry-After: 12
+{"error": {"message": "rate limit exceeded for this API key: 60 requests per minute; retry after 12s",
+           "type": "rate_limit_error", "code": "rate_limit_exceeded"}}</pre>
+  <p>계정 전체 한도에 걸리면 message가 <span class="mono">for this user (all of the user's API keys together)</span>로 바뀝니다. <span class="mono">Retry-After</span> 초만큼 기다린 뒤 다시 보내세요. 화면 맨 아래 <b>한도를 넘으면</b> 상자에 Retry-After를 따르는 Python 재시도 예제가 있습니다.</p>
+
+  <h3>한도를 늘리고 싶다면</h3>
+  <ul class="plain">
+    <li><b>키 하나의 한도</b>(SR에서 온 값) — 더 큰 값을 적은 SR을 새로 올려 승인받은 뒤, 그 SR로 새 키를 발급합니다.</li>
+    <li><b>계정이나 팀의 한도</b> — <b>문의하기</b>에서 분류를 <b>비용·한도</b>로 골라 요청합니다. 관리자가 조정합니다.</li>
+    <li>요청할 때 <b>용량</b>·<b>사용량</b> 화면에서 본 실제 사용량(최대 분당 요청, 하루 비용 등)을 함께 적으면 처리가 빠릅니다.</li>
+  </ul>
+</section>
+
+<!-- ============================== 8장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">8장</span>공지·피드백·문의</h2>
+
+  <div class="keep">
+    <h3>공지 <span class="path">공지</span></h3>
+    <p>운영자가 알리는 점검, 변경, 장애 소식입니다.</p>
+    <figure class="shot" data-shot="u14-notices" data-crop="256,60,1024,380" data-marks="530,186;587,291;695,190;1040,98">
+      <figcaption>사이드바 → 공지</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>고정 공지</b> — 앞의 등급(안내, 주의, 긴급, 완료)과 <b>고정</b> 표시, 게시일입니다. 고정 공지는 대시보드의 띠로도 보입니다.</li>
+    <li><span class="m">2</span><b>읽지 않은 공지</b> — 제목 앞의 파란 점은 아직 열어 보지 않았다는 뜻입니다.</li>
+    <li><span class="m">3</span><b>내용</b> — 목록에서 공지를 고르면 오른쪽에 내용이 보이고, 읽음으로 표시됩니다.</li>
+    <li><span class="m">4</span><b>읽지 않음 · 새로고침</b> — 읽지 않은 공지 수와 목록 새로고침입니다.</li>
+  </ul>
+
+  <div class="keep">
+    <h3>피드백 <span class="path">피드백</span></h3>
+    <p>콘솔이나 모델 답에 대한 의견을 보냅니다. 좋았던 점, 불편한 점, 바라는 점 모두 좋습니다.</p>
+    <figure class="shot narrow" data-shot="u15-feedback" data-crop="262,150,828,380" data-marks="413,180;1040,300;375,420;690,425">
+      <figcaption>사이드바 → 피드백 → 작성 (위쪽 부분)</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>작성 · 내역</b> — <b>내역</b> 탭에서 보낸 의견과 처리 상태(접수, 확인 중, 답변 완료, 종료), 운영자 답변을 봅니다.</li>
+    <li><span class="m">2</span><b>주의</b> — API 키, 비밀번호, 개인정보를 넣지 마세요. 키를 알려야 하면 키 이름이나 앞자리만 적습니다.</li>
+    <li><span class="m">3</span><b>분류</b> — 화면·사용성, 응답 품질, 기능 제안, 기타 중에서 고릅니다.</li>
+    <li><span class="m">4</span><b>만족도</b> — 별 1~5개입니다. 골라도 되고 비워도 됩니다.</li>
+  </ul>
+  <p>그 아래 <b>내용</b>(4,000자까지)을 적고 <b>의견 보내기</b>를 누릅니다.</p>
+
+  <div class="keep">
+    <h3>문의하기 <span class="path">문의하기</span></h3>
+    <p>계정, 키, 비용, 오류에 대해 운영자에게 묻고 답을 받습니다. 위쪽의 작성·내역 탭과 주의 안내는 피드백과 같고, 답변은 <b>내역</b> 탭에서 확인합니다.</p>
+    <figure class="shot narrow" data-shot="u16-contact" data-crop="262,401,828,529" data-marks="375,429;375,506;728,846;460,899">
+      <figcaption>사이드바 → 문의하기 → 작성 (아래쪽 부분)</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>분류</b> — 계정, API 키, 비용·한도, 오류, 기타 중에서 고릅니다.</li>
+    <li><span class="m">2</span><b>제목 · 내용</b> — 무엇을 하려 했고 어떤 일이 일어났는지 적습니다.</li>
+    <li><span class="m">3</span><b>직전에 보던 화면을 함께 보내기</b> — 어느 화면 이야기인지 알 수 있게 화면 주소(예: <span class="mono">/app/console/feedback</span>)만 함께 보냅니다. 피드백에도 같은 칸이 있습니다.</li>
+    <li><span class="m">4</span><b>문의 보내기</b> — 운영자가 확인하고 답변합니다.</li>
+  </ul>
+  <div class="callout tip"><b>빨리 답을 받는 문의</b>오류라면 <b>요청 ID</b>(로그 화면의 <span class="mono">req_…</span>)나 응답 헤더 <span class="mono">X-Request-ID</span> 값, 일어난 시각, 쓴 모델, 화면에 보인 메시지를 적으세요. 의견과 문의는 합쳐서 한 시간에 10건까지 보낼 수 있습니다.</div>
+</section>
+
+<!-- ============================== 9장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">9장</span>문서와 도구 연결</h2>
+
+  <div class="keep">
+    <h3>문서 화면 <span class="path">문서</span></h3>
+    <p>게이트웨이를 부르는 주소와 예제, 알아 둘 헤더와 오류 코드를 모은 화면입니다. 연결할 때는 이 화면의 주소를 복사해 쓰세요.</p>
+    <figure class="shot mid" data-shot="u17-docs" data-crop="256,160,1024,460" data-marks="861,289;653,378;551,503;1140,552">
+      <figcaption>사이드바 → 문서 → 빠른 시작</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>API 키 화면 열기</b> — 키가 없으면 여기서 API 키 화면으로 갑니다.</li>
+    <li><span class="m">2</span><b>기본 주소(Base URL) 복사</b> — 내 회사 게이트웨이의 주소입니다. 끝이 <span class="mono">/v1</span>입니다. 옆에 "미확인"이 보이면 서버가 주소를 확인하지 못한 것이니 관리자에게 실제 주소를 물어보세요.</li>
+    <li><span class="m">3</span><b>curl · Python · Node.js</b> — 예제 언어를 고릅니다.</li>
+    <li><span class="m">4</span><b>복사</b> — 예제를 복사합니다. <span class="mono">&lt;YOUR_API_KEY&gt;</span> 자리에 내 키를 넣습니다.</li>
+  </ul>
+  <p>아래로 내리면 <b>모델 목록</b> 조회 예제, <b>알아 둘 응답 헤더</b>, <b>오류 코드</b> 표, API 문서(Swagger) 링크가 있습니다.</p>
+
+  <h3>예제 코드</h3>
+  <p><span class="mono">&lt;게이트웨이 주소&gt;</span>는 문서 화면에서 복사한 주소로 바꾸고, 키는 환경 변수 <span class="mono">VIBE_API_KEY</span>에 넣어 둡니다(2장 3단계).</p>
+  <div class="keep">
+  <h4>curl</h4>
+<pre>curl https://&lt;게이트웨이 주소&gt;/v1/chat/completions \
+  -H "Authorization: Bearer $VIBE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4.1-mini", "messages": [{"role": "user", "content": "안녕하세요"}]}'</pre>
+  </div>
+  <div class="keep">
+  <h4>Python (OpenAI SDK) <span class="mono muted" style="font-weight:400">pip install openai</span></h4>
+<pre>import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://&lt;게이트웨이 주소&gt;/v1",
+                api_key=os.environ["VIBE_API_KEY"])   # 키를 코드에 적지 않습니다
+answer = client.chat.completions.create(
+    model="gpt-4.1-mini", messages=[{"role": "user", "content": "안녕하세요"}])
+print(answer.choices[0].message.content)</pre>
+  </div>
+
+  <div class="keep">
+    <h3>개발 도구 연결 <span class="path">API 키 → 개발 도구 연결</span></h3>
+    <p>API 키 화면을 아래로 내리면 도구별 연결 설정을 보여 주는 <b>개발 도구 연결</b>이 있습니다.</p>
+    <figure class="shot mid" data-shot="u92-key-connect" data-crop="256,60,1024,600" data-marks="404,140;407,244;520,366;904,244">
+      <figcaption>API 키 → 개발 도구 연결 → 설정 불러오기를 누른 모습</figcaption>
+    </figure>
+  </div>
+  <ul class="marks">
+    <li><span class="m">1</span><b>클라이언트</b> — 연결할 도구를 고릅니다. OpenAI 호환 SDK와 Cursor·Roo·Cline·Claude 같은 MCP 도구가 있습니다.</li>
+    <li><span class="m">2</span><b>연결 설정</b> — <b>설정 불러오기</b>를 누르면 그 도구에 넣을 주소와 설정 예시(비밀값 없음)가 나옵니다. 예시는 복사한 뒤 <span class="mono">&lt;YOUR_API_KEY&gt;</span>만 내 키로 바꿉니다.</li>
+    <li><span class="m">3</span><b>모델 API 주소</b> — 도구의 Base URL에 넣을 주소입니다. 추천 모델 <span class="mono">vibe/auto</span>는 게이트웨이가 요청에 맞춰 모델을 골라 주는 이름입니다.</li>
+    <li><span class="m">4</span><b>연결 진단</b> — <b>진단 실행</b>으로 인증, 권한, 모델, 한도 설정을 점검합니다. 실제 연결은 도구에서 직접 확인하세요.</li>
+  </ul>
+
+  <h3>개발 도구에 넣을 값</h3>
+  <p>어느 도구든 <b>Base URL</b>(끝이 <span class="mono">/v1</span>), <b>API Key</b>(<span class="mono">vc_sk_…</span>), <b>모델 이름</b> 세 가지만 바꿉니다. 메뉴 이름은 도구 버전에 따라 다를 수 있습니다.</p>
+  <table>
+    <tr><th style="width:24%">도구</th><th>넣는 곳</th></tr>
+    <tr><td>Roo Code (VS Code)</td><td>VS Code 설정의 <b>OpenAI Base URL</b>, <b>OpenAI API Key</b>에 넣고 모델을 고릅니다.</td></tr>
+    <tr><td>Cline</td><td>API Provider를 <b>OpenAI Compatible</b>로 고르고 Base URL, API Key, Model을 넣습니다.</td></tr>
+    <tr><td>Cursor</td><td><b>Cursor Settings → Models</b>에서 사용자 지정 OpenAI Base URL을 켜고 URL과 키를 넣습니다.</td></tr>
+    <tr><td>Continue</td><td>설정 파일 models 항목에 <span class="mono">"provider": "openai"</span>, <span class="mono">apiBase</span>, <span class="mono">apiKey</span>, <span class="mono">model</span>을 적습니다.</td></tr>
+  </table>
+  <div class="callout tip"><b>연결됐는지 확인하기</b>도구에서 질문을 하나 보낸 뒤 <b>분석 → 로그</b>를 엽니다. 맨 위에 그 요청이 내 키 이름과 함께 보이면 연결된 것입니다.</div>
+</section>
+
+<!-- ============================== 10장 ============================== -->
+<section class="page">
+  <h2><span class="chapter">10장</span>문제가 생겼을 때</h2>
+  <p>오류 응답 본문은 <span class="mono">{"error": {"message": …, "type": …, "code": …}}</span> 모양입니다. 상태 코드와 <span class="mono">code</span>를 보고 아래 표에서 찾으세요. 같은 내용이 <b>문서</b> 화면의 오류 코드 표에도 있습니다.</p>
+  <table>
+    <tr><th style="width:12%">상태</th><th style="width:27%">code</th><th style="width:27%">뜻</th><th>이렇게 하세요</th></tr>
+    <tr><td><span class="badge bad">401</span></td><td class="mono">invalid_api_key</td><td>키가 없거나 틀렸거나, 폐기·만료된 키입니다. 키에 이 요청의 권한(예: 대화 생성)이 없어도 이렇게 거절됩니다.</td><td><span class="mono">Authorization: Bearer</span> 뒤에 키 전체가 들어갔는지 봅니다. API 키 화면에서 상태가 <b>사용</b>인지, 필요한 권한이 있는지 확인합니다.</td></tr>
+    <tr><td><span class="badge bad">403</span></td><td class="mono">model_denied<br>scope_denied</td><td>정책이 요청을 막았습니다(허용되지 않은 모델, 키에 없는 권한).</td><td>응답의 message를 읽습니다. 지출 한도 → 키별 제한의 허용·차단 모델을 보고 모델을 바꾸거나, API 키 → 권한 수정을 확인합니다.</td></tr>
+    <tr><td><span class="badge bad">400</span></td><td class="mono">dlp_request_blocked</td><td>요청에서 민감정보가 발견되어 막혔습니다.</td><td>주민번호, 카드번호, 비밀 키 같은 내용을 지우고 다시 보냅니다.</td></tr>
+    <tr><td><span class="badge warn">429</span></td><td class="mono">rate_limit_exceeded</td><td>1분 한도(RPM·TPM)를 넘었습니다.</td><td><span class="mono">Retry-After</span> 초만큼 기다렸다 보냅니다. 관리 → 속도 제한을 봅니다(7장).</td></tr>
+    <tr><td><span class="badge warn">429</span></td><td class="mono">krw_limit_exceeded<br>token_limit_exceeded</td><td>하루·한 달 지출 한도를 다 썼습니다(type은 <span class="mono">quota_error</span>).</td><td>관리 → 지출 한도의 초기화 시각까지 기다리거나 한도 상향을 문의합니다.</td></tr>
+    <tr><td><span class="badge bad">502</span> <span class="badge bad">503</span> <span class="badge bad">504</span></td><td class="mono">upstream_…</td><td>공급자(모델 서버) 쪽 오류나 시간 초과입니다. 로그에 "오류 503 upstream_503"처럼 남습니다.</td><td>잠시 뒤 다시 보냅니다. 공지에 장애 소식이 있는지 봅니다. 계속되면 요청 ID와 함께 문의합니다.</td></tr>
+    <tr><td><span class="badge bad">503</span></td><td class="mono">auth_backend_unavailable</td><td>게이트웨이가 잠시 키를 확인하지 못하고 있습니다.</td><td>몇 초 뒤 다시 보냅니다. 키를 새로 발급할 필요는 없습니다.</td></tr>
+  </table>
+
+  <h3>키 발급이 안 될 때</h3>
+  <table>
+    <tr><th style="width:44%">발급 창의 메시지</th><th>이렇게 하세요</th></tr>
+    <tr><td>ITSM이 이 SR을 승인하지 않아 키를 발급하지 않았습니다</td><td>함께 보이는 사유를 확인하고, ITSM에서 승인된 뒤 다시 합니다.</td></tr>
+    <tr><td>이 SR 번호를 쓰는 사용 중인 키가 이미 있습니다</td><td>SR 하나로는 사용 중인 키를 하나만 둡니다. 기존 키를 회전하거나 다른 SR을 씁니다.</td></tr>
+    <tr><td>SR 확인을 너무 자주 요청했습니다</td><td>1분쯤 뒤에 다시 합니다.</td></tr>
+    <tr><td>ITSM에 연결하지 못해 SR을 확인할 수 없습니다</td><td>잠시 뒤 다시 하고, 계속되면 운영 담당자에게 알립니다.</td></tr>
+  </table>
+  <p>그 밖의 메시지는 <b>API 키 발급 가이드(PDF)</b>의 "문제가 생겼을 때"에 정리되어 있습니다.</p>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">자주 묻는 질문</h3>
+  <p><b>Q. 키의 비밀값을 잃어버렸어요.</b><br>비밀값은 다시 볼 수 없습니다. 그 키를 <b>회전</b>하면(유예 기간: 즉시 폐기) 같은 권한과 SR로 새 비밀값을 받습니다. 폐기한 뒤 새로 발급해도 됩니다.</p>
+  <p><b>Q. 플레이그라운드에서 보낸 요청도 비용에 잡히나요?</b><br>네. 플레이그라운드도 내 키로 요청을 보내므로 사용량, 비용, 한도에 모두 들어갑니다.</p>
+  <p><b>Q. 로그에서 내가 보낸 질문을 다시 볼 수 있나요?</b><br>아니요. 로그에는 모델, 토큰, 비용 같은 정보만 남고 질문과 답의 원문은 남지 않습니다. 필요한 내용은 직접 보관하세요.</p>
+  <p><b>Q. 방금 보낸 요청이 사용량에 안 보여요.</b><br>먼저 <b>분석 → 로그</b>에서 요청이 있는지 봅니다. 사용량 화면의 기간과 모델·키 필터도 확인하세요. 숫자가 바로 바뀌지 않으면 화면을 다시 열거나 머리글의 자동 갱신을 켭니다.</p>
+  <p><b>Q. 429를 자주 받아요.</b><br><b>관리 → 속도 제한</b>과 <b>분석 → 용량</b>에서 내 최대 분당 요청이 한도에 얼마나 가까운지 봅니다. 코드에서 <span class="mono">Retry-After</span>를 지켜 기다렸다 보내고, 그래도 모자라면 7장의 "한도를 늘리고 싶다면"을 따르세요.</p>
+  <p><b>Q. 메뉴에 있어야 할 화면이 안 보여요.</b><br>사이드바의 <b>더 보기</b>를 펼쳐 보세요. 그래도 없으면 내 역할로는 열 수 없는 화면입니다. 프로필 메뉴의 <b>내 권한 확인</b>으로 내 권한을 보고, 필요하면 문의하세요.</p>
+  <p><b>Q. 화면을 영어로 보고 싶어요.</b><br>사이드바 아래 <b>언어</b>에서 <b>EN</b>을 누릅니다.</p>
+  <p><b>Q. 이 가이드를 다시 보려면?</b><br>로그인 화면 아래쪽과 프로필 메뉴의 <b>가이드 (PDF)</b>에서 언제든 열거나 내려받을 수 있습니다.</p>
+
+  <div class="callout ok"><b>그래도 해결되지 않으면</b><b style="display:inline">문의하기</b>에 요청 ID, 시각, 모델, 화면에 보인 메시지를 적어 보내세요. 답변은 문의하기의 <b style="display:inline">내역</b> 탭에서 확인합니다.</div>
+  <p class="footer-note">vibe-coders {{VERSION}} 콘솔 사용자 가이드 · 키 발급의 자세한 순서는 "API 키 발급 가이드(PDF)"를 보세요.</p>
+</section>
+
+</body>
+</html>
