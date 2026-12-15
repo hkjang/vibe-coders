@@ -102,15 +102,19 @@ func (s *SQLStore) ModelAnomalies(ctx context.Context, baseline, recent time.Dur
 	// Conditional AVG(...) ignores NULLs, so AVG(CASE WHEN base THEN x END) is the
 	// mean over baseline rows. We also pull AVG(x*x) to derive stddev in Go. Works on
 	// both SQLite and PostgreSQL without a STDDEV extension.
+	//
+	// The squares are taken in DOUBLE PRECISION. latency_ms and first_chunk_ms are INTEGER,
+	// which PostgreSQL keeps 32-bit, so squaring them as integers overflows at 46,341 ms:
+	// one agent request longer than 46 seconds failed the whole sweep with SQLSTATE 22003.
 	query := s.bind(`
 		SELECT COALESCE(NULLIF(r.model, ''), 'unknown') AS model,
 			SUM(CASE WHEN r.created_at < ? THEN 1 ELSE 0 END) AS base_n,
 			AVG(CASE WHEN r.created_at < ? THEN COALESCE(t.estimated_cost, 0) END) AS base_cost,
 			AVG(CASE WHEN r.created_at < ? THEN COALESCE(t.estimated_cost, 0) * COALESCE(t.estimated_cost, 0) END) AS base_cost_sq,
 			AVG(CASE WHEN r.created_at < ? THEN r.latency_ms END) AS base_lat,
-			AVG(CASE WHEN r.created_at < ? THEN r.latency_ms * r.latency_ms END) AS base_lat_sq,
+			AVG(CASE WHEN r.created_at < ? THEN CAST(r.latency_ms AS DOUBLE PRECISION) * r.latency_ms END) AS base_lat_sq,
 			AVG(CASE WHEN r.created_at < ? THEN COALESCE(r.first_chunk_ms, 0) END) AS base_fc,
-			AVG(CASE WHEN r.created_at < ? THEN COALESCE(r.first_chunk_ms, 0) * COALESCE(r.first_chunk_ms, 0) END) AS base_fc_sq,
+			AVG(CASE WHEN r.created_at < ? THEN CAST(COALESCE(r.first_chunk_ms, 0) AS DOUBLE PRECISION) * COALESCE(r.first_chunk_ms, 0) END) AS base_fc_sq,
 			SUM(CASE WHEN r.created_at >= ? THEN 1 ELSE 0 END) AS rec_n,
 			AVG(CASE WHEN r.created_at >= ? THEN COALESCE(t.estimated_cost, 0) END) AS rec_cost,
 			AVG(CASE WHEN r.created_at >= ? THEN r.latency_ms END) AS rec_lat,

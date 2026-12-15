@@ -6,12 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type AsyncLogger struct {
@@ -220,16 +223,42 @@ func (l *AsyncLogger) run() {
 	}
 }
 
+// logWriteAttempts bounds how often one record is tried before it goes to the fallback
+// file. Only a transient conflict is retried; see retryableLogWriteError.
+const logWriteAttempts = 3
+
 func (l *AsyncLogger) write(record LogRecord) {
+	var err error
+	for attempt := 1; attempt <= logWriteAttempts; attempt++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err = l.store.InsertLogRecord(ctx, record)
+		cancel()
+		if err == nil {
+			l.written.Add(1)
+			return
+		}
+		if attempt == logWriteAttempts || !retryableLogWriteError(err) {
+			break
+		}
+		// PostgreSQL rolled the whole transaction back, so writing the record again is
+		// safe. A short, jittered pause lets the transaction it collided with commit.
+		time.Sleep(time.Duration(attempt)*20*time.Millisecond + time.Duration(rand.IntN(20))*time.Millisecond)
+	}
+	slog.Warn("write audit log failed", "error", err)
+	l.writeFallback(record)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := l.store.InsertLogRecord(ctx, record); err != nil {
-		slog.Warn("write audit log failed", "error", err)
-		l.writeFallback(record)
-		_ = l.store.InsertSystemError(ctx, "async_logger", "Write audit log failed: "+err.Error())
-		return
+	_ = l.store.InsertSystemError(ctx, "async_logger", "Write audit log failed: "+err.Error())
+}
+
+// retryableLogWriteError reports a PostgreSQL deadlock (40P01) or serialization failure
+// (40001). Both abort only the transaction that lost, and the same write then succeeds.
+func retryableLogWriteError(err error) bool {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return pgErr.Code == "40P01" || pgErr.Code == "40001"
 	}
-	l.written.Add(1)
+	return false
 }
 
 func (l *AsyncLogger) writeFallback(record LogRecord) {

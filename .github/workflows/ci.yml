@@ -318,6 +318,8 @@ jobs:
         run: go test -race ./internal/store ./internal/proxy -run 'TestTrace(RunPage|RelatedRuns)|TestSessionPage' -count=1
       - name: Verify PostgreSQL safe trace flow privacy, scope and natural query plans
         run: go test -p 1 -race ./internal/store ./internal/proxy -run '^TestAppRequestFlow' -count=1 -timeout=7m
+      - name: Verify PostgreSQL anomaly sweep on long latencies and deadlock-free log writes
+        run: go test ./internal/store -run '^Test(ModelAnomaliesSurvivesLongLatencies|InsertLogRecordConcurrentOppositeToolOrders)$' -count=1 -timeout=5m
       - name: Verify PostgreSQL request input/output order, bounds and team scope
         run: go test -race ./internal/store -run '^TestRequestIOSamples' -count=1 -timeout=5m
       - name: Verify PostgreSQL prompt CSV team scope, masking and spreadsheet safety

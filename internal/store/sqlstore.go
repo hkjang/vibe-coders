@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -3830,6 +3831,13 @@ func (s *SQLStore) InsertLogRecord(ctx context.Context, record LogRecord) error 
 	// The catalog is an upsert, so it keeps its own statement rather than sharing the one
 	// above. A request that declares the same tool twice would make one statement update a
 	// row it also inserts, which PostgreSQL refuses.
+	//
+	// The rows are locked in (server, tool) order, not in the order the request declared
+	// them. Clients list their tools in different orders, and two gateway instances writing
+	// one request each would otherwise lock the same two catalog rows in opposite orders
+	// and deadlock (SQLSTATE 40P01). Duplicates collapse to their last declaration, which
+	// is what the sequential upserts used to leave behind.
+	catalogArgs = sortedCatalogArgs(catalogArgs)
 	for i := 0; i < len(catalogArgs); i += 5 {
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO mcp_tool_catalog (server_label, tool_name, is_mcp, first_seen, last_seen)
 			VALUES (?, ?, ?, ?, ?)
@@ -4507,4 +4515,42 @@ func (s *SQLStore) ListSystemErrors(ctx context.Context, limit int) ([]SystemErr
 func (s *SQLStore) ClearSystemErrors(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM system_error_logs`))
 	return err
+}
+
+// sortedCatalogArgs orders mcp_tool_catalog upsert arguments, five per row (server_label,
+// tool_name, is_mcp, first_seen, last_seen), by server and tool, keeping only the last row
+// of each pair. A fixed order is what keeps concurrent log writers from deadlocking on
+// the catalog; see InsertLogRecord.
+func sortedCatalogArgs(args []any) []any {
+	if len(args) <= 5 {
+		return args
+	}
+	type row struct {
+		server, tool string
+		values       []any
+	}
+	index := map[[2]string]int{}
+	rows := make([]row, 0, len(args)/5)
+	for i := 0; i+5 <= len(args); i += 5 {
+		server, _ := args[i].(string)
+		tool, _ := args[i+1].(string)
+		key := [2]string{server, tool}
+		if at, ok := index[key]; ok {
+			rows[at].values = args[i : i+5]
+			continue
+		}
+		index[key] = len(rows)
+		rows = append(rows, row{server: server, tool: tool, values: args[i : i+5]})
+	}
+	slices.SortFunc(rows, func(a, b row) int {
+		if c := strings.Compare(a.server, b.server); c != 0 {
+			return c
+		}
+		return strings.Compare(a.tool, b.tool)
+	})
+	out := make([]any, 0, len(rows)*5)
+	for _, r := range rows {
+		out = append(out, r.values...)
+	}
+	return out
 }
