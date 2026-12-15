@@ -17,7 +17,7 @@ v42의 최초 인증 CI 실패와 별도 재현된 기존 관리자 갱신 경�
 
 | 항목 | 값 |
 | --- | --- |
-| Go 버전 | 1.26.11 (`go.mod` 기준) |
+| Go 버전 | 1.26.12 (`go.mod` 기준) |
 | OS | Linux / Windows / macOS |
 | DB | SQLite (기본) 또는 PostgreSQL |
 | 포트 | 기본 `:8080` (LISTEN_ADDR 로 변경 가능) |
@@ -99,7 +99,7 @@ docker run -d --name proxy-gateway --restart=always \
   ai-coding-proxy-gateway:v0.86.40
 ```
 
-Dockerfile은 Node 24+pnpm frozen frontend builder → Go 1.26.11 embed builder → distroless
+Dockerfile은 Node 24+pnpm frozen frontend builder → Go 1.26.12 embed builder → distroless
 nonroot의 3-stage 구조입니다. React 정적 에셋은 Go 바이너리에 포함되고 운영
 컨테이너에는 Node.js가 없습니다. 현재 소스의 `/app`은 기본 활성화되며 `/`에서
 `/app/`으로 이동합니다. 이전 버전의 명시적인 `UI_APP_ENABLED=false` 또는 저장된

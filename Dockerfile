@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 ARG NODE_VERSION=24.20.0
-ARG GO_VERSION=1.26.11
+ARG GO_VERSION=1.26.12
 ARG VERSION=dev
 ARG VCS_REF=unknown
 
@@ -23,7 +23,7 @@ RUN pnpm build \
     && test -d dist/assets \
     && test -n "$(find dist/assets -type f -print -quit)"
 
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb AS go-build
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS go-build
 WORKDIR /src
 
 ENV CGO_ENABLED=0 \

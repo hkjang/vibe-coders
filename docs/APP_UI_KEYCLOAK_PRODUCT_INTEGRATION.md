@@ -26,7 +26,7 @@
 python3 scripts/test-keycloak-browser.py --pull --report-dir /tmp/vibe-keycloak-check
 ```
 
-Go 1.26.11, Docker, OpenSSL이 필요하다. `--pull`은 고정 이미지 다운로드에만 사용한다.
+Go 1.26.12, Docker, OpenSSL이 필요하다. `--pull`은 고정 이미지 다운로드에만 사용한다.
 실행 컨테이너는 외부 네트워크가 없는 전용 네임스페이스를 공유하며 호스트 포트를 공개하지 않는다.
 게이트웨이와 Keycloak은 서로 다른 HTTPS 출처를 사용한다. 자격증명·인증서·계정은 매 실행 임시 생성한다.
 출력은 허용된 시나리오 ID·상태·숫자만 보관한다. 비밀번호·토큰·URL 원문·스크린샷·추적 파일은

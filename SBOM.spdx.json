@@ -5,7 +5,7 @@
   "name": "vibe-coders-v0.86.191-integrated-source-sbom",
   "documentNamespace": "https://github.com/hkjang/vibe-coders/sbom/v0.86.191",
   "creationInfo": {
-    "created": "2026-12-15T05:06:21Z",
+    "created": "2026-12-15T06:12:27Z",
     "creators": [
       "Tool: Syft-1.51.0",
       "Tool: scripts/merge-source-sbom.mjs",
@@ -342,8 +342,8 @@
     },
     {
       "name": "stdlib",
-      "SPDXID": "SPDXRef-Package-go-stdlib-4653a1b4e6ab56aa",
-      "versionInfo": "go1.26.11",
+      "SPDXID": "SPDXRef-Package-go-stdlib-349f6022d490d8c4",
+      "versionInfo": "go1.26.12",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "BSD-3-Clause",
@@ -353,7 +353,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:golang/stdlib@1.26.11"
+          "referenceLocator": "pkg:golang/stdlib@1.26.12"
         }
       ]
     },
@@ -7121,7 +7121,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-go-stdlib-4653a1b4e6ab56aa"
+      "relatedSpdxElement": "SPDXRef-Package-go-stdlib-349f6022d490d8c4"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
