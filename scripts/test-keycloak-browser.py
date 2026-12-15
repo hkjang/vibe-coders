@@ -114,7 +114,9 @@ def main():
                     path.chmod(0o755 if path.is_dir() else 0o444)
                 phase = "Go browser test compilation"
                 env = {key: os.environ[key] for key in ["PATH", "HOME", "USER", "LANG"] if key in os.environ}
-                env.update(GOTOOLCHAIN="go1.26.11", CGO_ENABLED="0")
+                # Follow go.mod so a toolchain bump cannot leave this pin behind.
+                go_version = next(line.split()[1] for line in (root / "go.mod").read_text().splitlines() if line.startswith("go "))
+                env.update(GOTOOLCHAIN="go" + go_version, CGO_ENABLED="0")
                 run(["go", "test", "-c", "-o", str(private / "proxy.test"), "./internal/proxy"], cwd=root, env=env)
                 prefix = "vibe-keycloak-" + secrets.token_hex(6)
                 browser_name, keycloak_name = prefix + "-browser", prefix + "-idp"
