@@ -89,6 +89,8 @@ type Server struct {
 	keyLimiter      keyRateLimiter                          // per-key requests/tokens per minute (rate_limiter.go)
 	srChecks        srCheckLimiter                          // per-caller ITSM SR checks per minute (itsm_sr_check.go)
 	rateOverrides   atomic.Pointer[rateOverrideSet]         // per-user/per-key rate-limit overrides; nil when none (rate_limit_overrides.go)
+	liveUsage       atomic.Pointer[LiveUsageWorker]         // live per-key usage collection; nil until started (live_usage.go)
+	liveCache       liveCache                               // shares one live usage read among pollers (admin_limits_live.go)
 	consoleCatalog  atomic.Pointer[consoleModelCatalog]     // model list of the user console playground (user_console_playground.go)
 	consoleHeavy    consoleInflight                         // per-user cap on concurrent heavy console reads (user_console_api.go)
 	loggingRuntime  atomic.Pointer[config.LoggingConfig]    // admin-settings overlay over cfg.Logging
@@ -1773,6 +1775,9 @@ func (s *Server) enqueue(record store.LogRecord) {
 	}
 	s.logger.Enqueue(record)
 	s.enqueueClickHouseFact(record)
+	if live := s.liveUsage.Load(); live != nil {
+		live.record(record)
+	}
 }
 
 func (s *Server) upstreamURL(baseURL string, incoming *url.URL) (string, error) {

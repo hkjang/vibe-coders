@@ -226,6 +226,7 @@ var apiEndpoints = []apiEndpoint{
 	{"/admin/limits/keys/{id}", []string{"get", "put"}, "admin", "One API key's limits: read / change", false},
 	{"/admin/limits/bulk", []string{"post"}, "admin", "Preview or apply one limit change to many users or keys", false},
 	{"/admin/limits/defaults", []string{"get", "put"}, "admin", "Global default limits every user and key inherits", false},
+	{"/admin/limits/live", []string{"get"}, "admin", "Live requests and tokens per minute by user and key", false},
 	{"/admin/retention", []string{"get", "post"}, "admin", "Retention policy", false},
 	{"/admin/fallback", []string{"get", "post"}, "admin", "Fallback config", false},
 	{"/admin/kill-switch", []string{"get", "post"}, "admin", "Global kill switch", false},

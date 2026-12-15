@@ -72,6 +72,18 @@ func main() {
 	anomalies.Start()
 	defer anomalies.Stop()
 
+	// Live per-key usage for the limits screen. Requests only hand it an event; it writes
+	// in the background and is stopped before the request logger drains.
+	if cfg.Limits.LiveUsage {
+		live := proxy.NewLiveUsageWorker(srv)
+		live.Start()
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			live.Stop(ctx)
+		}()
+	}
+
 	// Work classification follows the request log in the background; it is started
 	// here and nowhere else, so nothing on the request path depends on it.
 	workIntel := proxy.NewWorkIntelWorker(srv)

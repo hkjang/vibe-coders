@@ -10433,6 +10433,56 @@ export type PutAdminLimitsKeysIdResponses = {
 
 export type PutAdminLimitsKeysIdResponse = PutAdminLimitsKeysIdResponses[keyof PutAdminLimitsKeysIdResponses];
 
+export type GetAdminLimitsLiveData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window in seconds.
+         */
+        window?: 60 | 300 | 900 | 3600;
+        /**
+         * What to rank by, descending.
+         */
+        sort?: 'tokens' | 'requests' | 'throttled' | 'errors';
+        /**
+         * Groups to return.
+         */
+        limit?: number;
+    };
+    url: '/admin/limits/live';
+};
+
+export type GetAdminLimitsLiveErrors = {
+    /**
+     * A parameter is malformed or out of range.
+     */
+    400: AppError;
+    /**
+     * invalid_api_key: the token is missing or invalid.
+     */
+    401: AppError;
+    /**
+     * admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit.
+     */
+    403: AppError;
+    /**
+     * Error
+     */
+    default: AppError;
+};
+
+export type GetAdminLimitsLiveError = GetAdminLimitsLiveErrors[keyof GetAdminLimitsLiveErrors];
+
+export type GetAdminLimitsLiveResponses = {
+    /**
+     * OK
+     */
+    200: LimitsAdminObject;
+};
+
+export type GetAdminLimitsLiveResponse = GetAdminLimitsLiveResponses[keyof GetAdminLimitsLiveResponses];
+
 export type GetAdminLimitsUsersData = {
     body?: never;
     path?: never;

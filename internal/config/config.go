@@ -377,6 +377,9 @@ type LimitsConfig struct {
 	// tokens, counted per gateway instance (rate_limiter.go). 0 = unlimited.
 	KeyRPM int
 	KeyTPM int
+	// LiveUsage turns on the live per-key usage collection behind the limits screen's
+	// live tab (proxy/live_usage.go). It never blocks a request; this is its off switch.
+	LiveUsage bool
 }
 
 // SkillsConfig controls the Skill policy enforcement engine. A request opts into a skill
@@ -640,6 +643,7 @@ func Load() (Config, error) {
 			MaxMessages:     intEnv("LIMITS_MAX_MESSAGES", 0),
 			KeyRPM:          intEnv("LIMITS_KEY_RPM", 0),
 			KeyTPM:          intEnv("LIMITS_KEY_TPM", 0),
+			LiveUsage:       boolEnv("LIVE_USAGE_ENABLED", true),
 		},
 		MCP: MCPConfig{
 			AgenticModel:   os.Getenv("MCP_AGENTIC_MODEL"),

@@ -411,6 +411,7 @@ $env:PROXY_API_KEYS="dev:dev-proxy-key:alice:platform,team:team-proxy-key:bob:ba
 | `REDTEAM_POST_CHANGE_MAX_TARGETS` | `20` | 변경 1건당 자동 회귀 점검 대상 상한. 전체 범위는 대상 유형을 순환 선택 |
 | `LIMITS_KEY_RPM` | `0` | API 키 하나가 1분 동안 보낼 수 있는 요청 수. 넘으면 429 `rate_limit_exceeded` + `Retry-After`, 응답에 `x-ratelimit-*` 헤더. `0` 이면 제한 없음(요청 경로에 비용 없음). 인스턴스마다 따로 셉니다. 런타임 설정 `limits.key_rpm`. 사용자별·키별로 다른 값은 콘솔 **한도 관리**(`/app/finops/limits`)에서 정합니다(키 → 사용자 → 이 기본값 순) |
 | `LIMITS_KEY_TPM` | `0` | API 키 하나가 1분 동안 쓸 수 있는 토큰 수(요청 시 추정, 응답 뒤 실제 값으로 보정). `0` 이면 제한 없음. 런타임 설정 `limits.key_tpm` |
+| `LIVE_USAGE_ENABLED` | `true` | 한도 관리 **실시간 사용량** 탭의 키별 사용량 수집. 요청이 끝날 때 이벤트 하나를 대기열에 넣기만 하고(가득 차면 버림) 10초마다 별도 작업이 DB 에 씁니다. `false` 면 이 인스턴스는 모으지 않습니다 |
 | `LIMITS_MAX_REQUEST_BYTES` | `67108864` | 요청 본문 크기 상한(바이트). 넘으면 413. 본문은 읽는 즉시 메모리에 올라가므로 상한이 없으면 요청 하나가 게이트웨이 메모리를 다 쓸 수 있습니다. `0` 이면 무제한 |
 | `RETENTION_REQUEST_DAYS` | `90` | 요청 로그 보존 일수 (0 이면 보존 안 함) |
 | `RETENTION_PROMPT_DAYS` | `30` | 프롬프트 로그 보존 일수 |

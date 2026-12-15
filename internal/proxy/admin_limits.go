@@ -28,6 +28,7 @@ import (
 //	POST /admin/limits/bulk         preview (dry_run) or apply one change to many users or keys
 //	GET  /admin/limits/defaults     the global defaults every user and key inherits
 //	PUT  /admin/limits/defaults     change them
+//	GET  /admin/limits/live         who is using the gateway right now (admin_limits_live.go)
 //
 // Spend limits are quota rows of scope user/api_key (one per period), so checkQuotas
 // enforces them and quotaUsage measures them; rate overrides are rate_limit_overrides
@@ -91,6 +92,11 @@ func (s *Server) handleAdminLimits(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.handleLimitBulk(w, r)
+	case rest == "live":
+		if !limitsMethod(w, r, http.MethodGet) {
+			return
+		}
+		s.handleLimitLive(w, r)
 	case rest == "defaults":
 		if !limitsMethod(w, r, http.MethodGet, http.MethodPut) {
 			return

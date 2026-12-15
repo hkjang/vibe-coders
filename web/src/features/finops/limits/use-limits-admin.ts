@@ -10,6 +10,7 @@ import type {
   LimitTargetWrite,
   LimitUserDetail,
   LimitUserQuery,
+  LiveQuery,
 } from "@/shared/api/domains/limits-admin";
 import { withPathParams } from "@/shared/api/endpoint-factory";
 import { endpoints } from "@/shared/api/endpoints";
@@ -36,6 +37,7 @@ export const limitsKeys = {
   keys: ["finops", "limits", "keys"] as const,
   detail: ["finops", "limits", "detail"] as const,
   defaults: ["finops", "limits", "defaults"] as const,
+  live: ["finops", "limits", "live"] as const,
   teams: ["finops", "limits", "teams"] as const,
 };
 
@@ -113,6 +115,30 @@ export function useLimitDefaults(owner: FeatureReadOwner, enabled: boolean) {
   });
 }
 
+/** How often the live tab polls while it is visible and not paused. */
+export const liveRefreshMs = 5_000;
+
+/**
+ * Live usage. Polls every five seconds while `live` is on; the browser stops polling a
+ * hidden tab, and the server shares one database read among pollers.
+ */
+export function useLimitLive(owner: FeatureReadOwner, query: LiveQuery, enabled: boolean, live: boolean) {
+  return useQuery({
+    queryKey: featureOwnedKey([...limitsKeys.live, query], owner),
+    enabled: enabled && owner.readable,
+    retry: false,
+    placeholderData: keepPreviousData,
+    refetchInterval: live ? liveRefreshMs : false,
+    refetchIntervalInBackground: false,
+    queryFn: async ({ signal }) => {
+      assertFeatureRead(owner, signal);
+      const result = await apiClient.request(api.live, { ...requestOptions, query, signal });
+      assertFeatureRead(owner, signal);
+      return result;
+    },
+  });
+}
+
 /** Registered teams for the team filter; a team admin only ever sees its own. */
 export function useLimitTeams(owner: FeatureReadOwner, enabled: boolean) {
   return useQuery({
@@ -156,6 +182,16 @@ export function limitLoosenMessage(error: unknown): string | undefined {
   if (!isAppError(error) || error.code !== "limit_loosen_forbidden") return undefined;
   return error.message.startsWith(teamAdminTightenNotice) ? error.message : teamAdminTightenNotice + ".";
 }
+
+const keyStatusErrorMessages: Readonly<Record<string, string>> = {
+  key_update_conflict: "다른 관리자가 먼저 이 키를 바꿨습니다. 목록이 새로 고쳐지면 다시 시도하세요.",
+  team_scope_denied: "내 팀의 키만 일시정지할 수 있습니다.",
+  role_escalation_denied: "내 역할보다 높은 역할의 키는 바꿀 수 없습니다.",
+  api_key_not_found: "키를 찾지 못했습니다. 이미 폐기되었을 수 있습니다.",
+};
+export const keyStatusErrorFormatter = (error: unknown, fallback: string): string =>
+  (isAppError(error) && error.code ? keyStatusErrorMessages[error.code] : undefined) ??
+  safeAppErrorMessage(error, fallback);
 
 export const isLimitConflict = (error: unknown): boolean =>
   isAppError(error) && error.code === "limit_conflict";
@@ -231,6 +267,43 @@ export function useLimitWrites() {
     errorMessage: "기본값을 저장하지 못했습니다.",
     errorFormatter: limitErrorFormatter,
   });
-  return { targetAccess, defaultsAccess, saveTarget, previewBulk, applyBulk, saveDefaults, teamAdmin };
+  // Suspending or resuming a key goes through the key's own audited edit: the server
+  // checks the revision the live answer carried, the caller's role and team, and
+  // records the reason. A suspended key is refused on its next request.
+  const setKeyStatus = useMutationFeedback({
+    observation: "save",
+    mutate: ({
+      id,
+      status,
+      reason,
+      revision,
+    }: {
+      id: string;
+      status: "active" | "disabled";
+      reason: string;
+      revision: string;
+    }) => {
+      targetAccess.assertCurrent();
+      return apiClient.request(withPathParams(endpoints.domains.access.apiKeys.update, { id }), {
+        ...options,
+        body: { status, review: { reason, expected_revision: revision } },
+      });
+    },
+    invalidates: [limitsKeys.all, ["access"]],
+    successMessage: (_result, variables) =>
+      variables.status === "disabled" ? "키를 일시정지했습니다." : "키를 다시 사용하게 했습니다.",
+    errorMessage: "키 상태를 바꾸지 못했습니다.",
+    errorFormatter: keyStatusErrorFormatter,
+  });
+  return {
+    targetAccess,
+    defaultsAccess,
+    saveTarget,
+    previewBulk,
+    applyBulk,
+    saveDefaults,
+    setKeyStatus,
+    teamAdmin,
+  };
 }
 export type LimitWrites = ReturnType<typeof useLimitWrites>;

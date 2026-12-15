@@ -29311,6 +29311,116 @@
         ]
       }
     },
+    "/admin/limits/live": {
+      "get": {
+        "description": "Who is using the gateway right now. Every instance counts completed requests per API key in ten-second buckets in the background and writes them to the database; this sums all instances over the window (the bucket still open is left out, so figures lag by up to about ten seconds), groups keys under their user (a key without a user is its own group, id key:<id>) and ranks the groups. rpm and tpm are the window's requests and tokens per minute; tokens are those the requests reported on completion, so a request still streaming is not counted yet. Each group carries its masked label (name and email are never returned in full), team, totals, token_share and its keys with their status, revision (send it back with a key suspension through PATCH /admin/api-keys/{id}) and effective limit_rpm/limit_tpm (0 = unlimited). collector describes this instance's collection: events or buckets it dropped because a queue was full or the database failed. Several callers within two seconds share one read. A team_admin sees only users and keys of its own team.",
+        "operationId": "get__admin_limits_live",
+        "parameters": [
+          {
+            "description": "Window in seconds.",
+            "in": "query",
+            "name": "window",
+            "schema": {
+              "default": 60,
+              "enum": [
+                60,
+                300,
+                900,
+                3600
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "What to rank by, descending.",
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "tokens",
+              "enum": [
+                "tokens",
+                "requests",
+                "throttled",
+                "errors"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Groups to return.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAdminObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "A parameter is malformed or out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "invalid_api_key: the token is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "admin_write_required: an administrator who may read but lacks admin:read; team_scope_denied: a team_admin changing the defaults; limit_loosen_forbidden: a team_admin loosening a limit."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Live requests and tokens per minute by user and key",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/limits/users": {
       "get": {
         "description": "One page of users with their limits; usage is measured for the page's rows only. Each row carries the quotas that apply (own ones marked own: true, inherited global, team and — for a key — user quotas) measured exactly as enforcement measures them (committed usage plus in-flight reservations), the month-to-date spend, spend_ratio (the highest quota ratio, null when none applies), and rate_limit: the effective per-key rpm/tpm (0 = unlimited) with their source (default, user or api_key), the user's cap on all their keys together (user_rpm/user_tpm), the row's own override, the current rate on this instance and the requests throttled in the last 24 hours. A team_admin sees only users and keys of its own team. spend, throttled and spend_ratio order by month-to-date spend from the day totals, 429s in the last 24 hours, and spend over the user's own monthly KRW quota.",

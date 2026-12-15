@@ -2498,6 +2498,21 @@ func migrationStatements() []string {
 			id TEXT PRIMARY KEY,
 			started_at TEXT NOT NULL
 		)`,
+		// Live usage per key in ten-second buckets (live_usage.go). instance_id leads the
+		// key so that each instance writes only its own rows. bucket_start is Unix seconds.
+		`CREATE TABLE IF NOT EXISTS live_usage_buckets (
+			instance_id TEXT NOT NULL,
+			bucket_start BIGINT NOT NULL,
+			api_key_id TEXT NOT NULL,
+			requests BIGINT NOT NULL DEFAULT 0,
+			tokens BIGINT NOT NULL DEFAULT 0,
+			prompt_tokens BIGINT NOT NULL DEFAULT 0,
+			completion_tokens BIGINT NOT NULL DEFAULT 0,
+			errors BIGINT NOT NULL DEFAULT 0,
+			throttled BIGINT NOT NULL DEFAULT 0,
+			PRIMARY KEY (instance_id, bucket_start, api_key_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_live_usage_buckets_start ON live_usage_buckets(bucket_start)`,
 
 		// Request-scoped children the retention purge deletes with
 		// `WHERE request_id IN (SELECT id FROM request_logs WHERE created_at < ?)`.

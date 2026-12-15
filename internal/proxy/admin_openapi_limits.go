@@ -64,6 +64,13 @@ func enrichLimitsAdminOpenAPI(key string, op map[string]any, responses map[strin
 		op["description"] = "Change the global daily/monthly quotas and the default per-key rate limit in one transaction: the revision is checked under a lock, the quotas and the runtime settings (with their history) commit together or not at all, and of two saves of one revision exactly one succeeds. A team_admin cannot change the defaults."
 		body = "LimitsDefaultsWrite"
 		responses["409"] = errorResponse("limit_conflict: the defaults changed since their revision was read.")
+	case "get /admin/limits/live":
+		op["description"] = "Who is using the gateway right now. Every instance counts completed requests per API key in ten-second buckets in the background and writes them to the database; this sums all instances over the window (the bucket still open is left out, so figures lag by up to about ten seconds), groups keys under their user (a key without a user is its own group, id key:<id>) and ranks the groups. rpm and tpm are the window's requests and tokens per minute; tokens are those the requests reported on completion, so a request still streaming is not counted yet. Each group carries its masked label (name and email are never returned in full), team, totals, token_share and its keys with their status, revision (send it back with a key suspension through PATCH /admin/api-keys/{id}) and effective limit_rpm/limit_tpm (0 = unlimited). collector describes this instance's collection: events or buckets it dropped because a queue was full or the database failed. Several callers within two seconds share one read." + teamScope
+		parameters = []any{
+			query("window", "Window in seconds.", map[string]any{"type": "integer", "enum": []int{60, 300, 900, 3600}, "default": 60}),
+			query("sort", "What to rank by, descending.", map[string]any{"type": "string", "enum": []string{"tokens", "requests", "throttled", "errors"}, "default": "tokens"}),
+			query("limit", "Groups to return.", map[string]any{"type": "integer", "minimum": 1, "maximum": 100, "default": 20}),
+		}
 	default:
 		return false
 	}

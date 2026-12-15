@@ -7,17 +7,19 @@ import { useSearchState } from "@/shared/hooks/use-search-state";
 import { useTabParam } from "@/shared/hooks/use-tab-param";
 
 import { LimitDefaultsTab } from "./LimitDefaultsTab";
+import { LimitLiveTab } from "./LimitLiveTab";
 import { LimitTargetsTab } from "./LimitTargetsTab";
 import { limitsMarker, limitsRouteId, useLimitWrites } from "./use-limits-admin";
 import "@/features/access/access.css";
 import "./limits-admin.css";
 
-const tabIds = ["users", "keys", "defaults"] as const;
+const tabIds = ["users", "keys", "live", "defaults"] as const;
 type TabId = (typeof tabIds)[number];
 
 const tabs: ReadonlyArray<TabItem<TabId>> = [
   { id: "users", label: "사용자" },
   { id: "keys", label: "API 키" },
+  { id: "live", label: "실시간 사용량" },
   { id: "defaults", label: "기본값" },
 ];
 
@@ -41,7 +43,7 @@ export function LimitsAdminPage(): React.JSX.Element {
     <div className="page-stack limits-page">
       <PageHeader
         title="한도 관리"
-        description="사용자별·키별 지출 한도(일간·월간 금액과 토큰), 키의 요청당 상한, 분당 속도 제한을 한곳에서 보고 바꿉니다."
+        description="사용자별·키별 지출 한도(일간·월간 금액과 토큰), 키의 요청당 상한, 분당 속도 제한을 한곳에서 보고 바꿉니다. 지금 누가 많이 쓰는지 실시간으로 보고 키를 바로 일시정지할 수도 있습니다."
         status="preview"
       />
       {!owner.readable || owner.denied ? (
@@ -74,7 +76,11 @@ export function LimitsAdminPage(): React.JSX.Element {
             onChange={setTab}
             panelIdPrefix="limits"
           />
-          {tab === "defaults" ? (
+          {tab === "live" ? (
+            <TabPanel id="live" panelIdPrefix="limits" className="access-stack">
+              <LimitLiveTab owner={owner} writes={writes} />
+            </TabPanel>
+          ) : tab === "defaults" ? (
             <TabPanel id="defaults" panelIdPrefix="limits" className="access-stack">
               <LimitDefaultsTab owner={owner} writes={writes} />
             </TabPanel>
