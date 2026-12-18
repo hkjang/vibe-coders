@@ -315,6 +315,14 @@ describe("AppShell", () => {
       "download",
       "콘솔-관리자-가이드.pdf",
     );
+    expect(screen.getByRole("link", { name: "사용 한도 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+      "href",
+      "/app/guides/usage-limits-guide.pdf",
+    );
+    expect(screen.getByRole("link", { name: "사용 한도 가이드 내려받기 (PDF)" })).toHaveAttribute(
+      "download",
+      "사용-한도-가이드.pdf",
+    );
   });
 
   it("keeps the guide list folded so the sign-out button stays near the top of the menu", async () => {
@@ -338,6 +346,7 @@ describe("AppShell", () => {
     await user.click(screen.getByText("가이드 (PDF)"));
     expect(screen.getByRole("link", { name: "사용자 가이드 열기 (PDF, 새 탭)" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "관리자 가이드 열기 (PDF, 새 탭)" })).toBeNull();
+    expect(screen.getByRole("link", { name: "사용 한도 가이드 열기 (PDF, 새 탭)" })).toBeVisible();
   });
 
   it("does not expose an unknown role code in the user menu", async () => {

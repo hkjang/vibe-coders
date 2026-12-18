@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사용 한도 가이드 — RPM·TPM·일간·월간 한도와 재시도</title>
+<link rel="stylesheet" href="guide.css">
+<style>
+  .flow.limits { grid-auto-columns: auto; grid-template-columns: repeat(4, 1fr); grid-auto-flow: row; }
+  .flow.limits .box { position: relative; }
+  .flow.limits .box .n { color: var(--brand); font-weight: 800; font-size: 9pt; }
+  .flow.limits .box.gate { border-color: #e8590c; }
+  .bar { display: flex; height: 6mm; border-radius: 1.5mm; overflow: hidden; margin: 1.5mm 0 1mm; font-size: 8pt; color: #fff; font-weight: 700; }
+  .bar span { display: flex; align-items: center; justify-content: center; }
+  .timeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.6mm; margin: 2mm 0 3mm; font-size: 8.4pt; text-align: center; }
+  .timeline div { border-radius: 1.6mm; padding: 1.6mm 1mm; background: #f3f5f8; }
+  .timeline .r { background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+  .timeline .g { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+  .timeline .o { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+  td.c, th.c { text-align: center; }
+  table.tight td, table.tight th { padding: 1.2mm 1.8mm; }
+  body { font-size: 9.7pt; line-height: 1.52; }
+  table { font-size: 8.8pt; margin: 1.6mm 0 3mm; }
+  th, td { padding: 1.3mm 2mm; }
+  h3 { margin: 4.5mm 0 1.6mm; }
+  .flow.limits { gap: 2.4mm; margin: 2mm 0 3mm; }
+  .flow.limits .box { padding: 2.6mm; }
+  pre { margin: 1.6mm 0 2.4mm; padding: 2.6mm 3.4mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div>
+    <div class="kicker">AI 게이트웨이 · 사용자·관리자 공용</div>
+    <h1>사용 한도 가이드</h1>
+    <p class="lead">분당 요청·토큰(RPM·TPM), 하루·한 달 지출 한도, 요청 한 건의 상한, 그리고 한도에 닿았을 때 어떻게 기다렸다 다시 보내는지까지 — 게이트웨이의 모든 사용 한도를 한 곳에 모았습니다.</p>
+  </div>
+  <div class="toc">
+    <ol>
+      <li>한눈에 보기<span class="sub">한도 종류와 검사 순서</span></li>
+      <li>속도 제한(RPM·TPM)<span class="sub">1분 단위, 키·사용자, 상속</span></li>
+      <li>지출 한도(일간·월간)<span class="sub">금액·토큰, 범위, 진행 중 예약</span></li>
+      <li>요청 한 건의 상한<span class="sub">비용 상한, 비용 가드, 크기·출력 토큰</span></li>
+      <li>거부 응답과 재시도<span class="sub">오류 코드, Retry-After, 재시도 대기</span></li>
+      <li>사용자: 내 한도 보기와 늘리기</li>
+      <li>관리자: 한도 정하기<span class="sub">한도 관리 화면, 팀 관리자, 일괄 변경</span></li>
+      <li>관리자: 실시간 사용량과 키 일시정지</li>
+      <li>관리자: 설정값과 권장 기본값<span class="sub">H200×4 · GLM-5.3-Flash 예시</span></li>
+      <li>자주 묻는 질문</li>
+    </ol>
+  </div>
+  <div class="meta">기준: 게이트웨이 {{VERSION}} · 작성 {{DATE}} · 콘솔 <code>/app</code> 기준. 화면 위치는 사용자 콘솔의 <b>관리</b> 메뉴와 관리자 콘솔의 <b>비용 및 보안 → 한도 관리</b>입니다.</div>
+</section>
+
+<!-- 1 -->
+<section class="page">
+  <h2><span class="chapter">1장</span>한눈에 보기</h2>
+  <p>한도는 너무 <b>많이</b> 쓰는 것(지출 한도)과 너무 <b>빨리</b> 쓰는 것(속도 제한), 그리고 요청 <b>한 건이 너무 큰</b> 것(요청 상한)을 막습니다. 모두 관리자가 정하고, 넘으면 요청이 거절될 뿐 이미 쓴 결과에는 영향이 없습니다.</p>
+  <table>
+    <tr><th style="width:21%">한도</th><th style="width:27%">무엇을 세나</th><th style="width:20%">언제 초기화</th><th>넘으면</th></tr>
+    <tr><td><b>속도 제한 RPM</b></td><td>최근 60초 동안 보낸 요청 수</td><td>1초 단위로 미끄러짐</td><td>429 <code>rate_limit_exceeded</code></td></tr>
+    <tr><td><b>속도 제한 TPM</b></td><td>최근 60초 동안 쓴 토큰 수(입력+출력)</td><td>1초 단위로 미끄러짐</td><td>429 <code>rate_limit_exceeded</code></td></tr>
+    <tr><td><b>지출 한도 일간</b></td><td>오늘 쓴 금액(₩)·토큰 합계</td><td>매일 00:00 (서울)</td><td>429 <code>krw_limit_exceeded</code> / <code>token_limit_exceeded</code></td></tr>
+    <tr><td><b>지출 한도 월간</b></td><td>이번 달 쓴 금액(₩)·토큰 합계</td><td>매월 1일 00:00 (서울)</td><td>같음</td></tr>
+    <tr><td><b>요청당 비용 상한</b></td><td>요청 한 건의 예상 비용(키별)</td><td>—</td><td>402 <code>budget_denied</code></td></tr>
+    <tr><td><b>비용 가드</b></td><td>요청 한 건의 예상 비용(전체)</td><td>—</td><td>402 <code>cost_threshold_exceeded</code></td></tr>
+    <tr><td><b>요청 크기</b></td><td>본문 바이트, 메시지 개수</td><td>—</td><td>413 <code>payload_too_large</code>, 400 <code>too_many_messages</code></td></tr>
+    <tr><td><b>최대 출력 토큰</b></td><td>요청의 <code>max_tokens</code></td><td>—</td><td>거절하지 않고 상한으로 줄임</td></tr>
+    <tr><td><b>재시도 대기</b></td><td>429·503 뒤 너무 빨리 다시 보낸 요청</td><td>대기 시간 경과·성공 시</td><td>429 <code>retry_too_soon</code></td></tr>
+  </table>
+
+  <h3>요청 하나가 거치는 순서</h3>
+  <p>게이트웨이는 아래 순서로 검사하고, 처음 걸린 곳에서 멈춥니다. 앞쪽 검사일수록 비용이 작습니다(재시도 대기와 Kill Switch 는 DB 도 읽지 않습니다).</p>
+  <div class="flow limits">
+    <div class="box gate"><span class="n">①</span><b>재시도 대기</b><small>429·503 을 받고 대기 시간 전에 다시 왔나</small></div>
+    <div class="box"><span class="n">②</span><b>Kill Switch</b><small>관리자가 전체 호출을 멈췄나 (503)</small></div>
+    <div class="box"><span class="n">③</span><b>인증</b><small>키가 유효·활성인가, IP·권한 범위 (401)</small></div>
+    <div class="box"><span class="n">④</span><b>지출 한도</b><small>일간·월간 금액·토큰 (429 quota)</small></div>
+    <div class="box"><span class="n">⑤</span><b>속도 제한</b><small>키·사용자 RPM·TPM (429 rate)</small></div>
+    <div class="box"><span class="n">⑥</span><b>요청 상한</b><small>본문 크기·메시지 수, 출력 토큰 줄이기</small></div>
+    <div class="box"><span class="n">⑦</span><b>비용 검사</b><small>요청당 비용 상한, 비용 가드 (402)</small></div>
+    <div class="box"><span class="n">⑧</span><b>모델 호출</b><small>공급자가 429·503 을 줄 수도 있음</small></div>
+  </div>
+
+  <h3>세 가지 단위를 구분하세요</h3>
+  <ul class="plain">
+    <li><b>키</b> — API 키 하나. 키마다 따로 셉니다.</li>
+    <li><b>사용자</b> — 한 사람이 가진 <b>모든 키의 합계</b>. 키를 여러 개 만들어 한도를 늘릴 수 없습니다.</li>
+    <li><b>팀·전체</b> — 지출 한도에만 있습니다. 팀원 모두의 사용량, 게이트웨이 전체 사용량을 합칩니다.</li>
+  </ul>
+  <div class="callout tip"><b>여러 한도가 함께 걸리면</b>먼저 닿는 한도에서 막힙니다. 예를 들어 키는 분당 60번까지 되지만 사용자 한도가 분당 30번이면, 실제로는 30번을 넘길 때 거절됩니다.</div>
+</section>
+
+<!-- 2 -->
+<section class="page">
+  <h2><span class="chapter">2장</span>속도 제한 (RPM·TPM)</h2>
+  <p><b>RPM</b>(Requests Per Minute)은 최근 60초 동안 보낸 요청 수, <b>TPM</b>(Tokens Per Minute)은 그동안 쓴 토큰 수의 상한입니다. 정해진 시각에 0 으로 돌아가는 것이 아니라 <b>1초 단위로 미끄러지는 60초 창</b>입니다. 60초 전에 보낸 요청이 창 밖으로 나가는 순간 그만큼 다시 보낼 수 있습니다.</p>
+
+  <h3>TPM 은 어떻게 세나</h3>
+  <ol class="steps">
+    <li>요청을 받을 때 프롬프트로 <b>예상 입력 토큰</b>을 계산해 먼저 셉니다. 예상치를 더해 한도를 넘으면 그 자리에서 거절합니다.</li>
+    <li>응답이 끝나면 공급자가 알려 준 <b>실제 총 토큰</b>(입력+출력)으로 고칩니다. 긴 답변을 받은 요청은 그만큼 창을 더 차지합니다.</li>
+    <li>창이 비어 있으면 한도보다 큰 요청도 한 번은 들어갑니다(그렇지 않으면 영원히 보낼 수 없으므로).</li>
+  </ol>
+
+  <h3>키 한도와 사용자 한도</h3>
+  <table>
+    <tr><th style="width:22%">종류</th><th>범위</th><th style="width:34%">정하는 곳</th></tr>
+    <tr><td><b>키 한도</b></td><td>그 키로 보낸 요청만</td><td>키 설정 → (없으면) 사용자 설정 → (없으면) 기본값 <code>LIMITS_KEY_RPM/TPM</code></td></tr>
+    <tr><td><b>사용자 한도</b></td><td>그 사용자의 모든 키를 합친 양</td><td>사용자 설정</td></tr>
+  </table>
+  <p>각 값은 <b>기본값 따름</b>(위에서 물려받음) · <b>제한 없음</b>(0) · <b>숫자</b> 중 하나입니다. 사용자 설정은 키 설정이 없는 그 사람의 키마다 적용되는 동시에, 그 사람의 모든 키를 합친 상한이 됩니다. ITSM SR 로 발급한 키에는 SR 에 적힌 호출·토큰 한도가 키 한도로 들어갑니다.</p>
+
+  <h3>응답 헤더</h3>
+  <p>속도 제한이 켜져 있으면 성공한 응답에도 남은 양이 실립니다. 키 한도와 사용자 한도 중 <b>더 빠듯한 쪽</b>을 보여 줍니다.</p>
+  <table class="tight">
+    <tr><th>헤더</th><th>뜻</th></tr>
+    <tr><td><code>x-ratelimit-limit-requests</code> / <code>-tokens</code></td><td>분당 한도</td></tr>
+    <tr><td><code>x-ratelimit-remaining-requests</code> / <code>-tokens</code></td><td>지금 남은 양</td></tr>
+    <tr><td><code>x-ratelimit-reset-requests</code> / <code>-tokens</code></td><td>다시 찰 때까지 남은 초(예: <code>12s</code>)</td></tr>
+    <tr><td><code>Retry-After</code> (429 일 때)</td><td>몇 초 뒤 다시 보내면 되는지</td></tr>
+  </table>
+  <pre>HTTP/1.1 429 Too Many Requests
+Retry-After: 12
+{"error": {"message": "rate limit exceeded for this API key: 60 requests per minute; retry after 12s",
+           "type": "rate_limit_error", "code": "rate_limit_exceeded"}}</pre>
+  <p>사용자 한도에 걸리면 message 가 <code>for this user (all of the user's API keys together)</code> 로 바뀝니다.</p>
+
+  <div class="callout warn"><b>게이트웨이가 여러 대라면</b>속도 제한 카운터는 요청 경로에서 DB 를 읽지 않도록 <b>게이트웨이마다 따로</b> 셉니다. 부하 분산기 뒤에 N 대가 있으면 한 키가 실제로 보낼 수 있는 양은 최대 N 배가 될 수 있습니다. 한도를 정할 때 이 점을 감안하세요(지출 한도는 DB 기준이라 여러 대가 함께 셉니다).</div>
+</section>
+
+<!-- 3 -->
+<section class="page">
+  <h2><span class="chapter">3장</span>지출 한도 (일간·월간)</h2>
+  <p>기간 동안 쓴 <b>금액(₩)</b> 또는 <b>토큰</b>의 합계 상한입니다. 일간 한도는 매일 00:00, 월간 한도는 매월 1일 00:00(모두 서울 시간)에 0 부터 다시 셉니다. 한 한도에 금액과 토큰을 함께 적으면 먼저 닿는 쪽에서 막힙니다.</p>
+
+  <h3>범위 — 모두 겹쳐서 적용됩니다</h3>
+  <table>
+    <tr><th style="width:18%">범위</th><th>무엇을 합치나</th><th style="width:30%"><code>X-Quota-Scope</code> 예</th></tr>
+    <tr><td>전체</td><td>게이트웨이 전체 사용량</td><td><code>global:*:monthly</code></td></tr>
+    <tr><td>팀</td><td>그 팀 키들의 사용량</td><td><code>team:platform:monthly</code></td></tr>
+    <tr><td>사용자</td><td>그 사람의 모든 키</td><td><code>user:usr_123:daily</code></td></tr>
+    <tr><td>키</td><td>그 키 하나</td><td><code>api_key:key_abc:monthly</code></td></tr>
+    <tr><td>IP</td><td>그 주소에서 온 요청</td><td><code>ip:10.0.0.7:daily</code></td></tr>
+  </table>
+  <p>속도 제한과 달리 상속이 아니라 <b>모두 동시에</b> 검사합니다. 전체·팀·사용자·키 한도 중 하나라도 넘으면 막힙니다. "알림만"으로 설정한 한도는 넘어도 막지 않고 알리기만 합니다.</p>
+
+  <h3>진행 중인 요청도 셉니다</h3>
+  <p>사용량은 요청이 <b>끝난 뒤</b> 기록됩니다. 그대로 두면 응답을 기다리는 수십 초 동안 들어온 요청들이 서로를 보지 못해 한도를 넘길 수 있습니다. 그래서 요청이 시작될 때 <b>예상 사용량을 예약</b>하고 끝나면 실제 값으로 바꿉니다. 한도 판정은 <b>완료된 사용량 + 진행 중 예약</b>입니다. 예약은 DB 에 있어 게이트웨이 여러 대가 함께 보고, 게이트웨이가 도중에 죽어도 예약은 자동으로 만료됩니다.</p>
+  <div class="bar"><span style="width:62%;background:#1d5fd1">완료 ₩31,000</span><span style="width:20%;background:#7aa5ec">진행 중 ₩10,000</span><span style="width:18%;background:#d9dee5;color:#5b6573">남음 ₩9,000</span></div>
+  <p class="muted" style="font-size:8.8pt">월 한도 ₩50,000 의 예. 대시보드에는 ₩31,000 만 보여도, 판정은 진행 중인 ₩10,000 을 더한 ₩41,000 으로 합니다.</p>
+
+  <h3>넘었을 때 받는 것</h3>
+  <pre>HTTP/1.1 429 Too Many Requests
+Retry-After: 864000
+X-Quota-Scope: user:usr_123:monthly
+X-Quota-Cost-KRW: 50120
+X-Quota-Cost-Limit-KRW: 50000
+X-Quota-Reserved-Cost-KRW: 10000
+X-Quota-Period-End: 2027-01-01T00:00:00+09:00
+
+{"error": {"message": "quota exceeded: krw_limit_exceeded",
+           "type": "quota_error", "code": "krw_limit_exceeded"}}</pre>
+  <p><code>Retry-After</code> 는 기간이 끝날 때까지 남은 초, <code>X-Quota-Scope</code> 는 어느 한도인지, <code>X-Quota-Reserved-*</code> 는 합계 중 진행 중 요청 몫입니다.</p>
+  <p>토큰 한도라면 <code>token_limit_exceeded</code>, 헤더는 <code>X-Quota-Tokens</code>·<code>X-Quota-Token-Limit</code>·<code>X-Quota-Reserved-Tokens</code> 입니다. 합계에서 예약분을 빼면 완료된 사용량이 나오므로 자기 대시보드 숫자와 맞춰 볼 수 있습니다.</p>
+  <div class="callout tip"><b>월 예산(번다운)은 막지 않습니다</b>관리자 콘솔의 월 예산 소진 예측은 "이 추세면 월말에 얼마"를 경고하는 관측 도구입니다. 막는 것은 지출 한도뿐입니다.</div>
+</section>
+
+<!-- 4 -->
+<section class="page">
+  <h2><span class="chapter">4장</span>요청 한 건의 상한</h2>
+  <p>기간 합계와 상관없이, 요청 <b>한 건</b>이 지나치게 크거나 비싸면 막거나 줄입니다.</p>
+  <table>
+    <tr><th style="width:22%">상한</th><th>동작</th><th style="width:28%">응답</th></tr>
+    <tr><td><b>요청당 비용 상한</b><br><span class="muted">키 설정</span></td><td>모델 단가와 요청 크기로 계산한 예상 비용이 키의 상한을 넘으면 거절</td><td>402 <code>budget_denied</code></td></tr>
+    <tr><td><b>비용 가드</b><br><span class="muted">전체 설정</span></td><td>예상 비용이 임계값을 넘으면 거절. 의도한 큰 요청이면 <code>X-Cost-Approve: 1</code> 헤더를 붙여 다시 보냅니다</td><td>402 <code>cost_threshold_exceeded</code>, <code>X-Cost-Guard: blocked</code></td></tr>
+    <tr><td><b>본문 크기</b><br><code>LIMITS_MAX_REQUEST_BYTES</code></td><td>요청 본문이 이 바이트를 넘으면 거절(기본 64 MiB)</td><td>413 <code>payload_too_large</code></td></tr>
+    <tr><td><b>메시지 수</b><br><code>LIMITS_MAX_MESSAGES</code></td><td><code>messages</code> 가 이 개수를 넘으면 거절(기본 0 = 없음)</td><td>400 <code>too_many_messages</code></td></tr>
+    <tr><td><b>최대 출력 토큰</b><br><code>LIMITS_MAX_OUTPUT_TOKENS</code></td><td>요청의 <code>max_tokens</code>/<code>max_completion_tokens</code> 를 이 값으로 줄이고, 없으면 넣습니다. <b>거절하지 않습니다</b></td><td>200, <code>X-Max-Tokens-Clamped: 64000-&gt;32768</code></td></tr>
+  </table>
+  <div class="callout warn"><b>402·413·400 은 다시 보내도 같습니다</b>요청을 바꾸지 않고 재시도하면 똑같이 거절됩니다. 모델을 바꾸거나, 대화를 요약해 줄이거나, 관리자에게 상한 조정을 요청하세요.</div>
+
+  <h3>출력 토큰 상한이 왜 중요한가</h3>
+  <p>에이전트가 매우 긴 답변을 생성하면 그 한 건이 분당 토큰(TPM)과 지출 한도를 한꺼번에 소모하고, GPU 를 오래 붙잡아 다른 사람의 대기 시간을 늘립니다. 출력 상한은 요청을 막지 않으면서 한 건의 최악을 제한하는 가장 부담이 적은 장치입니다. 답변이 상한에서 끊겼다면 응답의 <code>finish_reason</code> 이 <code>length</code> 이고 <code>X-Max-Tokens-Clamped</code> 헤더로 확인할 수 있습니다.</p>
+</section>
+
+<!-- 5 -->
+<section class="page">
+  <h2><span class="chapter">5장</span>거부 응답과 재시도</h2>
+  <table class="tight">
+    <tr><th style="width:10%" class="c">상태</th><th style="width:28%">code</th><th>뜻</th><th style="width:20%">다시 보내도 되나</th></tr>
+    <tr><td class="c">429</td><td><code>rate_limit_exceeded</code></td><td>분당 한도(RPM·TPM)</td><td><span class="badge ok">Retry-After 뒤</span></td></tr>
+    <tr><td class="c">429</td><td><code>krw_limit_exceeded</code><br><code>token_limit_exceeded</code></td><td>일간·월간 지출 한도</td><td><span class="badge warn">기간이 바뀐 뒤</span></td></tr>
+    <tr><td class="c">429</td><td><code>retry_too_soon</code></td><td>직전 429·503 뒤 대기 시간 전에 다시 보냄</td><td><span class="badge ok">Retry-After 뒤</span></td></tr>
+    <tr><td class="c">503</td><td><code>kill_switch_active</code></td><td>관리자가 전체 호출을 멈춤</td><td><span class="badge ok">Retry-After(60초) 뒤</span></td></tr>
+    <tr><td class="c">503</td><td><code>auth_backend_unavailable</code></td><td>게이트웨이 DB 장애로 키를 확인 못함</td><td><span class="badge ok">Retry-After 뒤</span></td></tr>
+    <tr><td class="c">503·429</td><td>(공급자 응답)</td><td>모델 서버 과부하</td><td><span class="badge ok">Retry-After 뒤</span></td></tr>
+    <tr><td class="c">401</td><td><code>invalid_api_key</code></td><td>없는·일시정지·폐기·만료된 키, 허용 안 된 IP·권한</td><td><span class="badge bad">아니오</span></td></tr>
+    <tr><td class="c">402</td><td><code>budget_denied</code> 등</td><td>요청 한 건의 비용 상한</td><td><span class="badge bad">요청을 바꿔야</span></td></tr>
+    <tr><td class="c">400·413</td><td><code>too_many_messages</code> 등</td><td>요청 크기</td><td><span class="badge bad">요청을 바꿔야</span></td></tr>
+  </table>
+
+  <h3>모든 429·503 에는 Retry-After 가 있습니다</h3>
+  <p>원인과 관계없이 <code>/v1</code> 의 429·503 응답은 항상 <code>Retry-After</code>(초)를 담습니다. 공급자가 더 긴 값을 보냈다면 그 값을 따릅니다. <b>이 값만큼 기다렸다 보내는 것</b>이 가장 빠르고 안전한 방법입니다.</p>
+
+  <h3>재시도 대기 — 게이트웨이가 지수 backoff 를 강제합니다</h3>
+  <p>장애 때 수많은 에이전트가 곧바로 다시 보내면 요청이 몰려 복구가 늦어집니다. 그래서 게이트웨이는 429·503 을 받은 호출자(API 키, 키가 없으면 IP)에게 <b>1초 → 2초 → 4초 … 최대 60초</b>의 대기를 직접 겁니다.</p>
+  <div class="timeline">
+    <div class="r">0초<br>503 받음<br>대기 1초</div>
+    <div class="g">0.3초<br>재시도<br>429 too_soon</div>
+    <div class="r">1초<br>재시도<br>또 503 → 2초</div>
+    <div class="g">2초<br>재시도<br>429 too_soon</div>
+    <div class="r">3초<br>재시도<br>또 503 → 4초</div>
+    <div class="o">7초<br>재시도<br>200 성공</div>
+    <div class="o">이후<br>대기<br>초기화</div>
+  </div>
+  <ul class="plain">
+    <li>대기 중에 다시 보내면 DB·모델에 닿지 않고 바로 <code>429 retry_too_soon</code>(<code>X-Retry-Gate: cooldown</code>, 남은 초를 <code>Retry-After</code> 로)을 받습니다.</li>
+    <li>기다린 뒤에도 다시 거절될 때만 다음 대기가 두 배가 됩니다. 동시에 거절된 여러 요청은 한 번으로 세고, 모두가 같은 순간에 돌아오지 않도록 대기에 최대 25% 를 무작위로 더합니다.</li>
+    <li>성공 한 번이면 초기화되고, 2분 동안 거절이 없어도 처음부터 다시 셉니다. 관리자가 Kill Switch 를 끄면 바로 풀립니다.</li>
+  </ul>
+
+  <h3>클라이언트 코드 예 (Python)</h3>
+  <pre>import random, time, requests
+def call(url, headers, payload, max_tries=6):
+    for attempt in range(max_tries):
+        r = requests.post(url, headers=headers, json=payload, timeout=600)
+        if r.status_code not in (429, 503):
+            return r  # 성공, 또는 재시도해도 소용없는 오류
+        wait = float(r.headers.get("Retry-After", 1))  # 게이트웨이가 알려 준 대기
+        time.sleep(max(wait, min(60, 2 ** attempt)) + random.uniform(0, 1))
+    return r</pre>
+  <p class="muted">OpenAI SDK 는 이미 <code>Retry-After</code> 를 지켜 재시도합니다. 직접 짠 반복문만 위처럼 고치고, 401·402·400·413 은 재시도하지 마세요.</p>
+</section>
+
+<!-- 6 -->
+<section class="page">
+  <h2><span class="chapter">6장</span>사용자: 내 한도 보기와 늘리기</h2>
+  <h3>내 한도는 어디서 보나 <span class="path">사용자 콘솔 → 관리</span></h3>
+  <table>
+    <tr><th style="width:26%">화면</th><th>보이는 것</th></tr>
+    <tr><td><b>관리 → 지출 한도</b></td><td>이번 달 지출과 월말 예상, 키별 월 한도와 쓴 양, 내 계정(모든 키 합계)의 일간·월간 한도와 초기화 시각, 키별 요청당 비용 상한·허용 모델·만료일, 최근 차단 목록</td></tr>
+    <tr><td><b>관리 → 속도 제한</b></td><td>분당 요청·토큰 한도와 지금까지 관측된 최대치, 최근 24시간·7일 429 횟수, 계정 한도, 요청 크기 제한(본문·메시지 수·최대 출력 토큰), 키별 최근 1분 사용량</td></tr>
+    <tr><td><b>분석 → 용량·사용량</b></td><td>내 최대 분당 요청, 하루 비용 같은 실제 사용 추세</td></tr>
+  </table>
+
+  <h3>429 를 자주 받는다면</h3>
+  <ol class="steps">
+    <li><b>code 를 봅니다.</b> <code>rate_limit_exceeded</code> 면 너무 빠른 것, <code>krw_limit_exceeded</code>·<code>token_limit_exceeded</code> 면 기간 한도를 다 쓴 것, <code>retry_too_soon</code> 이면 기다리지 않고 다시 보낸 것입니다.</li>
+    <li><b>동시 실행을 줄입니다.</b> 에이전트 여러 개를 같은 키로 동시에 돌리면 RPM·TPM 을 나눠 씁니다. 병렬 수를 줄이거나 작업별로 키를 나누되, 사용자 한도는 모든 키를 합쳐 센다는 점을 기억하세요.</li>
+    <li><b>토큰을 줄입니다.</b> 긴 대화는 요약해 새로 시작하고, 필요 없는 파일을 컨텍스트에 넣지 않으면 TPM 과 비용이 함께 줄어듭니다.</li>
+    <li><b>Retry-After 를 지킵니다.</b> 5장의 예처럼 기다렸다 보내면 대기가 늘어나지 않습니다.</li>
+  </ol>
+
+  <h3>한도를 늘리고 싶다면</h3>
+  <ul class="plain">
+    <li><b>키 하나의 한도(SR 에서 온 값)</b> — 더 큰 값을 적은 SR 을 새로 올려 승인받은 뒤 그 SR 로 새 키를 발급합니다.</li>
+    <li><b>계정이나 팀의 한도</b> — 사용자 콘솔 <b>문의하기</b>에서 분류를 <b>비용·한도</b>로 골라 요청합니다.</li>
+    <li>요청할 때 <b>용량·사용량</b> 화면에서 본 실제 수치(최대 분당 요청, 하루 비용)를 함께 적으면 처리가 빠릅니다.</li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section class="page">
+  <h2><span class="chapter">7장</span>관리자: 한도 정하기</h2>
+  <h3>한도 관리 화면 <span class="path">관리자 콘솔 → 비용 및 보안 → 한도 관리</span></h3>
+  <table>
+    <tr><th style="width:20%">탭</th><th>하는 일</th></tr>
+    <tr><td><b>사용자</b></td><td>사용자별 일간·월간 지출 한도(금액·토큰)와 사용자 RPM·TPM. 이번 달 지출, 한도 사용률, 429 수로 정렬·검색</td></tr>
+    <tr><td><b>키</b></td><td>키별 지출 한도, RPM·TPM, 요청당 비용 상한. <b>소유자 한도 보기</b>로 사용자 쪽으로 이동</td></tr>
+    <tr><td><b>실시간 사용량</b></td><td>지금 누가 많이 쓰는지 순위와 키 즉시 일시정지(8장)</td></tr>
+    <tr><td><b>기본값</b></td><td>전체 지출 한도와 기본 RPM·TPM(<code>LIMITS_KEY_RPM/TPM</code> 을 화면에서 덮어씀)</td></tr>
+  </table>
+  <ul class="plain">
+    <li><b>저장</b>은 한 트랜잭션으로 반영되고 감사 로그에 전·후 값이 남습니다. 시트를 연 뒤 다른 관리자가 먼저 바꿨다면 409 로 거절되니 <b>최신 값 불러오기</b> 후 다시 저장합니다.</li>
+    <li><b>일괄 변경</b>: 행을 골라(최대 500개) 바꿀 항목만 체크하고 <b>미리보기</b>로 전·후를 확인한 뒤 <b>적용</b>합니다. 전체가 한 트랜잭션, 감사 로그 <code>limits.bulk</code> 한 줄입니다.</li>
+    <li>속도 제한 설정은 메모리에 올려 두고 바뀔 때와 <code>SETTINGS_RELOAD_INTERVAL</code> 마다 다시 읽습니다. 요청마다 DB 를 읽지 않습니다.</li>
+  </ul>
+
+  <h3>팀 관리자는 한도를 낮추기만 할 수 있습니다</h3>
+  <table class="tight">
+    <tr><th style="width:26%">항목</th><th>팀 관리자가 할 수 있는 것</th></tr>
+    <tr><td>RPM·TPM</td><td>지금 적용되는 값 이하로만. <b>제한 없음</b> 불가</td></tr>
+    <tr><td>일간·월간 지출 한도</td><td>새로 걸거나 낮추기만. 올리기·없애기·0 불가</td></tr>
+    <tr><td>요청당 비용 상한</td><td>낮추거나 새로 걸기만</td></tr>
+  </table>
+  <p>어긋나면 403 <code>limit_loosen_forbidden</code> 이고 message 와 <code>param</code> 이 어느 항목인지 알려 줍니다. 팀 관리자는 자기 팀의 사용자와 키만 보고, 기본값 탭은 볼 수만 있습니다.</p>
+
+  <h3>정할 때의 원칙</h3>
+  <ol class="steps">
+    <li><b>사용자 한도로 공정하게 나눕니다.</b> 키 한도만 두면 키를 여러 개 가진 사람이 더 씁니다. 사용자 RPM·TPM 이 한 사람의 상한입니다.</li>
+    <li><b>키 한도는 폭주 방지용으로 사용자 한도의 절반 정도</b>로 둡니다. 스크립트 하나가 잘못 돌아도 그 사람의 다른 작업이 멈추지 않습니다.</li>
+    <li><b>월간 금액 한도</b>로 예산을, <b>출력 토큰 상한</b>으로 한 건의 최악을 막습니다.</li>
+    <li><b>실시간 사용량</b>과 사용자 탭의 429 수를 보며 조정합니다. 429 가 거의 없고 GPU 가 여유롭다면 올리고, 대기 시간이 길어지면 내립니다.</li>
+  </ol>
+</section>
+
+<!-- 8 -->
+<section class="page">
+  <h2><span class="chapter">8장</span>관리자: 실시간 사용량과 키 일시정지</h2>
+  <p><b>한도 관리 → 실시간 사용량</b> 탭은 최근 1분·5분·15분·1시간 동안 전체 RPM·TPM, 사용 중인 사용자·키 수, 429·오류 수, 그리고 사용자 순위(토큰·요청·429·오류 순)를 5초마다 보여 줍니다. 사용자 행에는 키별 사용량과 지금 적용되는 RPM·TPM 상한이 함께 나옵니다.</p>
+  <ul class="plain">
+    <li><b>요청을 느리게 하지 않습니다.</b> 요청이 끝날 때 작은 이벤트 하나를 대기열에 넣고, 10초마다 별도 작업이 DB(<code>live_usage_buckets</code>)에 씁니다. 대기열이 가득 차면 그 집계만 버리고 개수를 화면에 알립니다.</li>
+    <li><b>읽는 법.</b> 끝난 요청 기준이라 10초 남짓 늦고, 스트리밍 중인 긴 요청은 끝난 뒤에 들어옵니다. 게이트웨이 여러 대의 값을 합쳐 보여 줍니다. 이름과 이메일은 가려서(<code>홍*동 (ho***@example.com)</code>) 보여 줍니다.</li>
+    <li><b>팀 관리자</b>는 자기 팀만 봅니다. 수집은 <code>LIVE_USAGE_ENABLED=false</code> 로 끕니다.</li>
+  </ul>
+
+  <h3>키 일시정지</h3>
+  <ol class="steps">
+    <li>순위에서 키 옆 <b>일시정지</b>를 누르고 사유를 적어 확인합니다.</li>
+    <li>그 키는 <b>다음 요청부터</b> 401 로 거절됩니다. 같은 사용자의 다른 키는 그대로 동작합니다.</li>
+    <li><b>다시 사용</b>으로 언제든 되돌립니다. 폐기와 달리 키 값이 그대로라 사용자가 설정을 바꿀 필요가 없습니다.</li>
+  </ol>
+  <p>키 화면의 상태 변경과 같은 동작이라 권한(<code>admin:write</code>, 팀 관리자는 자기 팀 키), 사유가 담긴 감사 로그(<code>api_key.update</code>), 수정 번호 확인(그사이 다른 관리자가 바꿨다면 409)이 똑같이 적용됩니다.</p>
+
+  <h3>거부된 요청도 어느 키였는지 남습니다</h3>
+  <p>인증 전에 거부된 요청(Kill Switch, 재시도 대기, 인증 DB 장애)과 인증에서 거부된 키(일시정지·폐기·만료·IP·권한 범위)도 요청 로그에 <b>제시된 키의 ID</b> 와 거부 이유(<code>kill_switch_active</code>, <code>retry_too_soon</code>, <code>auth_backend_unavailable</code>, <code>invalid_api_key</code>)가 남습니다. 키를 인증할 때마다 키 해시 → ID 를 메모리에 기억해 두므로 DB 장애 중에도 기록되고, 처음 보는 키는 응답을 보낸 뒤 DB 를 한 번(0.3초 제한, 동시에 4건까지)만 읽습니다. 이 ID 는 "어느 키가 보냈는가"일 뿐 인증된 것은 아닙니다. 거부된 요청은 토큰·비용 0 으로 요청 수와 오류 수에 들어갑니다.</p>
+
+  <h3>장애 때 순서</h3>
+  <table class="tight">
+    <tr><th style="width:30%">상황</th><th>할 일</th></tr>
+    <tr><td>특정 사람·키가 몰아 씀</td><td>실시간 사용량에서 확인 → 그 키 <b>일시정지</b> → 사용자 RPM·TPM 조정</td></tr>
+    <tr><td>모델 서버 과부하로 503 이 잇따름</td><td>기본 RPM·TPM 을 잠시 낮춤. 재시도 대기가 몰림을 자동으로 흩음</td></tr>
+    <tr><td>전체를 멈춰야 함</td><td><b>보안 → Kill Switch</b>. 모든 <code>/v1</code> 이 503 + <code>Retry-After: 60</code>. 끄면 그 게이트웨이의 재시도 대기도 풀림</td></tr>
+  </table>
+</section>
+
+<!-- 9 -->
+<section class="page">
+  <h2><span class="chapter">9장</span>관리자: 설정값과 권장 기본값</h2>
+  <h3>환경 변수</h3>
+  <table class="tight">
+    <tr><th style="width:34%">변수</th><th style="width:12%">기본</th><th>뜻</th></tr>
+    <tr><td><code>LIMITS_KEY_RPM</code> · <code>LIMITS_KEY_TPM</code></td><td>0</td><td>키 기본 분당 요청·토큰(0 = 제한 없음). 기본값 탭에서 덮어씀</td></tr>
+    <tr><td><code>LIMITS_MAX_OUTPUT_TOKENS</code></td><td>0</td><td>요청의 최대 출력 토큰 상한(0 = 끔). 넘으면 줄임</td></tr>
+    <tr><td><code>LIMITS_MAX_REQUEST_BYTES</code></td><td>64 MiB</td><td>요청 본문 상한(413)</td></tr>
+    <tr><td><code>LIMITS_MAX_MESSAGES</code></td><td>0</td><td>messages 개수 상한(400)</td></tr>
+    <tr><td><code>QUOTA_RESERVATIONS_ENABLED</code></td><td>true</td><td>진행 중 요청을 지출 한도에 포함</td></tr>
+    <tr><td><code>RETRY_GATE_ENABLED</code></td><td>true</td><td>429·503 뒤 재시도 대기 강제와 Retry-After 보장</td></tr>
+    <tr><td><code>RETRY_GATE_BASE_SECONDS</code> · <code>_MAX_SECONDS</code></td><td>1 · 60</td><td>첫 대기와 상한(이어질 때마다 두 배)</td></tr>
+    <tr><td><code>LIVE_USAGE_ENABLED</code></td><td>true</td><td>실시간 사용량 수집</td></tr>
+  </table>
+  <p class="muted">지표: <code>proxy_rate_limited_total</code>, <code>proxy_quota_blocked_total</code>, <code>proxy_retry_gate_blocked_total</code>, <code>proxy_kill_switch_blocked_total</code>.</p>
+
+  <h3>권장 기본값 예 — H200×4, GLM-5.3-Flash, 바이브코딩</h3>
+  <p>바이브코딩 에이전트는 한 작업에 수십 번의 호출을 짧은 간격으로 보내고, 매번 긴 컨텍스트(수만 토큰)를 다시 보냅니다. 그래서 요청 수보다 <b>토큰</b>이 먼저 병목이 되고, prefix cache 효과가 큽니다. 아래는 시작점이며 실시간 사용량과 GPU 지표를 보며 조정합니다.</p>
+  <table>
+    <tr><th style="width:36%">항목</th><th style="width:22%">값</th><th>이유</th></tr>
+    <tr><td>키 RPM / TPM</td><td>30 / 800,000</td><td>에이전트 1개가 빠르게 도는 수준은 넉넉히 허용하고, 잘못 돈 스크립트 하나는 막습니다</td></tr>
+    <tr><td>사용자 RPM / TPM</td><td>60 / 1,500,000</td><td>한 사람이 에이전트 2개를 동시에 돌리는 정도. 키를 늘려도 이 이상은 못 씀</td></tr>
+    <tr><td><code>LIMITS_MAX_OUTPUT_TOKENS</code></td><td>32,768</td><td>코드 생성의 긴 답은 허용하되 한 건이 GPU 를 오래 붙잡지 않게</td></tr>
+    <tr><td>vLLM <code>--max-model-len</code></td><td>262,144</td><td>에이전트의 긴 컨텍스트를 수용</td></tr>
+    <tr><td>vLLM <code>--enable-prefix-caching</code></td><td>켬</td><td>같은 대화의 반복 프롬프트를 재사용해 실제 처리량을 크게 늘림</td></tr>
+    <tr><td>월간 금액 한도(사용자)</td><td>조직 예산에 맞춰</td><td>속도 제한은 순간을, 월 한도는 총량을 막습니다</td></tr>
+  </table>
+  <div class="callout warn"><b>게이트웨이가 여러 대라면 나눠서 넣으세요</b>속도 제한은 게이트웨이마다 따로 셉니다. 게이트웨이 2대로 운영하면 위 값의 절반을 넣어야 한 사람이 실제로 위 값만큼 쓰게 됩니다.</div>
+  <div class="callout tip"><b>조정 신호</b>사용자 탭의 429 수가 많은데 GPU 사용률이 낮다 → 한도를 올립니다. 응답 첫 토큰까지 시간이 길어지고 공급자 503 이 보인다 → 기본 TPM 을 낮추거나 출력 상한을 줄입니다.</div>
+</section>
+
+<!-- 10 -->
+<section class="page">
+  <h2><span class="chapter">10장</span>자주 묻는 질문</h2>
+  <h4>Q. 대시보드로는 한도 아래인데 왜 429 가 나오나요?</h4>
+  <p>지출 한도는 <b>진행 중인 요청의 예약분</b>까지 더해 판정합니다. 429 응답의 <code>X-Quota-Reserved-*</code> 헤더가 그 몫입니다. 진행 중 요청이 끝나면 실제 값으로 바뀝니다.</p>
+  <h4>Q. 분당 60번인데 40번째에서 막혔어요.</h4>
+  <p>TPM 에 먼저 닿았거나, 사용자 한도(모든 키 합계)에 닿았을 수 있습니다. message 의 <code>tokens</code>/<code>requests</code> 와 <code>this API key</code>/<code>this user</code> 를 보세요.</p>
+  <h4>Q. <code>retry_too_soon</code> 은 왜 나오나요?</h4>
+  <p>직전에 429·503 을 받고 <code>Retry-After</code> 보다 먼저 다시 보냈기 때문입니다. 기다렸다 보내면 사라지고, 기다리지 않을수록 대기가 늘어납니다(최대 60초).</p>
+  <h4>Q. 키를 일시정지했는데 사용자가 아직 쓰고 있어요.</h4>
+  <p>일시정지는 다음 요청부터 적용됩니다. 이미 스트리밍 중인 응답은 끝까지 갑니다. 같은 사람의 다른 키를 쓰고 있다면 그 키도 멈추거나 사용자 RPM·TPM 을 낮춥니다.</p>
+  <h4>Q. 월 한도가 리셋되는 시각은?</h4>
+  <p>매월 1일 00:00(서울)입니다. 일간 한도는 매일 00:00 입니다. 429 의 <code>X-Quota-Period-End</code> 와 사용자 콘솔의 지출 한도 카드에 표시됩니다.</p>
+  <h4>Q. 한도를 바꾸면 언제 적용되나요?</h4>
+  <p>저장한 게이트웨이에는 바로, 다른 게이트웨이에는 설정 재적재 주기(<code>SETTINGS_RELOAD_INTERVAL</code>) 안에 적용됩니다. 이미 센 1분 창은 그대로 이어집니다.</p>
+  <h4>Q. 거절된 요청도 비용이 드나요?</h4>
+  <p>아니요. 모델을 부르기 전에 거절되므로 토큰·비용은 0 입니다. 요청 로그에는 거절 이유와 키 ID 가 남아 감사에 쓸 수 있습니다.</p>
+  <p class="footer-note">문의: 사용자 콘솔 → 문의하기(분류: 비용·한도). 관리자 상세: 관리자 가이드 5.1절(한도 관리), 7장(사용 한도), 8장(Kill Switch).</p>
+</section>
+
+</body>
+</html>

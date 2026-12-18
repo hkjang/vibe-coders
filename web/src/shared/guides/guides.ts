@@ -4,7 +4,7 @@
  * link them. `/app/` is Vite's `base` and the router's basename.
  */
 export interface ConsoleGuide {
-  id: "user" | "admin" | "api-key";
+  id: "user" | "admin" | "api-key" | "limits";
   title: { ko: string; en: string };
   url: string;
   /** The name a download is saved under. */
@@ -33,10 +33,20 @@ export const apiKeyGuide: ConsoleGuide = {
   fileName: "API-키-발급-가이드.pdf",
 };
 
+/** RPM·TPM, daily and monthly spend limits, per-request caps and retrying after 429/503. */
+export const limitsGuide: ConsoleGuide = {
+  id: "limits",
+  title: { ko: "사용 한도 가이드", en: "Usage limits guide" },
+  url: "/app/guides/usage-limits-guide.pdf",
+  fileName: "사용-한도-가이드.pdf",
+};
+
 export const apiKeyGuideUrl = apiKeyGuide.url;
 export const apiKeyGuideFileName = apiKeyGuide.fileName;
 
 /** The guides a reader is offered: the administrator guide only to those who can open the admin screens. */
 export function consoleGuides(includeAdmin: boolean): ConsoleGuide[] {
-  return includeAdmin ? [userGuide, adminGuide, apiKeyGuide] : [userGuide, apiKeyGuide];
+  return includeAdmin
+    ? [userGuide, adminGuide, apiKeyGuide, limitsGuide]
+    : [userGuide, apiKeyGuide, limitsGuide];
 }

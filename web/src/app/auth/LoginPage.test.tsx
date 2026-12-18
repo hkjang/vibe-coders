@@ -105,6 +105,10 @@ describe("LoginPage API key guide", () => {
         "href",
         "/app/guides/console-admin-guide.pdf",
       );
+      expect(screen.getByRole("link", { name: "사용 한도 가이드 열기 (PDF, 새 탭)" })).toHaveAttribute(
+        "href",
+        "/app/guides/usage-limits-guide.pdf",
+      );
     },
   );
 });

@@ -7,9 +7,9 @@ import { consoleGuides } from "./guides";
 import "./guide-links.css";
 
 /**
- * The console's PDF guides (user, administrator, API key issuance): each opens in a new
+ * The console's PDF guides (user, administrator, API key issuance, usage limits): each opens in a new
  * tab or downloads. Plain links, so they work before sign-in and never pass through the
- * router. In the header menu the list starts folded: three rows would push the menu's
+ * router. In the header menu the list starts folded: its rows would push the menu's
  * sign-out button down into the corner where toasts appear and cover it.
  */
 export function GuideLinks({
