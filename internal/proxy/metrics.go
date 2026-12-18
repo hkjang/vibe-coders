@@ -16,6 +16,7 @@ type Metrics struct {
 	upstreamError      atomic.Uint64
 	quotaBlocked       atomic.Uint64
 	killSwitched       atomic.Uint64
+	retryGated         atomic.Uint64
 	alertsFired        atomic.Uint64
 	alertsDelivered    atomic.Uint64
 	cacheHits          atomic.Uint64
@@ -130,6 +131,10 @@ func (m *Metrics) IncKillSwitch() {
 	m.killSwitched.Add(1)
 }
 
+func (m *Metrics) IncRetryGated() {
+	m.retryGated.Add(1)
+}
+
 func (m *Metrics) IncAlertFired() {
 	m.alertsFired.Add(1)
 }
@@ -210,6 +215,9 @@ func (m *Metrics) Prometheus(queueDepth int, logDropped uint64, logWritten uint6
 		"# HELP proxy_kill_switch_blocked_total Requests blocked by the global kill switch.",
 		"# TYPE proxy_kill_switch_blocked_total counter",
 		fmt.Sprintf("proxy_kill_switch_blocked_total %d", m.killSwitched.Load()),
+		"# HELP proxy_retry_gate_blocked_total Requests refused with 429 retry_too_soon because the caller came back before its backoff after a 429/503 ended.",
+		"# TYPE proxy_retry_gate_blocked_total counter",
+		fmt.Sprintf("proxy_retry_gate_blocked_total %d", m.retryGated.Load()),
 		"# HELP proxy_alerts_fired_total Alert rule firings.",
 		"# TYPE proxy_alerts_fired_total counter",
 		fmt.Sprintf("proxy_alerts_fired_total %d", m.alertsFired.Load()),

@@ -677,6 +677,6 @@ func TestEarlyPipelineBlockLogging(t *testing.T) {
 		if err == nil && len(recent) > 0 {
 			t.Logf("recent request logged: ID=%s, StatusCode=%d, Error=%q", recent[0].ID, recent[0].StatusCode, recent[0].Error)
 		}
-		return err == nil && len(recent) == 1 && recent[0].StatusCode == http.StatusUnauthorized && recent[0].Error == "early_blocked"
+		return err == nil && len(recent) == 1 && recent[0].StatusCode == http.StatusUnauthorized && recent[0].Error == "invalid_api_key"
 	})
 }

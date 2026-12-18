@@ -315,10 +315,11 @@ func TestUserConsolePlaygroundRequiresASession(t *testing.T) {
 		resp, body := env.call(t, http.MethodGet, secret, "/me/playground/models", nil)
 		wantConsoleError(t, resp, body, http.StatusForbidden, "playground_session_required")
 	}
-	// Nothing ran under her keys: the direct call was refused at authentication.
+	// Nothing ran under her keys: the direct call was refused at authentication. The
+	// refusal itself is on record under the key that was presented, with no tokens.
 	time.Sleep(100 * time.Millisecond)
-	if total, err := env.db.ConsoleUsageTotals(ctx, store.ConsoleScope{UserID: aliceUser}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), ""); err != nil || total.Requests != 0 {
-		t.Fatalf("%d requests logged for alice (err %v)", total.Requests, err)
+	if total, err := env.db.ConsoleUsageTotals(ctx, store.ConsoleScope{UserID: aliceUser}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), ""); err != nil || total.Requests != 1 || total.Errors != 1 || total.TotalTokens != 0 {
+		t.Fatalf("alice's record: %+v (err %v), want the one refused call with no tokens", total, err)
 	}
 	// The read-only screens still accept an owned key, and her session still chats.
 	if resp, body := env.call(t, http.MethodGet, env.aliceKey1, "/me/usage", nil); resp.StatusCode != 200 {

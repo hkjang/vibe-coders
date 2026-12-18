@@ -59,6 +59,13 @@ func (s *Server) handleKillSwitch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.invalidateKillCache()
+		if !payload.Disabled {
+			// Callers cooling down after the kill switch's refusals may come straight back
+			// once it is lifted; other instances clear theirs within one cooldown.
+			if gate := s.retryGateRef(); gate != nil {
+				gate.reset()
+			}
+		}
 		s.runAdminPostChange(r, audit.Action, audit.BeforeValue, audit.AfterValue, "")
 		// This acknowledgment belongs to the committed transaction, not a later
 		// flag read or a cache refresh that could fail after the write succeeded.

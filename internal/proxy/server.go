@@ -91,6 +91,8 @@ type Server struct {
 	rateOverrides   atomic.Pointer[rateOverrideSet]         // per-user/per-key rate-limit overrides; nil when none (rate_limit_overrides.go)
 	liveUsage       atomic.Pointer[LiveUsageWorker]         // live per-key usage collection; nil until started (live_usage.go)
 	liveCache       liveCache                               // shares one live usage read among pollers (admin_limits_live.go)
+	retryGate       atomic.Pointer[retryGate]               // enforced backoff after 429/503 on /v1; nil when off (retry_gate.go)
+	presentedKeys   *presentedKeyCache                      // key hash -> key id for refusals before authentication (retry_gate.go)
 	consoleCatalog  atomic.Pointer[consoleModelCatalog]     // model list of the user console playground (user_console_playground.go)
 	consoleHeavy    consoleInflight                         // per-user cap on concurrent heavy console reads (user_console_api.go)
 	loggingRuntime  atomic.Pointer[config.LoggingConfig]    // admin-settings overlay over cfg.Logging
@@ -173,8 +175,12 @@ func NewServer(cfg config.Config, db *store.SQLStore, logger *store.AsyncLogger,
 		dwCache:        newDWQueryCache(0),
 		adminModels:    newAdminModelCatalogCache(),
 		trustedProxies: trustedProxies,
+		presentedKeys:  newPresentedKeyCache(),
 	}
 	server.secrets.Store(secrets)
+	if cfg.Limits.RetryGate {
+		server.retryGate.Store(newRetryGate(time.Duration(cfg.Limits.RetryGateBaseSeconds)*time.Second, time.Duration(cfg.Limits.RetryGateMaxSeconds)*time.Second))
+	}
 
 	// Build the runtime config snapshot (env defaults overlaid with admin settings)
 	// before starting workers, so workers and handlers see admin-managed values.
@@ -1618,15 +1624,21 @@ func (s *Server) handleAuditLogs(w http.ResponseWriter, r *http.Request) {
 type statusResponseWriter struct {
 	http.ResponseWriter
 	statusCode int
+	gate       *retryGate // set on /v1 requests while the retry gate is on (retry_gate.go)
+	gateID     string
 }
 
 func (w *statusResponseWriter) WriteHeader(code int) {
+	if w.statusCode == 0 {
+		w.applyRetryGate(code)
+	}
 	w.statusCode = code
 	w.ResponseWriter.WriteHeader(code)
 }
 
 func (w *statusResponseWriter) Write(b []byte) (int, error) {
 	if w.statusCode == 0 {
+		w.applyRetryGate(http.StatusOK)
 		w.statusCode = http.StatusOK
 	}
 	return w.ResponseWriter.Write(b)
@@ -1685,7 +1697,15 @@ func (s *Server) handleOpenAI(w http.ResponseWriter, r *http.Request) {
 			if traceID == "" {
 				traceID = traceIDFromRequest(r)
 			}
-			meta = s.auditRequest(r.URL.Path, rc.body, rc.apiKeyID, traceID, r)
+			apiKeyID := rc.apiKeyID
+			if apiKeyID == "" && sw.statusCode != 0 {
+				// Refused before a key was mapped (kill switch, retry gate, store outage,
+				// denied key): record which key was presented. The answer is flushed first so
+				// a rare store read here never delays the client.
+				sw.Flush()
+				apiKeyID = s.presentedKeyID(r, rc.blockError == "auth_backend_unavailable")
+			}
+			meta = s.auditRequest(r.URL.Path, rc.body, apiKeyID, traceID, r)
 			statusCode := sw.statusCode
 			if statusCode == 0 {
 				statusCode = http.StatusBadRequest
@@ -1706,7 +1726,16 @@ func (s *Server) handleOpenAI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if gate := s.retryGateRef(); gate != nil && !(r.Method == http.MethodGet && r.URL.Path == "/v1/models") {
+		sw.gate, sw.gateID = gate, retryGateIdentity(r)
+		if wait := gate.cooling(sw.gateID); wait > 0 {
+			s.refuseTooSoon(rc, wait)
+			return
+		}
+	}
+
 	if snap := s.killSnapshot(r.Context()); snap != nil && snap.disabled {
+		rc.blockError = "kill_switch_active"
 		sw.Header().Set("Retry-After", "60")
 		sw.Header().Set("X-Kill-Switch", "global")
 		if snap.reason != "" {
@@ -1845,6 +1874,9 @@ func (s *Server) authenticateProxyContextWithOutcome(r *http.Request) (string, *
 		return "", nil, authUnavailable
 	}
 	if found {
+		if s.presentedKeys != nil {
+			s.presentedKeys.remember(keyHash, key.ID)
+		}
 		authCtx := authContextFromAPIKey(key)
 		s.enrichAuthContextTeam(r.Context(), &authCtx)
 		if !key.RevokedAt.IsZero() || key.Status != "active" {

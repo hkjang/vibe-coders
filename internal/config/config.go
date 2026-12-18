@@ -380,6 +380,12 @@ type LimitsConfig struct {
 	// LiveUsage turns on the live per-key usage collection behind the limits screen's
 	// live tab (proxy/live_usage.go). It never blocks a request; this is its off switch.
 	LiveUsage bool
+	// RetryGate makes /v1 callers back off after a 429/503: a refused caller that comes
+	// back before its cooldown (base, 2×, 4×… up to max seconds) is refused at the door
+	// with 429 retry_too_soon, and every 429/503 carries Retry-After (proxy/retry_gate.go).
+	RetryGate            bool
+	RetryGateBaseSeconds int
+	RetryGateMaxSeconds  int
 }
 
 // SkillsConfig controls the Skill policy enforcement engine. A request opts into a skill
@@ -644,6 +650,11 @@ func Load() (Config, error) {
 			KeyRPM:          intEnv("LIMITS_KEY_RPM", 0),
 			KeyTPM:          intEnv("LIMITS_KEY_TPM", 0),
 			LiveUsage:       boolEnv("LIVE_USAGE_ENABLED", true),
+			RetryGate:       boolEnv("RETRY_GATE_ENABLED", true),
+			// One second first, then doubling, so a client that already backs off is
+			// never slowed; capped at a minute like the kill switch's Retry-After.
+			RetryGateBaseSeconds: intEnv("RETRY_GATE_BASE_SECONDS", 1),
+			RetryGateMaxSeconds:  intEnv("RETRY_GATE_MAX_SECONDS", 60),
 		},
 		MCP: MCPConfig{
 			AgenticModel:   os.Getenv("MCP_AGENTIC_MODEL"),

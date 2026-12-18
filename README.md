@@ -412,6 +412,9 @@ $env:PROXY_API_KEYS="dev:dev-proxy-key:alice:platform,team:team-proxy-key:bob:ba
 | `LIMITS_KEY_RPM` | `0` | API 키 하나가 1분 동안 보낼 수 있는 요청 수. 넘으면 429 `rate_limit_exceeded` + `Retry-After`, 응답에 `x-ratelimit-*` 헤더. `0` 이면 제한 없음(요청 경로에 비용 없음). 인스턴스마다 따로 셉니다. 런타임 설정 `limits.key_rpm`. 사용자별·키별로 다른 값은 콘솔 **한도 관리**(`/app/finops/limits`)에서 정합니다(키 → 사용자 → 이 기본값 순) |
 | `LIMITS_KEY_TPM` | `0` | API 키 하나가 1분 동안 쓸 수 있는 토큰 수(요청 시 추정, 응답 뒤 실제 값으로 보정). `0` 이면 제한 없음. 런타임 설정 `limits.key_tpm` |
 | `LIVE_USAGE_ENABLED` | `true` | 한도 관리 **실시간 사용량** 탭의 키별 사용량 수집. 요청이 끝날 때 이벤트 하나를 대기열에 넣기만 하고(가득 차면 버림) 10초마다 별도 작업이 DB 에 씁니다. `false` 면 이 인스턴스는 모으지 않습니다 |
+| `RETRY_GATE_ENABLED` | `true` | `/v1` 의 429·503 뒤 재시도 backoff 강제. 모든 429·503 에 `Retry-After` 를 붙이고, 대기(1→2→4…초) 전에 다시 보낸 호출자(API 키, 없으면 IP)는 DB·공급자에 닿기 전에 `429 retry_too_soon` 으로 거절합니다. 인스턴스별 메모리 상태 |
+| `RETRY_GATE_BASE_SECONDS` | `1` | 첫 거부 뒤 대기. 거부가 이어질 때마다 두 배 |
+| `RETRY_GATE_MAX_SECONDS` | `60` | 대기 상한 |
 | `LIMITS_MAX_REQUEST_BYTES` | `67108864` | 요청 본문 크기 상한(바이트). 넘으면 413. 본문은 읽는 즉시 메모리에 올라가므로 상한이 없으면 요청 하나가 게이트웨이 메모리를 다 쓸 수 있습니다. `0` 이면 무제한 |
 | `RETENTION_REQUEST_DAYS` | `90` | 요청 로그 보존 일수 (0 이면 보존 안 함) |
 | `RETENTION_PROMPT_DAYS` | `30` | 프롬프트 로그 보존 일수 |

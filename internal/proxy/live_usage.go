@@ -123,7 +123,7 @@ func (w *LiveUsageWorker) record(rec store.LogRecord) {
 	if u := rec.Usage; u != nil {
 		ev.tokens, ev.prompt, ev.completion = int64(max(u.TotalTokens, 0)), int64(max(u.PromptTokens, 0)), int64(max(u.CompletionTokens, 0))
 	}
-	ev.throttled = rec.Request.Error == rateLimitErrorCode
+	ev.throttled = rec.Request.Error == rateLimitErrorCode || rec.Request.Error == retryGateErrorCode
 	ev.failed = !ev.throttled && (rec.Request.StatusCode >= 400 || rec.Request.StatusCode == 0 && rec.Request.Error != "")
 	select {
 	case w.events <- ev:

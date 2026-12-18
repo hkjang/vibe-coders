@@ -171,12 +171,14 @@ func (rc *requestPipeline) stepAuth() bool {
 			// The credential could not be checked, so the request is refused — but this is
 			// an outage, not a bad key. 503 is retryable where 401 is not, and the message
 			// points at the store so nobody spends an incident reissuing keys.
+			rc.blockError = "auth_backend_unavailable"
 			w.Header().Set("Retry-After", "5")
 			writeOpenAIError(w, http.StatusServiceUnavailable,
 				"cannot verify credentials right now: the gateway database is unreachable. The request was refused rather than allowed unverified; retry shortly.",
 				"server_error", "auth_backend_unavailable")
 			return false
 		case authDenied:
+			rc.blockError = "invalid_api_key"
 			writeOpenAIError(w, http.StatusUnauthorized, "invalid proxy API key", "invalid_request_error", "invalid_api_key")
 			return false
 		}

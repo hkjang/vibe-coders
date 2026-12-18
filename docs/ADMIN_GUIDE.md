@@ -751,7 +751,7 @@ API: `GET`·`PUT /admin/itsm-sr/config`(`expected_version` 필수, 409 `itsm_sr_
 | --- | --- | --- |
 | **지출 한도**(일간·월간, 금액·토큰) | 기간 동안 쓴 양의 합계. 사용자 한도는 그 사용자의 **모든 키를 합쳐** 셉니다. 진행 중인 요청의 예약분도 셉니다. 기간은 서울 시간 기준 | 429 `krw_limit_exceeded`/`token_limit_exceeded`, `X-Quota-Scope: user:<id>:monthly` |
 | **요청당 상한**(키만) | 요청 1건의 예상 비용 | 그 요청만 거절 |
-| **속도 제한**(RPM·TPM) | 최근 60초의 요청 수·토큰 수 | 429 `rate_limit_exceeded` + `Retry-After`. 메시지가 키 한도인지(`this API key`) 사용자 한도인지(`this user …`) 알려 줍니다 |
+| **속도 제한**(RPM·TPM) | 최근 60초의 요청 수·토큰 수 | 429 `rate_limit_exceeded` + `Retry-After`. 메시지가 키 한도인지(`this API key`) 사용자 한도인지(`this user …`) 알려 줍니다. 기다리지 않고 다시 보내면 `429 retry_too_soon`(아래 재시도 backoff) |
 
 **상속 순서.** 속도 제한은 차원(RPM, TPM)마다 **키 설정 → 사용자 설정 → 기본값** 순으로 정해집니다. 각 값은 **기본값 따름**(설정 없음, 위로 물려받음) · **제한 없음**(0, 기본값이 있어도 풀어 줌) · **값** 중 하나입니다. 사용자 설정은 키 설정이 없는 그 사용자의 키마다 적용되고, 동시에 그 사용자의 **모든 키를 합친** 양의 상한이 됩니다(키를 여러 개 만들어 한도를 늘릴 수 없습니다). 지출 한도는 상속이 아니라 **겹쳐서** 모두 적용됩니다: 전체·팀·사용자·키 한도 중 먼저 닿는 것에서 막힙니다. 속도 제한 설정은 메모리에 올려 두고 바뀔 때와 `SETTINGS_RELOAD_INTERVAL` 마다 다시 읽으므로 요청마다 DB 를 읽지 않습니다. 다른 인스턴스에는 그 주기 안에 반영되고, 카운터는 기존처럼 인스턴스마다 따로 셉니다.
 
@@ -774,6 +774,16 @@ API: `GET`·`PUT /admin/itsm-sr/config`(`expected_version` 필수, 409 `itsm_sr_
 - **수집 상태.** 이 게이트웨이가 집계를 버린 적이 있으면 화면 위에 개수와 함께 알립니다. 요청 처리와는 무관하며, 정확한 사용량은 요청 로그와 한도 집계가 기준입니다. 수집은 `LIVE_USAGE_ENABLED=false` 로 끌 수 있습니다.
 - **일시정지.** 키 옆 **일시정지**를 누르고 사유를 적어 확인하면 그 키는 **다음 요청부터** 거절됩니다(401). 같은 사용자의 다른 키는 그대로 동작합니다. 키 화면의 상태 변경과 같은 동작이라 권한(`admin:write`, 팀 관리자는 자기 팀 키), 역할 확인, 감사 로그(`api_key.update`, 사유 포함)가 똑같이 적용됩니다. 화면이 받은 키 수정 번호로 확인하므로 그사이 다른 관리자가 키를 바꿨다면 거절되고(409), 다음 갱신 뒤 다시 하면 됩니다. **다시 사용**으로 언제든 되돌립니다. 폐기와 달리 키 값은 그대로라 사용자가 설정을 바꿀 필요가 없습니다.
 
+#### 재시도 backoff 강제와 거부 기록
+
+장애나 한도 초과로 429·503 을 받은 에이전트가 곧바로 다시 보내면 요청이 몰려 복구가 늦어집니다. 게이트웨이는 클라이언트가 물러나기를 믿지 않고 직접 강제합니다.
+
+- **모든 429·503 에 `Retry-After`.** `/v1` 의 429·503 응답은 원인(속도 제한, 지출 한도, Kill Switch, DB 장애, 공급자 과부하)과 관계없이 항상 `Retry-After`(초) 를 담습니다. 공급자가 보낸 값이 더 길면 그 값을 따릅니다.
+- **지수 backoff.** 거부를 받은 호출자(제시한 API 키, 키가 없으면 IP)는 1초 → 2초 → 4초 … 최대 60초 동안 다시 보낼 수 없습니다(동시에 거부되지 않도록 최대 25% 를 무작위로 더함). 기다리기 전에 다시 보내면 DB·공급자에 닿지 않고 바로 `429 retry_too_soon`(`X-Retry-Gate: cooldown`, 남은 초를 `Retry-After` 로) 를 받습니다. 대기를 지킨 뒤에도 다시 거부될 때만 다음 대기가 두 배가 되고, 동시에 보낸 요청이 함께 거부된 것은 한 번으로 셉니다. 성공 응답 한 번이면 초기화되고, 2분 동안 거부가 없어도 처음부터 다시 셉니다.
+- **Kill Switch 를 끄면** 그 게이트웨이의 대기가 바로 풀립니다. 다른 인스턴스는 남은 대기(처음 거부라면 1초) 뒤에 풀립니다.
+- **설정.** `RETRY_GATE_ENABLED`(기본 `true`), `RETRY_GATE_BASE_SECONDS`(1), `RETRY_GATE_MAX_SECONDS`(60). 상태는 인스턴스마다 메모리에 두며(최대 10만 호출자) DB 를 쓰지 않습니다. 지표 `proxy_retry_gate_blocked_total`.
+- **거부 기록의 키 ID.** 인증 전에 거부된 요청(Kill Switch, 재시도 대기, 인증 DB 장애)과 인증에서 거부된 키(일시정지·폐기·만료·IP·권한 범위)도 요청 로그에 **제시된 키의 ID** 가 남습니다. 키를 인증할 때마다 키 해시 → ID 를 메모리에 기억해 두므로 DB 장애 중에도 기록되고, 처음 보는 키는 응답을 보낸 뒤 DB 를 한 번(0.3초 제한, 동시에 4건까지) 읽습니다. 이 ID 는 "어느 키가 보냈는가" 일 뿐 인증된 것은 아니며, 오류 코드(`kill_switch_active`, `retry_too_soon`, `auth_backend_unavailable`, `invalid_api_key`)로 거부 이유를 구분합니다. 거부된 요청은 토큰·비용 0 으로 사용자 화면의 요청 수와 오류 수에 들어갑니다.
+
 API 는 `GET /admin/limits/users`·`/admin/limits/keys`(페이지), `GET`·`PUT /admin/limits/users/{id}`·`/admin/limits/keys/{id}`(`revision` 필수), `POST /admin/limits/bulk`(`dry_run` 필수), `GET`·`PUT /admin/limits/defaults`, `GET /admin/limits/live`(`window`=60·300·900·3600초, `sort`, `limit`) 입니다 — `/swagger`. 기존 `/admin/quotas` 도 `user` 범위를 받습니다.
 
 ![시스템 상태 — 프로세스·DB·업스트림 상태와 런타임 지표](images/guide/system-health.png)
@@ -785,6 +795,7 @@ API 는 `GET /admin/limits/users`·`/admin/limits/keys`(페이지), `GET`·`PUT 
 | 증상 | 확인할 곳 | 조치 |
 | --- | --- | --- |
 | 모든 호출이 `503 kill_switch_active` | 콘솔 **보안 → Kill Switch** | 의도한 정지가 아니면 끕니다. 켠 사람은 관리자 변경 이력에 남습니다 |
+| 호출이 `429 retry_too_soon` | 응답의 `Retry-After`·`X-Retry-Gate` | 직전 429·503 뒤 대기 시간 전에 다시 보낸 것입니다. 클라이언트가 `Retry-After` 만큼 기다리게 하세요. 5.1절 "재시도 backoff 강제" |
 | 특정 사용자만 `429 quota_error` | **사용자와 팀 → 할당량·예산** | 한도 조정 또는 다음 기간 대기. 헤더 `X-Quota-Scope` 가 어느 범위인지 알려 줍니다 |
 | `502 provider_unavailable` 가 잇따름 | **AI 게이트웨이 → 게이트웨이 상태**의 공급자 점수·차단기 | 업스트림 장애. 폴백 공급자가 있으면 자동 전환. 없으면 [ROUTING_GUIDE.md](ROUTING_GUIDE.md) 대로 폴백 등록 |
 | 컨테이너가 8080 에서 뜨지 않음, 로그에 `readonly database` 또는 `attempt to write a readonly database` | `docker compose logs gateway` | 볼륨 소유권 문제. `repair-data-dir` 실행 — [OPERATIONS.md 8.6](OPERATIONS.md#86-컨테이너가-8080에서-뜨지-않음-readonly-database--데이터-디렉터리-권한) |
@@ -1697,7 +1708,7 @@ SQLite에는 이런 카운터가 없습니다. 그래서 숫자를 지어내는 
 
 ### Kill Switch
 
-⚠️ "모든 /v1 호출 즉시 차단" 버튼. 누른 즉시 모든 /v1/* 호출이 HTTP 503 + `Retry-After: 60` + `X-Kill-Switch: global` + `X-Kill-Reason: <사유>` 헤더로 응답합니다. 5초 캐시를 사용하므로 멀티 인스턴스 운영에서도 약 5초 안에 모든 인스턴스에 전파됩니다.
+⚠️ "모든 /v1 호출 즉시 차단" 버튼. 누른 즉시 모든 /v1/* 호출이 HTTP 503 + `Retry-After: 60` + `X-Kill-Switch: global` + `X-Kill-Reason: <사유>` 헤더로 응답합니다. 거부된 요청도 요청 로그에 제시된 키 ID 와 `kill_switch_active` 로 남고, 대기 전에 다시 보낸 호출자는 `429 retry_too_soon` 을 받습니다(5.1절 재시도 backoff). 5초 캐시를 사용하므로 멀티 인스턴스 운영에서도 약 5초 안에 모든 인스턴스에 전파됩니다.
 
 복귀는 같은 화면의 "정상 운영 재개" 버튼.
 
