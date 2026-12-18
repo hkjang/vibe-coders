@@ -58,6 +58,9 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@csstools/css-parser-algorithms` | 4.0.0 | MIT | transitive |
 | `@csstools/css-syntax-patches-for-csstree` | 1.1.12 | MIT-0 | transitive |
 | `@csstools/css-tokenizer` | 4.0.0 | MIT | transitive |
+| `@emnapi/core` | 2.0.0-beta.2 | NOASSERTION | transitive |
+| `@emnapi/runtime` | 2.0.0-beta.2 | NOASSERTION | transitive |
+| `@emnapi/wasi-threads` | 2.2.0 | NOASSERTION | transitive |
 | `@eslint-community/eslint-utils` | 4.10.1 | MIT | transitive |
 | `@eslint-community/regexpp` | 4.12.2 | MIT | transitive |
 | `@eslint/config-array` | 0.23.5 | Apache-2.0 | transitive |
@@ -87,7 +90,8 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@jridgewell/trace-mapping` | 0.3.31 | MIT | transitive |
 | `@jsdevtools/ono` | 7.1.3 | MIT | transitive |
 | `@lukeed/ms` | 2.0.2 | MIT | transitive |
-| `@oxc-project/types` | 0.147.0 | MIT | transitive |
+| `@napi-rs/wasm-runtime` | 1.2.6 | NOASSERTION | transitive |
+| `@oxc-project/types` | 0.156.0 | MIT | transitive |
 | `@playwright/test` | 1.62.1 | Apache-2.0 | build/test direct |
 | `@radix-ui/primitive` | 1.1.7 | MIT | transitive |
 | `@radix-ui/react-compose-refs` | 1.1.5 | MIT | transitive |
@@ -106,21 +110,22 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@radix-ui/react-use-effect-event` | 0.0.5 | MIT | transitive |
 | `@radix-ui/react-use-layout-effect` | 1.1.4 | MIT | transitive |
 | `@remix-run/route-pattern` | 0.22.1 | MIT | transitive |
-| `@rolldown/binding-android-arm-eabi` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-android-arm64` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-darwin-arm64` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-darwin-x64` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-freebsd-x64` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-arm-gnueabihf` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-arm64-gnu` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-arm64-musl` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-ppc64-gnu` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-s390x-gnu` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-linux-x64-gnu` | 1.2.6 | MIT | transitive |
-| `@rolldown/binding-linux-x64-musl` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-openharmony-arm64` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-win32-arm64-msvc` | 1.2.6 | NOASSERTION | transitive |
-| `@rolldown/binding-win32-x64-msvc` | 1.2.6 | NOASSERTION | transitive |
+| `@rolldown/binding-android-arm-eabi` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-android-arm64` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-darwin-arm64` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-darwin-x64` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-freebsd-x64` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-arm-gnueabihf` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-arm64-gnu` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-arm64-musl` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-ppc64-gnu` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-s390x-gnu` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-linux-x64-gnu` | 1.2.19 | MIT | transitive |
+| `@rolldown/binding-linux-x64-musl` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-openharmony-arm64` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-wasm32-wasi` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-win32-arm64-msvc` | 1.2.19 | NOASSERTION | transitive |
+| `@rolldown/binding-win32-x64-msvc` | 1.2.19 | NOASSERTION | transitive |
 | `@rolldown/pluginutils` | 1.0.1 | MIT | transitive |
 | `@standard-schema/spec` | 1.1.0 | MIT | transitive |
 | `@standard-schema/utils` | 0.3.0 | MIT | transitive |
@@ -151,6 +156,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `@testing-library/jest-dom` | 7.0.1 | MIT | build/test direct |
 | `@testing-library/react` | 16.3.3 | MIT | build/test direct |
 | `@testing-library/user-event` | 14.6.6 | MIT | build/test direct |
+| `@tybys/wasm-util` | 0.10.5 | NOASSERTION | transitive |
 | `@types/aria-query` | 5.0.4 | MIT | transitive |
 | `@types/chai` | 5.2.3 | MIT | transitive |
 | `@types/deep-eql` | 4.0.2 | MIT | transitive |
@@ -366,13 +372,12 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `redent` | 3.0.0 | MIT | transitive |
 | `require-from-string` | 2.0.2 | MIT | transitive |
 | `resolve-pkg-maps` | 1.0.0 | MIT | transitive |
-| `rolldown` | 1.2.6 | MIT | transitive |
+| `rolldown` | 1.2.19 | MIT | transitive |
 | `run-applescript` | 7.1.0 | MIT | transitive |
 | `saxes` | 6.0.0 | ISC | transitive |
 | `scheduler` | 0.27.0 | MIT | transitive |
-| `semver` | 6.3.1 | ISC | transitive |
-| `semver` | 7.8.4 | ISC | transitive |
-| `semver` | 7.8.5 | ISC | transitive |
+| `semver` | 6.3.2 | ISC | transitive |
+| `semver` | 7.8.6 | ISC | transitive |
 | `shebang-command` | 2.0.0 | MIT | transitive |
 | `shebang-regex` | 3.0.0 | MIT | transitive |
 | `siginfo` | 2.0.0 | ISC | transitive |
@@ -405,7 +410,7 @@ React 운영 번들 의존성과 Frontend 빌드·테스트 도구를 함께 포
 | `use-callback-ref` | 1.3.3 | MIT | transitive |
 | `use-sidecar` | 1.1.3 | MIT | transitive |
 | `use-sync-external-store` | 1.6.0 | MIT | transitive |
-| `vite` | 8.2.4 | MIT | build/test direct |
+| `vite` | 8.2.6 | MIT | build/test direct |
 | `vitest` | 4.1.12 | MIT | build/test direct |
 | `w3c-xmlserializer` | 5.0.0 | MIT | transitive |
 | `webidl-conversions` | 8.0.1 | BSD-2-Clause | transitive |

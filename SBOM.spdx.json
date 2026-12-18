@@ -5,7 +5,7 @@
   "name": "vibe-coders-v0.86.192-integrated-source-sbom",
   "documentNamespace": "https://github.com/hkjang/vibe-coders/sbom/v0.86.192",
   "creationInfo": {
-    "created": "2026-12-18T03:09:17Z",
+    "created": "2026-12-18T04:09:38Z",
     "creators": [
       "Tool: Syft-1.51.0",
       "Tool: scripts/merge-source-sbom.mjs",
@@ -817,6 +817,57 @@
       ]
     },
     {
+      "name": "@emnapi/core",
+      "SPDXID": "SPDXRef-Package-npm-emnapi-core-553fb1664428b9b0",
+      "versionInfo": "2.0.0-beta.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40emnapi/core@2.0.0-beta.2"
+        }
+      ]
+    },
+    {
+      "name": "@emnapi/runtime",
+      "SPDXID": "SPDXRef-Package-npm-emnapi-runtime-4a71ca0842282d1c",
+      "versionInfo": "2.0.0-beta.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40emnapi/runtime@2.0.0-beta.2"
+        }
+      ]
+    },
+    {
+      "name": "@emnapi/wasi-threads",
+      "SPDXID": "SPDXRef-Package-npm-emnapi-wasi-threads-8d1ba8b1a7a19544",
+      "versionInfo": "2.2.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40emnapi/wasi-threads@2.2.0"
+        }
+      ]
+    },
+    {
       "name": "@eslint-community/eslint-utils",
       "SPDXID": "SPDXRef-Package-npm-eslint-community-eslint-utils-04ab8f6e33db17d3",
       "versionInfo": "4.10.1",
@@ -1310,9 +1361,26 @@
       ]
     },
     {
+      "name": "@napi-rs/wasm-runtime",
+      "SPDXID": "SPDXRef-Package-npm-napi-rs-wasm-runtime-e1c7f6e99d0c547c",
+      "versionInfo": "1.2.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40napi-rs/wasm-runtime@1.2.6"
+        }
+      ]
+    },
+    {
       "name": "@oxc-project/types",
-      "SPDXID": "SPDXRef-Package-npm-oxc-project-types-32d22e630156595a",
-      "versionInfo": "0.147.0",
+      "SPDXID": "SPDXRef-Package-npm-oxc-project-types-d058af0f8845b5a5",
+      "versionInfo": "0.156.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -1322,7 +1390,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40oxc-project/types@0.147.0"
+          "referenceLocator": "pkg:npm/%40oxc-project/types@0.156.0"
         }
       ]
     },
@@ -1634,8 +1702,8 @@
     },
     {
       "name": "@rolldown/binding-android-arm-eabi",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-android-arm-eabi-bdb20d91cf56cb2d",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-android-arm-eabi-5d42a154187e5212",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1645,14 +1713,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-android-arm64",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-android-arm64-c1824865ecc8375b",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-android-arm64-b6def98525f9854d",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1662,14 +1730,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-android-arm64@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-android-arm64@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-darwin-arm64",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-darwin-arm64-2a0c10aba9087823",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-darwin-arm64-01d135a1e213b2d8",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1679,14 +1747,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-darwin-x64",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-darwin-x64-ac042650bb5bfb6c",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-darwin-x64-834b966466f35738",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1696,14 +1764,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-freebsd-x64",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-freebsd-x64-11626d3ff9ae5f5b",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-freebsd-x64-dc23e551409cee1c",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1713,14 +1781,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm-gnueabihf-a63db295a83c5c66",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm-gnueabihf-fb898b4b98f78c8d",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1730,14 +1798,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-gnu-d544a4421f0aaa11",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-gnu-3e09f61ffdc02991",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1747,14 +1815,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-arm64-musl",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-musl-e0dc7f5433b596fd",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-musl-f0b9a3273c907430",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1764,14 +1832,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-ppc64-gnu-4662b9ef7123a108",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-ppc64-gnu-55ec8aee2fe38e35",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1781,14 +1849,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-s390x-gnu-e4e328f634a0a96c",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-s390x-gnu-9b78964b8c657488",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1798,14 +1866,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-x64-gnu",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-x64-gnu-1aee6bf3786b43b9",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-x64-gnu-596c5a030414f537",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -1815,14 +1883,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-linux-x64-musl",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-x64-musl-31fd85fcbad4b38f",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-linux-x64-musl-7ed14a015d4596c6",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1832,14 +1900,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-openharmony-arm64",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-openharmony-arm64-576a6f9a97f42511",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-openharmony-arm64-86d93684601f574e",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1849,14 +1917,31 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.19"
+        }
+      ]
+    },
+    {
+      "name": "@rolldown/binding-wasm32-wasi",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-wasm32-wasi-fa5e541acc9e7599",
+      "versionInfo": "1.2.19",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40rolldown/binding-wasm32-wasi@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-win32-arm64-msvc-20e5a9e293b78aa5",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-win32-arm64-msvc-b5a5b730224d583c",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1866,14 +1951,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.19"
         }
       ]
     },
     {
       "name": "@rolldown/binding-win32-x64-msvc",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-win32-x64-msvc-6f93ac9aa5b41c48",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-binding-win32-x64-msvc-35574d2727d11348",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -1883,7 +1968,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.6"
+          "referenceLocator": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.19"
         }
       ]
     },
@@ -2394,6 +2479,23 @@
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:npm/%40testing-library/user-event@14.6.6"
+        }
+      ]
+    },
+    {
+      "name": "@tybys/wasm-util",
+      "SPDXID": "SPDXRef-Package-npm-tybys-wasm-util-7fc60eda1e4413e9",
+      "versionInfo": "0.10.5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40tybys/wasm-util@0.10.5"
         }
       ]
     },
@@ -6054,8 +6156,8 @@
     },
     {
       "name": "rolldown",
-      "SPDXID": "SPDXRef-Package-npm-rolldown-da79f04ccafebc2f",
-      "versionInfo": "1.2.6",
+      "SPDXID": "SPDXRef-Package-npm-rolldown-86635818b75115a8",
+      "versionInfo": "1.2.19",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -6065,7 +6167,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/rolldown@1.2.6"
+          "referenceLocator": "pkg:npm/rolldown@1.2.19"
         }
       ]
     },
@@ -6122,8 +6224,8 @@
     },
     {
       "name": "semver",
-      "SPDXID": "SPDXRef-Package-npm-semver-6f8b593939afadb0",
-      "versionInfo": "6.3.1",
+      "SPDXID": "SPDXRef-Package-npm-semver-b4aee3566812b4f5",
+      "versionInfo": "6.3.2",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "ISC",
@@ -6133,14 +6235,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/semver@6.3.1"
+          "referenceLocator": "pkg:npm/semver@6.3.2"
         }
       ]
     },
     {
       "name": "semver",
-      "SPDXID": "SPDXRef-Package-npm-semver-4602c8cd2ebe3269",
-      "versionInfo": "7.8.4",
+      "SPDXID": "SPDXRef-Package-npm-semver-1bf0b3d633f73bae",
+      "versionInfo": "7.8.6",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "ISC",
@@ -6150,24 +6252,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/semver@7.8.4"
-        }
-      ]
-    },
-    {
-      "name": "semver",
-      "SPDXID": "SPDXRef-Package-npm-semver-bc87149f1662bf33",
-      "versionInfo": "7.8.5",
-      "downloadLocation": "NOASSERTION",
-      "filesAnalyzed": false,
-      "licenseConcluded": "ISC",
-      "licenseDeclared": "ISC",
-      "copyrightText": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/semver@7.8.5"
+          "referenceLocator": "pkg:npm/semver@7.8.6"
         }
       ]
     },
@@ -6717,8 +6802,8 @@
     },
     {
       "name": "vite",
-      "SPDXID": "SPDXRef-Package-npm-vite-cca1be140c777546",
-      "versionInfo": "8.2.4",
+      "SPDXID": "SPDXRef-Package-npm-vite-592c3111846cefd8",
+      "versionInfo": "8.2.6",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -6728,7 +6813,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/vite@8.2.4"
+          "referenceLocator": "pkg:npm/vite@8.2.6"
         }
       ]
     },
@@ -7261,6 +7346,21 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-emnapi-core-553fb1664428b9b0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-emnapi-runtime-4a71ca0842282d1c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-emnapi-wasi-threads-8d1ba8b1a7a19544"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-eslint-community-eslint-utils-04ab8f6e33db17d3"
     },
     {
@@ -7406,7 +7506,12 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-oxc-project-types-32d22e630156595a"
+      "relatedSpdxElement": "SPDXRef-Package-npm-napi-rs-wasm-runtime-e1c7f6e99d0c547c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-oxc-project-types-d058af0f8845b5a5"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -7501,77 +7606,82 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-android-arm-eabi-bdb20d91cf56cb2d"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-android-arm-eabi-5d42a154187e5212"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-android-arm64-c1824865ecc8375b"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-android-arm64-b6def98525f9854d"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-darwin-arm64-2a0c10aba9087823"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-darwin-arm64-01d135a1e213b2d8"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-darwin-x64-ac042650bb5bfb6c"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-darwin-x64-834b966466f35738"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-freebsd-x64-11626d3ff9ae5f5b"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-freebsd-x64-dc23e551409cee1c"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm-gnueabihf-a63db295a83c5c66"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm-gnueabihf-fb898b4b98f78c8d"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-gnu-d544a4421f0aaa11"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-gnu-3e09f61ffdc02991"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-musl-e0dc7f5433b596fd"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-arm64-musl-f0b9a3273c907430"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-ppc64-gnu-4662b9ef7123a108"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-ppc64-gnu-55ec8aee2fe38e35"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-s390x-gnu-e4e328f634a0a96c"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-s390x-gnu-9b78964b8c657488"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-x64-gnu-1aee6bf3786b43b9"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-x64-gnu-596c5a030414f537"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-x64-musl-31fd85fcbad4b38f"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-linux-x64-musl-7ed14a015d4596c6"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-openharmony-arm64-576a6f9a97f42511"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-openharmony-arm64-86d93684601f574e"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-win32-arm64-msvc-20e5a9e293b78aa5"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-wasm32-wasi-fa5e541acc9e7599"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-win32-x64-msvc-6f93ac9aa5b41c48"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-win32-arm64-msvc-b5a5b730224d583c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-binding-win32-x64-msvc-35574d2727d11348"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -7722,6 +7832,11 @@
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-testing-library-user-event-ddcaf631e17840fe"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-vibe-coders",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-tybys-wasm-util-7fc60eda1e4413e9"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -8801,7 +8916,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-da79f04ccafebc2f"
+      "relatedSpdxElement": "SPDXRef-Package-npm-rolldown-86635818b75115a8"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -8821,17 +8936,12 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-semver-6f8b593939afadb0"
+      "relatedSpdxElement": "SPDXRef-Package-npm-semver-b4aee3566812b4f5"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-semver-4602c8cd2ebe3269"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-vibe-coders",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-semver-bc87149f1662bf33"
+      "relatedSpdxElement": "SPDXRef-Package-npm-semver-1bf0b3d633f73bae"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
@@ -8996,7 +9106,7 @@
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm-vite-cca1be140c777546"
+      "relatedSpdxElement": "SPDXRef-Package-npm-vite-592c3111846cefd8"
     },
     {
       "spdxElementId": "SPDXRef-Package-vibe-coders",
