@@ -539,13 +539,18 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 	if !keycloakExactClaimValue(sub, 255) {
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageClaimValidation, &keycloakError{"id_token missing sub"})
 	}
-	// An email is account-linking material only when the IdP explicitly marks it verified.
-	// Missing/false email_verified must not block subject-based SSO; it simply disables the
-	// email-link shortcut and uses an opaque internal address for a new SSO-only user.
+	// An email is trusted only when the IdP explicitly marks it verified, or when the
+	// administrator declared the realm's addresses managed (TrustEmail, for an in-house
+	// directory that does not set email_verified). Missing/false email_verified must not
+	// block subject-based SSO; it simply disables the email-link shortcut and gives a new
+	// SSO-only user an opaque internal address.
 	verifiedEmail := ""
-	if verified, ok := claims["email_verified"].(bool); ok && verified && keycloakEmailSafeForLinking(claimedEmail) {
+	if verified, _ := claims["email_verified"].(bool); (verified || kc.TrustEmail) && keycloakEmailSafeForLinking(claimedEmail) {
 		verifiedEmail = claimedEmail
 	}
+	// The address stored on the account: the trusted email lowercased like local accounts,
+	// used when no other account holds it.
+	profileEmail := keycloakProfileEmail(verifiedEmail)
 	role, roleExplicit := resolveKeycloakRoleExplicit(s.effectiveKeycloakRoleMap(), s.keycloakRolesFromClaims(claims), kc.DefaultRole)
 	if role == "" {
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageRoleMapping, &keycloakError{"no role mapping matched and no default role — login blocked"})
@@ -602,7 +607,7 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 			// Keep what the IdP granted before so a later withdrawal still recognises it.
 			link.idpTeam, link.idpTeamSource = id.IdPTeam, id.IdPTeamSource
 		}
-		if err := s.finishKeycloakLink(ctx, user, false, link); err != nil {
+		if user, err = s.finishKeycloakLinkSyncingEmail(ctx, user, link, profileEmail); err != nil {
 			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 		}
 		if link.syncTeam {
@@ -622,7 +627,7 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 		}
 		user.Role, user.Status = role, "active"
 		previousTeam, _ := s.db.PrimaryTeamForUser(ctx, user.ID)
-		if err := s.finishKeycloakLink(ctx, user, false, grant.link(sub, verifiedEmail, username)); err != nil {
+		if user, err = s.finishKeycloakLinkSyncingEmail(ctx, user, grant.link(sub, verifiedEmail, username), profileEmail); err != nil {
 			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 		}
 		s.auditKeycloakTeamSync(ctx, user.ID, previousTeam, team, grant.teamSyncSource())
@@ -654,11 +659,18 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 		}
 	}
 	// 3) New user.
-	internalEmail := verifiedEmail
-	if internalEmail == "" || emailConflict {
-		internalEmail = keycloakSyntheticEmail(kc.IssuerURL, sub)
+	syntheticEmail := keycloakSyntheticEmail(kc.IssuerURL, sub)
+	internalEmail := syntheticEmail
+	if !emailConflict && profileEmail != "" {
+		available, err := s.keycloakEmailAvailable(ctx, userID, profileEmail)
+		if err != nil {
+			return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountLookup, err)
+		}
+		if available {
+			internalEmail = profileEmail
+		}
 	}
-	name := firstNonEmpty(strings.TrimSpace(strClaim(claims, "name")), username, verifiedEmail, "SSO 사용자")
+	name := firstNonEmpty(strings.TrimSpace(strClaim(claims, "name")), username, profileEmail, "SSO 사용자")
 	user := store.AuthUser{
 		ID:           userID,
 		Email:        internalEmail,
@@ -679,6 +691,16 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 					return persisted, team, nil
 				}
 			}
+		} else if lookupErr == nil && !found && user.Email != syntheticEmail {
+			// Another account took the address between the availability check and this
+			// insert (both columns are UNIQUE). Fall back to the internal address rather
+			// than failing the login; the next login retries the real one.
+			user.Email = syntheticEmail
+			if retryErr := s.finishKeycloakLink(ctx, user, true, grant.link(sub, verifiedEmail, username)); retryErr == nil {
+				s.auditAuthEvent(ctx, "sso_email_conflict", user.ID, "", "", "keycloak email "+maskEmail(profileEmail)+" is held by another account")
+				s.auditKeycloakTeamSync(ctx, user.ID, "", team, grant.teamSyncSource())
+				return user, team, nil
+			}
 		}
 		return store.AuthUser{}, "", keycloakProvisioningFailure(keycloakProvisioningStageAccountPersistence, err)
 	}
@@ -687,7 +709,67 @@ func (s *Server) provisionKeycloakUserWith(ctx context.Context, claims, departme
 }
 
 func keycloakSyntheticEmail(issuer, sub string) string {
-	return "sso-" + audit.HashText("keycloak-email|" + issuer + "|" + sub)[:24] + "@sso.local"
+	return "sso-" + audit.HashText("keycloak-email|" + issuer + "|" + sub)[:24] + keycloakSyntheticEmailDomain
+}
+
+// keycloakSyntheticEmailDomain marks an internal placeholder address. Both the current
+// form and the pre-v0.82 "<sub>@sso.local" form end with it.
+const keycloakSyntheticEmailDomain = "@sso.local"
+
+func keycloakSyntheticEmailAddress(email string) bool {
+	return strings.HasSuffix(strings.ToLower(email), keycloakSyntheticEmailDomain)
+}
+
+// keycloakProfileEmail is the claimed email as the account's contact address: exactly as
+// sent (a padded or malformed value is ignored rather than repaired), lowercased like the
+// addresses of local accounts, and never one in the placeholder domain.
+func keycloakProfileEmail(claimed string) string {
+	if !keycloakEmailSafeForLinking(claimed) || keycloakSyntheticEmailAddress(claimed) {
+		return ""
+	}
+	return strings.ToLower(claimed)
+}
+
+// keycloakEmailAvailable reports whether email is free or already belongs to userID.
+func (s *Server) keycloakEmailAvailable(ctx context.Context, userID, email string) (bool, error) {
+	holder, found, err := s.db.AuthUserByEmail(ctx, email)
+	if err != nil {
+		return false, err
+	}
+	return !found || holder.ID == userID, nil
+}
+
+// finishKeycloakLinkSyncingEmail persists a login for an existing account and, for an
+// SSO-only account, adopts the IdP's trusted email (profileEmail, "" when there is none),
+// so an internal placeholder is repaired and a changed address follows the IdP. Accounts
+// with a local password keep their email: it is their local sign-in name. An address
+// another account holds is left alone, and losing a race for it falls back to the current
+// email instead of failing the login.
+func (s *Server) finishKeycloakLinkSyncingEmail(ctx context.Context, user store.AuthUser, link keycloakLink, profileEmail string) (store.AuthUser, error) {
+	previous := user.Email
+	if user.PasswordHash == "" && profileEmail != "" && profileEmail != previous {
+		available, err := s.keycloakEmailAvailable(ctx, user.ID, profileEmail)
+		if err != nil {
+			return user, err
+		}
+		if available {
+			user.Email = profileEmail
+		} else {
+			s.auditAuthEvent(ctx, "sso_email_conflict", user.ID, "", "", "keycloak email "+maskEmail(profileEmail)+" is held by another account")
+		}
+	}
+	err := s.finishKeycloakLink(ctx, user, false, link)
+	if err != nil && user.Email != previous {
+		user.Email = previous
+		err = s.finishKeycloakLink(ctx, user, false, link)
+	}
+	if err != nil {
+		return user, err
+	}
+	if user.Email != previous {
+		s.auditAuthEvent(ctx, "sso_email_synced", user.ID, "", "", "keycloak email "+maskEmail(previous)+" -> "+maskEmail(user.Email))
+	}
+	return user, nil
 }
 
 func keycloakEmailSafeForLinking(email string) bool {
@@ -1049,6 +1131,8 @@ func (s *Server) handleKeycloakConfig(w http.ResponseWriter, r *http.Request) {
 		// Department attribute → team override ("" = off).
 		"department_claim":        kc.DepartmentClaim,
 		"department_create_teams": kc.DepartmentCreateTeams,
+		// Use the email claim without email_verified=true (in-house directories).
+		"trust_email": kc.TrustEmail,
 	})
 }
 
@@ -1083,6 +1167,7 @@ func (s *Server) handleKeycloakConfigSave(w http.ResponseWriter, r *http.Request
 		// nil/omitted = keep the stored value (or the effective one on the first save).
 		DepartmentClaim       *string `json:"department_claim"`
 		DepartmentCreateTeams *bool   `json:"department_create_teams"`
+		TrustEmail            *bool   `json:"trust_email"`
 	}
 	if err := decodeKeycloakJSONBody(w, r, &p, false); err != nil {
 		writeKeycloakJSONBodyError(w, err, "SSO config request")
@@ -1142,10 +1227,10 @@ func (s *Server) handleKeycloakConfigSave(w http.ResponseWriter, r *http.Request
 		RoleMap:         prev.RoleMap,         // default: keep existing custom map
 		Version:         prev.Version,
 	}
-	rec.DepartmentClaim, rec.DepartmentCreateTeams = prev.DepartmentClaim, prev.DepartmentCreateTeams
+	rec.DepartmentClaim, rec.DepartmentCreateTeams, rec.TrustEmail = prev.DepartmentClaim, prev.DepartmentCreateTeams, prev.TrustEmail
 	if !found {
 		current := s.keycloakConfig()
-		rec.DepartmentClaim, rec.DepartmentCreateTeams = current.DepartmentClaim, current.DepartmentCreateTeams
+		rec.DepartmentClaim, rec.DepartmentCreateTeams, rec.TrustEmail = current.DepartmentClaim, current.DepartmentCreateTeams, current.TrustEmail
 	}
 	if p.DepartmentClaim != nil {
 		claim := strings.TrimSpace(*p.DepartmentClaim)
@@ -1157,6 +1242,9 @@ func (s *Server) handleKeycloakConfigSave(w http.ResponseWriter, r *http.Request
 	}
 	if p.DepartmentCreateTeams != nil {
 		rec.DepartmentCreateTeams = *p.DepartmentCreateTeams
+	}
+	if p.TrustEmail != nil {
+		rec.TrustEmail = *p.TrustEmail
 	}
 	// role_map: nil/omitted → keep existing; non-nil (incl. {}) → replace (empty resets to defaults).
 	if p.RoleMap != nil {
@@ -1212,7 +1300,7 @@ func (s *Server) auditCommittedKeycloakConfig(r *http.Request, rec store.SSOProv
 	// credentials. This best-effort post-commit audit survives a client disconnect.
 	auditRequest, cancel := committedSettingAuditRequest(r)
 	defer cancel()
-	detail := "keycloak enabled=" + boolStr(rec.Enabled)
+	detail := "keycloak enabled=" + boolStr(rec.Enabled) + " trust_email=" + boolStr(rec.TrustEmail)
 	if reloadPending {
 		detail += " reload_pending=true"
 	}

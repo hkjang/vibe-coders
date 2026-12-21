@@ -103,11 +103,14 @@ func (s *SQLStore) ProvisionAuthIdentity(ctx context.Context, user AuthUser, cre
 			return err
 		}
 	} else {
+		// An empty field keeps the stored value. The email follows the IdP for SSO-only
+		// accounts; the caller decides when it may change.
 		result, err := tx.ExecContext(ctx, s.bind(`UPDATE users SET
+				email = CASE WHEN ? = '' THEN email ELSE ? END,
 				role = CASE WHEN ? = '' THEN role ELSE ? END,
 				status = CASE WHEN ? = '' THEN status ELSE ? END,
 				updated_at = ?
-			WHERE id = ?`), user.Role, user.Role, user.Status, user.Status, formatTime(now), user.ID)
+			WHERE id = ?`), user.Email, user.Email, user.Role, user.Role, user.Status, user.Status, formatTime(now), user.ID)
 		if err != nil {
 			return err
 		}

@@ -1747,6 +1747,10 @@ export type KeycloakConfigRequest = {
      * Send null or an empty list to use default scopes; this does not retain a previous custom list.
      */
     scopes: Array<string> | null;
+    /**
+     * Use the Keycloak email claim even when email_verified is not true (in-house directories). Omit or null to retain the stored value.
+     */
+    trust_email?: boolean | null;
 };
 
 export type KeycloakConfigResponse = {
@@ -1773,6 +1777,7 @@ export type KeycloakConfigResponse = {
     };
     scopes: Array<string> | null;
     source: 'db' | 'env';
+    trust_email: boolean;
     updated_at: string;
     updated_by: string;
     version: number;
@@ -6319,6 +6324,10 @@ export type KeycloakConfigRequestWritable = {
      * Send null or an empty list to use default scopes; this does not retain a previous custom list.
      */
     scopes: Array<string> | null;
+    /**
+     * Use the Keycloak email claim even when email_verified is not true (in-house directories). Omit or null to retain the stored value.
+     */
+    trust_email?: boolean | null;
 };
 
 export type MattermostConfigRequestWritable = {

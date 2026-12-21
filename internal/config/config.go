@@ -81,6 +81,10 @@ type KeycloakConfig struct {
 	DepartmentClaim string
 	// DepartmentCreateTeams creates a team for a department that matches no existing team.
 	DepartmentCreateTeams bool
+	// TrustEmail uses the email claim as if email_verified were true. For an in-house realm
+	// whose addresses come from a managed directory (LDAP/AD) that does not mark them
+	// verified. Off by default: an unverified address is then ignored.
+	TrustEmail bool
 }
 
 // MCPConfig parameterizes the MCP discovery / grounding virtual models (vibe/grounded,
@@ -552,6 +556,7 @@ func Load() (Config, error) {
 			// Set-but-empty disables department sync; unset keeps the default claim.
 			DepartmentClaim:       keycloakDepartmentClaimEnv(),
 			DepartmentCreateTeams: boolEnv("SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS", true),
+			TrustEmail:            boolEnv("SSO_KEYCLOAK_TRUST_EMAIL", false),
 		},
 		Secret: SecretConfig{
 			GatewaySecret: getEnv("GATEWAY_SECRET", DefaultGatewaySecret),

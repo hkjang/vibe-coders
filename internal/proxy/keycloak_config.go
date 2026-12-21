@@ -68,6 +68,7 @@ func keycloakStoredFields(rec store.SSOProviderConfig) config.KeycloakConfig {
 		// existed received the default claim from the migration.
 		DepartmentClaim:       rec.DepartmentClaim,
 		DepartmentCreateTeams: rec.DepartmentCreateTeams,
+		TrustEmail:            rec.TrustEmail,
 	}
 	if len(eff.Scopes) == 0 {
 		eff.Scopes = []string{"openid", "profile", "email"}

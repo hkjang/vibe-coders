@@ -200,6 +200,7 @@ export const keycloakConfigSchema = looseObject({
   version: numberish.optional(),
   department_claim: z.string().optional(),
   department_create_teams: z.boolean().optional(),
+  trust_email: z.boolean().optional(),
 });
 
 export const trackingStatusSchema = looseObject({

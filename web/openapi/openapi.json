@@ -6557,6 +6557,11 @@
             },
             "nullable": true,
             "type": "array"
+          },
+          "trust_email": {
+            "description": "Use the Keycloak email claim even when email_verified is not true (in-house directories). Omit or null to retain the stored value.",
+            "nullable": true,
+            "type": "boolean"
           }
         },
         "required": [
@@ -6646,6 +6651,9 @@
             ],
             "type": "string"
           },
+          "trust_email": {
+            "type": "boolean"
+          },
           "updated_at": {
             "type": "string"
           },
@@ -6679,7 +6687,8 @@
           "version",
           "note",
           "department_claim",
-          "department_create_teams"
+          "department_create_teams",
+          "trust_email"
         ],
         "type": "object"
       },

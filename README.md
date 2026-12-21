@@ -399,6 +399,7 @@ $env:PROXY_API_KEYS="dev:dev-proxy-key:alice:platform,team:team-proxy-key:bob:ba
 | `AUTH_ADMIN_BOOTSTRAP_PASSWORD` | 없음 | 초기 `super_admin` 생성 password. DB에는 bcrypt hash만 저장 |
 | `SSO_KEYCLOAK_DEPARTMENT_CLAIM` | `department` | Keycloak 사용자 부서를 담은 토큰 클레임(점 경로 가능). 값이 있으면 SSO 로그인마다 사용자 팀을 그 부서로 덮어씀(그룹 클레임·관리자 지정보다 우선). 빈 값으로 지정하면 끔. Keycloak 에 User Attribute 매퍼 필요 — `docs/ADMIN_GUIDE.md` 3.2.3 |
 | `SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS` | `true` | 부서와 일치하는 팀이 없을 때 그 이름으로 팀 생성. `false` 면 팀을 바꾸지 않고 `sso_department_unmatched` 감사 이벤트만 남김 |
+| `SSO_KEYCLOAK_TRUST_EMAIL` | `false` | `email_verified` 가 `true` 가 아니어도 Keycloak 이메일을 계정 이메일로 사용(사내 디렉터리용). 꺼져 있으면 인증되지 않은 이메일 대신 `sso-…@sso.local` 내부 주소를 씀 |
 | `GATEWAY_SECRET` | 개발용 기본값 | Provider API key 암호화 secret. 운영에서는 반드시 설정 |
 | `LOG_RAW_PROMPTS` | `false` | 원문 prompt 저장 여부 |
 | `LOG_RAW_BODIES` | `false` | 요청 원본 JSON body 저장 여부 (요청 재실행에 필요) |

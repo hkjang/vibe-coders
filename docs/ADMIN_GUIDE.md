@@ -92,6 +92,7 @@ curl -fsS http://127.0.0.1:8080/ready
 | `SSO_KEYCLOAK_DEFAULT_ROLE` / `_ROLE_CLAIM` / `_GROUP_CLAIM` | `developer` / `realm_access.roles` / `groups` | 아니오 | 클레임 → 역할·팀 매핑 |
 | `SSO_KEYCLOAK_DEPARTMENT_CLAIM` | `department` | 아니오 | 사용자 부서를 담은 클레임(점 경로 가능, 예 `attributes.department`). 값이 있으면 로그인마다 팀을 그 부서로 덮어씀. **빈 값으로 지정하면 끔**. 3.2.3 절 |
 | `SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS` | `true` | 아니오 | 부서와 일치하는 팀이 없으면 그 이름으로 팀 생성. `false` 면 팀을 바꾸지 않고 감사 이벤트 `sso_department_unmatched` 만 남김 |
+| `SSO_KEYCLOAK_TRUST_EMAIL` | `false` | 아니오 | 이메일 인증(`email_verified`) 없이도 Keycloak 이메일 사용. 사내 디렉터리용. 3.2.4 절 |
 
 콘솔 **시스템 → 시스템 설정 → SSO** 탭에 저장한 값(DB)이 있으면 위 `SSO_KEYCLOAK_*` 보다 우선합니다. 같은 화면에 **자동 로그인** 스위치가 있습니다.
 
@@ -197,6 +198,28 @@ Keycloak 사용자 속성 `department` 에 부서가 들어 있으면, SSO 로�
 5. 해당 사용자로 다시 로그인하면 사용자 목록에 팀과 **부서 속성(SSO)** 배지가 보이고, 감사 이력에 `sso_team_synced` 가 남습니다.
 
 끄려면 SSO 탭의 부서 클레임 칸을 비우고 저장하거나 `SSO_KEYCLOAK_DEPARTMENT_CLAIM=`(빈 값)으로 둡니다. 끈 뒤에는 이미 배정된 팀이 그대로 남고, 이후 로그인은 그룹 클레임 규칙만 따릅니다(부서로 받은 팀은 그룹 클레임이 없으면 다음 로그인 때 회수됩니다).
+
+#### 3.2.4 SSO 사용자의 이메일과 "이메일 인증 없이 Keycloak 이메일 사용"
+
+SSO 계정의 이메일은 Keycloak 토큰의 `email` 값(소문자로 저장)입니다. 기본값으로는 Keycloak 이 그 주소를 **인증됨**(`email_verified=true`)으로 보낼 때만 씁니다. 인증되지 않았거나 이메일이 없으면 `sso-…@sso.local` 같은 **내부 주소**를 붙입니다.
+
+사내 디렉터리(LDAP·AD)를 연동한 realm 은 이메일을 관리자가 관리하지만 `email_verified` 를 `false` 로 보내는 경우가 많습니다. 이때 모든 사용자가 내부 주소로 들어갑니다. 콘솔 **시스템 → 시스템 설정 → SSO** 탭의 **이메일 인증 없이 Keycloak 이메일 사용** 스위치(DB 저장, 환경변수보다 우선) 또는 `SSO_KEYCLOAK_TRUST_EMAIL=true` 를 켜면 인증 여부와 상관없이 Keycloak 이메일을 씁니다. **기본값은 꺼짐**입니다.
+
+- **켜도 되는 경우**: 사용자가 Keycloak 에서 자기 이메일을 직접 바꿀 수 없을 때(디렉터리에서 읽기 전용으로 가져올 때)만 켜세요. 사용자가 이메일을 고칠 수 있는 realm 에서 켜면 남의 주소를 자기 계정 이메일로 만들 수 있습니다.
+- **켜면 달라지는 것**:
+  - 새 SSO 계정이 실제 이메일로 만들어집니다.
+  - 내부 주소인 계정은 **다음 SSO 로그인 때** 실제 이메일로 바뀝니다(감사 이력 `sso_email_synced`, 주소는 가려서). 로그인하지 않은 사용자는 그대로입니다.
+  - Keycloak 에서 이메일이 바뀌면 다음 로그인 때 따라 바뀝니다.
+  - 같은 이메일의 **일반 SSO 계정**(비밀번호 없음, 관리자 아님)이 있으면 그 계정에 연결합니다. 인증된 이메일일 때와 같습니다.
+- **켜도 바뀌지 않는 것**:
+  - 로컬 비밀번호가 있는 계정과 관리자 계정은 이메일이 같아도 연결하지 않고 별도 SSO 계정을 만듭니다.
+  - 로컬 비밀번호가 있는 계정의 이메일은 로컬 로그인 아이디라 SSO 가 바꾸지 않습니다.
+  - 그 주소를 다른 계정이 쓰고 있으면 지금 주소를 유지하고 `sso_email_conflict` 를 남깁니다. 로그인은 막지 않습니다.
+  - 형식이 잘못된 이메일(앞뒤 공백 포함)과 `@sso.local` 주소는 쓰지 않습니다.
+- **끈 상태에서도**: Keycloak 이 인증된 이메일을 보내면 내부 주소인 계정이 다음 로그인 때 실제 이메일로 바뀝니다.
+- **변경 기록**: 스위치를 바꾸면 감사 이력 `sso_config_updated` 에 `trust_email=true|false` 가 남습니다.
+- **같은 효과를 Keycloak 에서 내는 방법**: LDAP 연동(User Federation) 설정의 **Trust Email** 을 켜면 Keycloak 이 `email_verified=true` 를 보내므로 이 스위치 없이도 됩니다.
+- **이메일이 아예 안 들어올 때**: Keycloak 클라이언트의 기본 스코프에 `email` 이 있는지(SSO 탭 **스코프** 기본값 `openid profile email`), 사용자 정보에 이메일이 있는지 확인하세요.
 
 ### 3.3 업스트림·라우팅
 

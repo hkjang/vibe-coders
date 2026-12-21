@@ -35,6 +35,8 @@ function fromConfig(config: KeycloakConfig) {
     // An older server omits the field; "department" is the server default.
     departmentClaim: config.department_claim ?? "department",
     departmentCreateTeams: config.department_create_teams !== false,
+    // An older server omits the field; the server default is off.
+    trustEmail: config.trust_email === true,
     roleMap: Object.entries(config.role_map ?? {}).map(([keycloakRole, internalRole]) => ({
       keycloakRole,
       internalRole,
@@ -123,6 +125,7 @@ export function useSsoDraft(config: KeycloakConfig, hasAdminWrite: boolean) {
               auto_login: draft.autoLogin,
               department_claim: draft.departmentClaim.trim(),
               department_create_teams: draft.departmentCreateTeams,
+              trust_email: draft.trustEmail,
               role_map: confirmation.resetRoleMap ? {} : roleMap,
               ...(draft.clearSecret
                 ? { client_secret: "" }

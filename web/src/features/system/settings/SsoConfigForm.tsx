@@ -90,6 +90,11 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
               label="자동 로그인"
               onCheckedChange={(value) => update("autoLogin", value)}
             />
+            <Switch
+              checked={draft.trustEmail}
+              label="이메일 인증 없이 Keycloak 이메일 사용"
+              onCheckedChange={(value) => update("trustEmail", value)}
+            />
             <Badge tone={draft.enabled ? "success" : "muted"}>{draft.enabled ? "활성" : "비활성"}</Badge>
           </div>
           {!draft.allowLocalLogin ? (
@@ -105,6 +110,17 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
             >
               콘솔이 탭마다 한 번만 prompt=none 으로 조용히 시도하고, 세션이 없으면 평소처럼 로그인 화면을
               보여 줍니다. 로그아웃한 사용자는 다시 로그인하기 전까지 자동으로 들어오지 않습니다.
+            </InlineNotice>
+          ) : null}
+          {draft.trustEmail ? (
+            <InlineNotice
+              tone="info"
+              title="사내 서비스용: Keycloak 이메일을 인증 여부와 상관없이 계정 이메일로 씁니다."
+            >
+              사내 디렉터리(LDAP·AD)처럼 관리자가 관리하는 이메일일 때만 켜세요. 사용자가 Keycloak에서 직접
+              이메일을 바꿀 수 있다면 끄세요. 켜면 내부 주소(sso-…@sso.local)인 계정은 다음 로그인 때 실제
+              이메일로 바뀌고, 같은 이메일의 일반 SSO 계정과도 연결됩니다. 로컬 비밀번호 계정과 관리자 계정은
+              연결하지 않습니다.
             </InlineNotice>
           ) : null}
           {textFields.map(([key, label]) => (
@@ -245,7 +261,7 @@ function SsoEditor({ config, hasAdminWrite, roleOptions }: SsoConfigFormProps): 
       >
         <p>
           SSO {draft.enabled ? "사용" : "미사용"} · 로컬 로그인 {draft.allowLocalLogin ? "허용" : "차단"} ·
-          자동 로그인 {draft.autoLogin ? "켬" : "끔"}
+          자동 로그인 {draft.autoLogin ? "켬" : "끔"} · 이메일 인증 없이 사용 {draft.trustEmail ? "켬" : "끔"}
           {editor.confirmation?.resetRoleMap ? " · 역할 매핑 기본값으로 초기화" : ""}
           {draft.clearSecret
             ? " · 저장된 클라이언트 비밀키 삭제"

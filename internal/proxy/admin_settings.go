@@ -280,6 +280,7 @@ func buildSettingRegistry() []settingDef {
 		{Key: "env.sso_keycloak_auto_login", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.AutoLogin) }},
 		{Key: "env.sso_keycloak_department_claim", Category: "env.sso", Type: stString, ReadOnly: true, envValue: func(c config.Config) string { return c.Keycloak.DepartmentClaim }},
 		{Key: "env.sso_keycloak_department_create_teams", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.DepartmentCreateTeams) }},
+		{Key: "env.sso_keycloak_trust_email", Category: "env.sso", Type: stBool, ReadOnly: true, envValue: func(c config.Config) string { return strconv.FormatBool(c.Keycloak.TrustEmail) }},
 	}
 	registry = append(registry, trackingSettingDefs()...)
 	registry = append(registry, mcpOAuthSettingDefs()...)
@@ -446,6 +447,7 @@ var settingDescriptions = map[string]string{
 
 	// Env · SSO department sync (read-only)
 	"env.sso_keycloak_department_claim":        "사용자의 부서를 읽을 토큰 클레임(SSO_KEYCLOAK_DEPARTMENT_CLAIM, 기본 department). attributes.department 처럼 점으로 중첩 경로도 지정할 수 있고, 비워 두면 부서 동기화를 끕니다. 값이 있으면 로그인할 때마다 그 부서와 같은 이름의 팀으로 사용자의 팀을 덮어씁니다(그룹 클레임·관리자 지정보다 우선). Keycloak 클라이언트에 User Attribute 매퍼가 있어야 토큰에 들어갑니다. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
+	"env.sso_keycloak_trust_email":             "이메일 인증 여부(email_verified)와 상관없이 Keycloak 이메일을 계정 이메일로 쓸지(SSO_KEYCLOAK_TRUST_EMAIL, 기본 꺼짐). 사내 디렉터리(LDAP·AD)에서 오는 주소처럼 관리되는 이메일일 때만 켜세요. 켜면 같은 이메일의 일반 SSO 계정 연결에도 쓰이며, 로컬 비밀번호·관리자 계정은 여전히 연결하지 않습니다. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
 	"env.sso_keycloak_department_create_teams": "부서와 일치하는 팀이 없을 때 그 이름으로 팀을 만들지(SSO_KEYCLOAK_DEPARTMENT_CREATE_TEAMS, 기본 켜짐). 끄면 팀을 바꾸지 않고 sso_department_unmatched 감사 이벤트만 남깁니다. DB 기반 SSO 설정 화면이 이 값을 덮어쓸 수 있습니다.",
 }
 

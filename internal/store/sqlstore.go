@@ -3004,6 +3004,8 @@ func migrationStatements() []string {
 			updated_at TEXT NOT NULL DEFAULT ''
 		)`,
 		`ALTER TABLE itsm_sr_config ADD COLUMN auth_key_host TEXT NOT NULL DEFAULT ''`,
+		// Use the Keycloak email even when email_verified is not true (off by default).
+		`ALTER TABLE sso_provider_config ADD COLUMN trust_email INTEGER NOT NULL DEFAULT 0`,
 	}
 }
 

@@ -902,6 +902,30 @@ describe("SystemSettingsPage — SSO", () => {
     });
   });
 
+  it("turns on using the Keycloak email without verification, with a warning and confirmation", async () => {
+    const api = mockApi({
+      "GET /admin/sso/keycloak/config": () => ({ ...ssoConfig, trust_email: false }),
+      "GET /admin/mcp/oauth": () => mcpOAuthStatus,
+      "GET /admin/roles": () => ({ roles: [] }),
+      "PUT /admin/sso/keycloak/config": () => undefined,
+    });
+    const user = userEvent.setup();
+    renderPage("/system/settings?tab=sso");
+
+    const toggle = await screen.findByRole("switch", { name: "이메일 인증 없이 Keycloak 이메일 사용" });
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByText(/사내 서비스용: Keycloak 이메일을/)).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByText(/사내 서비스용: Keycloak 이메일을/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "SSO 설정 저장" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/이메일 인증 없이 사용 켬/)).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(api.bodies("PUT /admin/sso/keycloak/config")).toHaveLength(1));
+    expect(api.bodies("PUT /admin/sso/keycloak/config")[0]).toMatchObject({ trust_email: true });
+  });
+
   it("shows the MCP SSO card with the values a person copies, and why it is off", async () => {
     mockApi({
       "GET /admin/sso/keycloak/config": () => ssoConfig,

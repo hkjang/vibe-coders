@@ -163,6 +163,8 @@ export interface KeycloakConfigBody {
   department_claim?: string;
   /** Create a team for a department that matches none. Omitted keeps the stored value. */
   department_create_teams?: boolean;
+  /** Use the Keycloak email even when email_verified is not true. Omitted keeps the stored value. */
+  trust_email?: boolean;
 }
 
 export interface NotificationConfigBody {
